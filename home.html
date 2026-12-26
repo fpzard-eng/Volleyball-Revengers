@@ -369,6 +369,14 @@
 
         const LOGIN_ATTEMPT_KEY = "vbr_discord_login_attempted";
 
+        function logAuthDebug(step, details = null) {
+            if (details !== null) {
+                console.log(`[HomeAuthDebug] ${step}`, details);
+            } else {
+                console.log(`[HomeAuthDebug] ${step}`);
+            }
+        }
+
         const menuBtn = document.getElementById('menuToggleBtn');
         const navMenu = document.getElementById('navMenu');
 
@@ -398,35 +406,45 @@
 
         function wasLoginAttempted() {
             const params = new URLSearchParams(window.location.search);
-            if (params.get("auth_error") || params.get("login_failed") === "1") {
-                return true;
-            }
+            const queryFlag = Boolean(params.get("auth_error") || params.get("login_failed") === "1");
+            let storageFlag = false;
             try {
-                return sessionStorage.getItem(LOGIN_ATTEMPT_KEY) === "1";
-            } catch {
-                return false;
+                storageFlag = sessionStorage.getItem(LOGIN_ATTEMPT_KEY) === "1";
+            } catch (err) {
+                logAuthDebug("sessionStorage read error", err?.message || err);
             }
+            const attempted = queryFlag || storageFlag;
+            logAuthDebug("wasLoginAttempted", { queryFlag, storageFlag, attempted });
+            return attempted;
         }
 
         function clearLoginAttemptFlag() {
             try {
                 sessionStorage.removeItem(LOGIN_ATTEMPT_KEY);
-            } catch {}
+                logAuthDebug("Cleared login attempt flag");
+            } catch (err) {
+                logAuthDebug("sessionStorage clear error", err?.message || err);
+            }
         }
 
         const originalRedirectToDiscordLogin = window.redirectToDiscordLogin;
         window.redirectToDiscordLogin = function (...args) {
             try {
                 sessionStorage.setItem(LOGIN_ATTEMPT_KEY, "1");
-            } catch {}
+                logAuthDebug("Set login attempt flag before redirect");
+            } catch (err) {
+                logAuthDebug("sessionStorage set error", err?.message || err);
+            }
             if (typeof originalRedirectToDiscordLogin === "function") {
                 return originalRedirectToDiscordLogin.apply(this, args);
             }
+            logAuthDebug("redirectToDiscordLogin missing on window");
         };
 
         function renderAuthButton(isLinkedAndLoggedIn) {
             const authContainer = document.getElementById("auth-status-container");
             const linkDiscordNavItem = document.getElementById("linkDiscordNavItem");
+            logAuthDebug("renderAuthButton", { isLinkedAndLoggedIn });
 
             if (authContainer) {
                 if (isLinkedAndLoggedIn) {
@@ -455,14 +473,21 @@
             if (!message) {
                 notice.style.display = "none";
                 notice.innerHTML = "";
+                logAuthDebug("setLinkNotice: hidden");
                 return;
             }
             notice.innerHTML = message;
             notice.style.display = "block";
+            logAuthDebug("setLinkNotice: shown", message);
         }
 
         async function loginWithDiscordCustomId(discordUser) {
             const customId = `Discord_${discordUser.id}`;
+            logAuthDebug("loginWithDiscordCustomId start", {
+                discordId: String(discordUser.id),
+                customId,
+                endpoint: `${AUTH_API_BASE}/api/login-server-custom-id`
+            });
 
             const loginRes = await fetch(`${AUTH_API_BASE}/api/login-server-custom-id`, {
                 method: "POST",
@@ -470,6 +495,13 @@
                 body: JSON.stringify({ discordId: String(discordUser.id), customId })
             });
             const loginData = await loginRes.json().catch(() => ({}));
+            logAuthDebug("login-server-custom-id response", {
+                status: loginRes.status,
+                ok: loginRes.ok,
+                success: Boolean(loginData?.success),
+                hasSessionTicket: Boolean(loginData?.sessionTicket),
+                error: loginData?.error || null
+            });
 
             if (!loginRes.ok || !loginData.success) {
                 return {
@@ -481,16 +513,23 @@
             if (loginData.sessionTicket && typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
                 PlayFab._internalSettings.sessionTicket = loginData.sessionTicket;
                 hasClientPlayFabSession = true;
+                logAuthDebug("Applied PlayFab session ticket from custom-id login");
             }
 
             try {
                 const infoRes = await fetch(`${AUTH_API_BASE}/api/user-info?discordId=${encodeURIComponent(discordUser.id)}`);
                 const infoData = await infoRes.json().catch(() => ({}));
+                logAuthDebug("user-info response", {
+                    status: infoRes.status,
+                    ok: infoRes.ok,
+                    linked: infoData?.linked,
+                    success: infoData?.success
+                });
                 if (infoRes.ok && infoData && (infoData.linked === false || infoData.success === false)) {
                     return { loggedIn: false, reason: infoData.error || `Login failed for ${customId}.` };
                 }
             } catch (err) {
-                console.warn("Could not confirm /api/user-info, relying on Discord custom-id login:", err);
+                console.warn("[HomeAuthDebug] Could not confirm /api/user-info:", err);
             }
 
             return { loggedIn: true, data: loginData };
@@ -500,9 +539,17 @@
             hasClientPlayFabSession = false;
             setLinkNotice("");
             const loginAttempted = wasLoginAttempted();
+            logAuthDebug("initializeHomePageSession start", { loginAttempted, authApiBase: AUTH_API_BASE });
 
             initPlayFabSession(
                 async (result, authType, discordUser) => {
+                    logAuthDebug("initPlayFabSession success callback", {
+                        authType,
+                        hasDiscordUser: Boolean(discordUser?.id),
+                        discordId: discordUser?.id ? String(discordUser.id) : null,
+                        hasResultTicket: Boolean(result?.SessionTicket || result?.sessionTicket)
+                    });
+
                     if (authType === "discord" && discordUser?.id) {
                         try {
                             const check = await loginWithDiscordCustomId(discordUser);
@@ -511,9 +558,11 @@
                                 clearLoginAttemptFlag();
                                 renderAuthButton(true);
                                 setLinkNotice("");
+                                logAuthDebug("Discord login succeeded");
                             } else {
                                 hasClientPlayFabSession = false;
                                 renderAuthButton(false);
+                                logAuthDebug("Discord login failed", { reason: check.reason, loginAttempted });
                                 if (loginAttempted) {
                                     setLinkNotice(
                                         `⚠️ Login failed for <strong>Discord_${discordUser.id}</strong>. Go to <a href="link-discord">link-discord</a> to link your Discord account to Volleyball Revengers.`
@@ -521,7 +570,7 @@
                                 }
                             }
                         } catch (err) {
-                            console.error("Discord custom ID login failed:", err);
+                            console.error("[HomeAuthDebug] Discord custom ID login exception:", err);
                             hasClientPlayFabSession = false;
                             renderAuthButton(false);
                             if (loginAttempted) {
@@ -534,12 +583,13 @@
                         hasClientPlayFabSession = false;
                         renderAuthButton(false);
                         setLinkNotice("");
+                        logAuthDebug("Non-discord or guest session", { authType });
                     }
 
                     fetchPlayFabLeaderboard(currentStatistic);
                 },
                 (error) => {
-                    console.warn("[Home Auth Error]:", error);
+                    console.warn("[HomeAuthDebug] initPlayFabSession error callback:", error);
                     hasClientPlayFabSession = false;
                     renderAuthButton(false);
                     if (loginAttempted) {
@@ -572,6 +622,7 @@
         function fetchPlayFabLeaderboard(statisticName) {
             const tbody = document.getElementById("leaderboard-body");
             tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading rankings...</td></tr>`;
+            logAuthDebug("fetchPlayFabLeaderboard", { statisticName, hasClientPlayFabSession });
 
             const fallbackToServerProxy = () => {
                 fetch(`${AUTH_API_BASE}/api/leaderboard?stat=${encodeURIComponent(statisticName)}`)
