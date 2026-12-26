@@ -197,8 +197,8 @@
     const PLAYFAB_TITLE_ID = "1E90D8";
     const BOT_SERVER_URL = "https://vbr-assistant-coach.onrender.com";
     const HOME_REDIRECT_URL = "https://fpzard-eng.github.io/Volleyball-Revengers/home";
-    const META_ORG_ID = ""; // Set numeric Meta Organization ID when DUC is approved
-    const META_SSO_ENABLED = false; // Flip to true once Meta Data Use Checkup is approved
+    const META_ORG_ID = "1473058872568293";
+    const META_SSO_ENABLED = false;
 
     let discordUserData = null;
 
@@ -274,7 +274,7 @@
             showError("Please sign in with Discord first.");
             return;
         }
-        if (!META_SSO_ENABLED || !META_ORG_ID) {
+        if (!META_SSO_ENABLED) {
             showError("Meta sign-in is not available yet. Use Link via In-game Code.");
             return;
         }
