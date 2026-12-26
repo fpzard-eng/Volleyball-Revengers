@@ -339,311 +339,381 @@
     <div id="lizard-container">🦎</div>
 
     <script>
-        const AUTH_API_BASE = (typeof BOT_SERVER_URL !== "undefined" && BOT_SERVER_URL)
-            ? BOT_SERVER_URL.replace(/\/+$/, "")
-            : "https://vbr-assistant-coach.onrender.com";
+    const AUTH_API_BASE = (typeof BOT_SERVER_URL !== "undefined" && BOT_SERVER_URL)
+        ? BOT_SERVER_URL.replace(/\/+$/, "")
+        : "https://vbr-assistant-coach.onrender.com";
 
-        const LOGIN_ATTEMPT_KEY = "vbr_discord_login_attempted";
+    const LOGIN_ATTEMPT_KEY = "vbr_discord_login_attempted";
 
-        function logAuthDebug(step, details = null) {
-            if (details !== null) {
-                console.log(`[HomeAuthDebug] ${step}`, details);
-            } else {
-                console.log(`[HomeAuthDebug] ${step}`);
-            }
+    function logAuthDebug(step, details = null) {
+        if (details !== null) {
+            console.log(`[HomeAuthDebug] ${step}`, details);
+        } else {
+            console.log(`[HomeAuthDebug] ${step}`);
         }
+    }
 
-        const menuBtn = document.getElementById('menuToggleBtn');
-        const navMenu = document.getElementById('navMenu');
+    const menuBtn = document.getElementById('menuToggleBtn');
+    const navMenu = document.getElementById('navMenu');
 
-        menuBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            navMenu.classList.toggle('active');
-        });
-        document.addEventListener('click', (e) => {
-            if (!navMenu.contains(e.target) && !menuBtn.contains(e.target)) {
-                navMenu.classList.remove('active');
-            }
-        });
-
-        const themeBtn = document.getElementById('themeToggleBtn');
-        themeBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-            document.documentElement.setAttribute('data-theme', next);
-            localStorage.setItem('preferred-theme', next);
-        });
-        document.documentElement.setAttribute('data-theme', localStorage.getItem('preferred-theme') || 'dark');
-
-        let currentStatistic = "Kills";
-        let hasClientPlayFabSession = false;
-
-        function wasLoginAttempted() {
-            const params = new URLSearchParams(window.location.search);
-            const queryFlag = Boolean(params.get("auth_error") || params.get("login_failed") === "1");
-            let storageFlag = false;
-            try {
-                storageFlag = sessionStorage.getItem(LOGIN_ATTEMPT_KEY) === "1";
-            } catch (err) {
-                logAuthDebug("sessionStorage read error", err?.message || err);
-            }
-            const attempted = queryFlag || storageFlag;
-            logAuthDebug("wasLoginAttempted", { queryFlag, storageFlag, attempted });
-            return attempted;
+    menuBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        navMenu?.classList.toggle('active');
+    });
+    document.addEventListener('click', (e) => {
+        if (navMenu && menuBtn && !navMenu.contains(e.target) && !menuBtn.contains(e.target)) {
+            navMenu.classList.remove('active');
         }
+    });
 
-        function clearLoginAttemptFlag() {
-            try {
-                sessionStorage.removeItem(LOGIN_ATTEMPT_KEY);
-                logAuthDebug("Cleared login attempt flag");
-            } catch (err) {
-                logAuthDebug("sessionStorage clear error", err?.message || err);
-            }
+    const themeBtn = document.getElementById('themeToggleBtn');
+    themeBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('preferred-theme', next);
+    });
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('preferred-theme') || 'dark');
+
+    let currentStatistic = "Kills";
+    let hasClientPlayFabSession = false;
+    let authCheckGeneration = 0;
+
+    function wasLoginAttempted() {
+        const params = new URLSearchParams(window.location.search);
+        const queryFlag = Boolean(params.get("auth_error") || params.get("login_failed") === "1");
+        let storageFlag = false;
+        try {
+            storageFlag = sessionStorage.getItem(LOGIN_ATTEMPT_KEY) === "1";
+        } catch (err) {
+            logAuthDebug("sessionStorage read error", err?.message || err);
         }
+        const attempted = queryFlag || storageFlag;
+        logAuthDebug("wasLoginAttempted", { queryFlag, storageFlag, attempted });
+        return attempted;
+    }
 
-        const originalRedirectToDiscordLogin = window.redirectToDiscordLogin;
-        window.redirectToDiscordLogin = function (...args) {
+    function clearLoginAttemptFlag() {
+        try {
+            sessionStorage.removeItem(LOGIN_ATTEMPT_KEY);
+            logAuthDebug("Cleared login attempt flag");
+        } catch (err) {
+            logAuthDebug("sessionStorage clear error", err?.message || err);
+        }
+    }
+
+    function installLoginAttemptHook() {
+        const currentFn = window.redirectToDiscordLogin;
+        if (typeof currentFn !== "function") {
+            logAuthDebug("redirectToDiscordLogin not yet defined on window");
+            return;
+        }
+        if (currentFn.__vbrAttemptHooked) {
+            return;
+        }
+        const wrapped = function (...args) {
             try {
                 sessionStorage.setItem(LOGIN_ATTEMPT_KEY, "1");
                 logAuthDebug("Set login attempt flag before redirect");
             } catch (err) {
                 logAuthDebug("sessionStorage set error", err?.message || err);
             }
-            if (typeof originalRedirectToDiscordLogin === "function") {
-                return originalRedirectToDiscordLogin.apply(this, args);
-            }
-            logAuthDebug("redirectToDiscordLogin missing on window");
+            return currentFn.apply(this, args);
         };
+        wrapped.__vbrAttemptHooked = true;
+        window.redirectToDiscordLogin = wrapped;
+        logAuthDebug("Installed redirectToDiscordLogin attempt hook");
+    }
 
-        function renderAuthButton(isLinkedAndLoggedIn) {
-            const authContainer = document.getElementById("auth-status-container");
-            const linkDiscordNavItem = document.getElementById("linkDiscordNavItem");
-            logAuthDebug("renderAuthButton", { isLinkedAndLoggedIn });
+    function renderAuthButton(isVerifiedLoggedIn) {
+        const authContainer = document.getElementById("auth-status-container");
+        const linkDiscordNavItem = document.getElementById("linkDiscordNavItem");
+        const previousHtml = authContainer ? authContainer.innerHTML.trim() : "";
 
-            if (authContainer) {
-                authContainer.innerHTML = isLinkedAndLoggedIn
-                    ? `<button class="discord-login-btn" id="accountBtn" onclick="window.location.href='account'">Account</button>`
-                    : `<button class="discord-login-btn" id="discordLoginBtn" onclick="redirectToDiscordLogin()">Login</button>`;
-            }
-            if (linkDiscordNavItem) {
-                linkDiscordNavItem.style.display = isLinkedAndLoggedIn ? "none" : "block";
-            }
+        logAuthDebug("renderAuthButton", {
+            isVerifiedLoggedIn,
+            previousHtml
+        });
+
+        if (authContainer) {
+            authContainer.innerHTML = isVerifiedLoggedIn
+                ? `<button class="discord-login-btn" id="accountBtn" onclick="window.location.href='account'">Account</button>`
+                : `<button class="discord-login-btn" id="discordLoginBtn" onclick="redirectToDiscordLogin()">Login</button>`;
+        }
+        if (linkDiscordNavItem) {
+            linkDiscordNavItem.style.display = isVerifiedLoggedIn ? "none" : "block";
+        }
+        installLoginAttemptHook();
+    }
+
+    function setLinkNotice(message = "") {
+        const notice = document.getElementById("link-notice");
+        if (!notice) return;
+        if (!message) {
+            notice.style.display = "none";
+            notice.innerHTML = "";
+            logAuthDebug("setLinkNotice: hidden");
+            return;
+        }
+        notice.innerHTML = message;
+        notice.style.display = "block";
+        logAuthDebug("setLinkNotice: shown", message);
+    }
+
+    function applyPlayFabSessionTicket(ticket) {
+        if (!ticket) return false;
+        let applied = false;
+        if (typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
+            PlayFab._internalSettings.sessionTicket = ticket;
+            applied = true;
+        }
+        if (typeof PlayFabClientSDK !== "undefined" && PlayFabClientSDK._internalSettings) {
+            PlayFabClientSDK._internalSettings.sessionTicket = ticket;
+            applied = true;
+        }
+        if (typeof PlayFab !== "undefined" && PlayFab.settings) {
+            PlayFab.settings.sessionTicket = ticket;
+            applied = true;
+        }
+        logAuthDebug("applyPlayFabSessionTicket", { applied, hasTicket: Boolean(ticket) });
+        return applied;
+    }
+
+    async function loginWithDiscordCustomId(discordUser) {
+        const discordId = String(discordUser.id).trim();
+        const customId = `Discord_${discordId}`;
+        logAuthDebug("loginWithDiscordCustomId start", {
+            discordId,
+            customId,
+            endpoint: `${AUTH_API_BASE}/api/login-server-custom-id`
+        });
+
+        const loginRes = await fetch(`${AUTH_API_BASE}/api/login-server-custom-id`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ discordId, customId })
+        });
+        const loginData = await loginRes.json().catch(() => ({}));
+        logAuthDebug("login-server-custom-id response", {
+            status: loginRes.status,
+            ok: loginRes.ok,
+            success: Boolean(loginData?.success),
+            playFabId: loginData?.playFabId || null,
+            hasSessionTicket: Boolean(loginData?.sessionTicket),
+            error: loginData?.error || null
+        });
+
+        if (!loginRes.ok || !loginData?.success) {
+            return {
+                loggedIn: false,
+                reason: loginData?.error || `HTTP ${loginRes.status} for ${customId}`
+            };
         }
 
-        function setLinkNotice(message = "") {
-            const notice = document.getElementById("link-notice");
-            if (!notice) return;
-            if (!message) {
-                notice.style.display = "none";
-                notice.innerHTML = "";
-                logAuthDebug("setLinkNotice: hidden");
-                return;
+        const ticketApplied = applyPlayFabSessionTicket(loginData.sessionTicket);
+        hasClientPlayFabSession = ticketApplied || Boolean(loginData.playFabId);
+
+        try {
+            const infoRes = await fetch(`${AUTH_API_BASE}/api/user-info?discordId=${encodeURIComponent(discordId)}`);
+            const infoData = await infoRes.json().catch(() => ({}));
+            logAuthDebug("user-info response", {
+                status: infoRes.status,
+                ok: infoRes.ok,
+                linked: infoData?.linked,
+                success: infoData?.success,
+                playFabId: infoData?.playFabId || null
+            });
+            if (infoRes.ok && infoData && infoData.linked === false) {
+                return {
+                    loggedIn: false,
+                    reason: infoData?.error || `user-info reports ${customId} is not linked`
+                };
             }
-            notice.innerHTML = message;
-            notice.style.display = "block";
-            logAuthDebug("setLinkNotice: shown", message);
+        } catch (err) {
+            console.warn("[HomeAuthDebug] /api/user-info check failed (non-blocking):", err);
         }
 
-        async function loginWithDiscordCustomId(discordUser) {
-            const customId = `Discord_${discordUser.id}`;
-            logAuthDebug("loginWithDiscordCustomId start", {
-                discordId: String(discordUser.id),
-                customId,
-                endpoint: `${AUTH_API_BASE}/api/login-server-custom-id`
-            });
+        return { loggedIn: true, data: loginData };
+    }
 
-            const loginRes = await fetch(`${AUTH_API_BASE}/api/login-server-custom-id`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ discordId: String(discordUser.id), customId })
-            });
-            const loginData = await loginRes.json().catch(() => ({}));
-            logAuthDebug("login-server-custom-id response", {
-                status: loginRes.status,
-                ok: loginRes.ok,
-                success: Boolean(loginData?.success),
-                hasSessionTicket: Boolean(loginData?.sessionTicket),
-                error: loginData?.error || null
-            });
+    function initializeHomePageSession() {
+        const gen = ++authCheckGeneration;
+        hasClientPlayFabSession = false;
+        setLinkNotice("");
+        renderAuthButton(false);
+        installLoginAttemptHook();
 
-            if (!loginRes.ok || !loginData.success) {
-                return { loggedIn: false, reason: loginData.error || `Login failed for ${customId}.` };
+        const loginAttempted = wasLoginAttempted();
+        logAuthDebug("initializeHomePageSession start", { gen, loginAttempted, authApiBase: AUTH_API_BASE });
+
+        if (typeof initPlayFabSession !== "function") {
+            logAuthDebug("initPlayFabSession missing; staying logged out");
+            if (loginAttempted) {
+                setLinkNotice(`Login failed: auth client is unavailable. Go to <a href="link-discord">link-discord</a>.`);
             }
+            fetchPlayFabLeaderboard(currentStatistic);
+            return;
+        }
 
-            if (loginData.sessionTicket && typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
-                PlayFab._internalSettings.sessionTicket = loginData.sessionTicket;
-                hasClientPlayFabSession = true;
-                logAuthDebug("Applied PlayFab session ticket from custom-id login");
-            }
-
-            try {
-                const infoRes = await fetch(`${AUTH_API_BASE}/api/user-info?discordId=${encodeURIComponent(discordUser.id)}`);
-                const infoData = await infoRes.json().catch(() => ({}));
-                logAuthDebug("user-info response", {
-                    status: infoRes.status,
-                    ok: infoRes.ok,
-                    linked: infoData?.linked,
-                    success: infoData?.success
-                });
-                if (infoRes.ok && infoData && (infoData.linked === false || infoData.success === false)) {
-                    return { loggedIn: false, reason: infoData.error || `Login failed for ${customId}.` };
+        initPlayFabSession(
+            async (result, authType, discordUser) => {
+                if (gen !== authCheckGeneration) {
+                    logAuthDebug("Ignoring stale initPlayFabSession callback", { gen, authCheckGeneration });
+                    return;
                 }
-            } catch (err) {
-                console.warn("[HomeAuthDebug] Could not confirm /api/user-info:", err);
-            }
 
-            return { loggedIn: true, data: loginData };
-        }
+                logAuthDebug("initPlayFabSession success callback", {
+                    gen,
+                    authType,
+                    hasDiscordUser: Boolean(discordUser?.id),
+                    discordId: discordUser?.id ? String(discordUser.id) : null,
+                    hasResultTicket: Boolean(result?.SessionTicket || result?.sessionTicket)
+                });
 
-        function initializeHomePageSession() {
-            hasClientPlayFabSession = false;
-            setLinkNotice("");
-            const loginAttempted = wasLoginAttempted();
-            logAuthDebug("initializeHomePageSession start", { loginAttempted, authApiBase: AUTH_API_BASE });
+                if (authType === "discord" && discordUser?.id) {
+                    try {
+                        const check = await loginWithDiscordCustomId(discordUser);
+                        if (gen !== authCheckGeneration) return;
 
-            initPlayFabSession(
-                async (result, authType, discordUser) => {
-                    logAuthDebug("initPlayFabSession success callback", {
-                        authType,
-                        hasDiscordUser: Boolean(discordUser?.id),
-                        discordId: discordUser?.id ? String(discordUser.id) : null
-                    });
-
-                    if (authType === "discord" && discordUser?.id) {
-                        try {
-                            const check = await loginWithDiscordCustomId(discordUser);
-                            if (check.loggedIn) {
-                                hasClientPlayFabSession = hasClientPlayFabSession || Boolean(result?.SessionTicket || result?.sessionTicket);
-                                clearLoginAttemptFlag();
-                                renderAuthButton(true);
-                                setLinkNotice("");
-                                logAuthDebug("Discord login succeeded");
-                            } else {
-                                hasClientPlayFabSession = false;
-                                renderAuthButton(false);
-                                logAuthDebug("Discord login failed", { reason: check.reason, loginAttempted });
-                                if (loginAttempted) {
-                                    setLinkNotice(
-                                        `Login failed for <strong>Discord_${discordUser.id}</strong>. Go to <a href="link-discord">link-discord</a> to link your Discord account.`
-                                    );
-                                }
-                            }
-                        } catch (err) {
-                            console.error("[HomeAuthDebug] Discord custom ID login exception:", err);
+                        if (check.loggedIn) {
+                            const resultTicket = result?.SessionTicket || result?.sessionTicket;
+                            if (resultTicket) applyPlayFabSessionTicket(resultTicket);
+                            clearLoginAttemptFlag();
+                            renderAuthButton(true);
+                            setLinkNotice("");
+                            logAuthDebug("Discord login succeeded; showing Account button");
+                        } else {
                             hasClientPlayFabSession = false;
                             renderAuthButton(false);
+                            logAuthDebug("Discord login failed; forcing Login button", {
+                                reason: check.reason,
+                                loginAttempted
+                            });
                             if (loginAttempted) {
                                 setLinkNotice(
-                                    `Login failed for <strong>Discord_${discordUser.id}</strong>. Please try again or go to <a href="link-discord">link-discord</a>.`
+                                    `Login failed for <strong>Discord_${discordUser.id}</strong> (${check.reason}). Go to <a href="link-discord">link-discord</a> to link your Discord account.`
                                 );
                             }
                         }
-                    } else {
+                    } catch (err) {
+                        if (gen !== authCheckGeneration) return;
+                        console.error("[HomeAuthDebug] Discord custom ID login exception:", err);
                         hasClientPlayFabSession = false;
                         renderAuthButton(false);
-                        setLinkNotice("");
+                        if (loginAttempted) {
+                            setLinkNotice(
+                                `Login failed for <strong>Discord_${discordUser.id}</strong>. Please try again or go to <a href="link-discord">link-discord</a>.`
+                            );
+                        }
                     }
-
-                    fetchPlayFabLeaderboard(currentStatistic);
-                },
-                (error) => {
-                    console.warn("[HomeAuthDebug] initPlayFabSession error callback:", error);
+                } else {
                     hasClientPlayFabSession = false;
                     renderAuthButton(false);
-                    if (loginAttempted) {
-                        setLinkNotice(
-                            `Login failed. Go to <a href="link-discord">link-discord</a> to link your Discord account.`
-                        );
+                    setLinkNotice("");
+                    logAuthDebug("No verified Discord user in session; showing Login button", { authType });
+                }
+
+                fetchPlayFabLeaderboard(currentStatistic);
+            },
+            (error) => {
+                if (gen !== authCheckGeneration) return;
+                console.warn("[HomeAuthDebug] initPlayFabSession error callback:", error);
+                hasClientPlayFabSession = false;
+                renderAuthButton(false);
+                if (loginAttempted) {
+                    setLinkNotice(
+                        `Login failed. Go to <a href="link-discord">link-discord</a> to link your Discord account.`
+                    );
+                }
+                fetchPlayFabLeaderboard(currentStatistic);
+            }
+        );
+    }
+
+    function switchLeaderboard(statName, btnElement) {
+        currentStatistic = statName;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        btnElement.classList.add('active');
+
+        const headers = {
+            Kills: "Kills",
+            PlayerElo: "Elo",
+            MVP: "MVPs",
+            Wins: "Wins",
+            Assists: "Assists",
+            Blocks: "Blocks",
+            AeroCoins_Stat: "Aero-Coins"
+        };
+        document.getElementById("stat-header").innerText = headers[statName] || "Kills";
+        fetchPlayFabLeaderboard(statName);
+    }
+
+    function fetchPlayFabLeaderboard(statisticName) {
+        const tbody = document.getElementById("leaderboard-body");
+        tbody.innerHTML = `<tr><td colspan="3">Loading rankings...</td></tr>`;
+        logAuthDebug("fetchPlayFabLeaderboard", { statisticName, hasClientPlayFabSession });
+
+        const fallbackToServerProxy = () => {
+            fetch(`${AUTH_API_BASE}/api/leaderboard?stat=${encodeURIComponent(statisticName)}`)
+                .then(res => res.json())
+                .then(data => {
+                    const entries = Array.isArray(data?.entries) ? data.entries : (Array.isArray(data?.Leaderboard) ? data.Leaderboard : null);
+                    if (data?.success && entries) {
+                        renderLeaderboard(entries);
+                    } else {
+                        const msg = statisticName === "AeroCoins_Stat"
+                            ? "Aero-Coins leaderboard requires mirroring currency to a Statistic in PlayFab."
+                            : "No entries found for this statistic yet.";
+                        tbody.innerHTML = `<tr><td colspan="3">${msg}</td></tr>`;
                     }
-                    fetchPlayFabLeaderboard(currentStatistic);
+                })
+                .catch(() => {
+                    tbody.innerHTML = `<tr><td colspan="3">Unable to load rankings right now.</td></tr>`;
+                });
+        };
+
+        if (hasClientPlayFabSession && typeof PlayFabClientSDK !== "undefined") {
+            PlayFabClientSDK.GetLeaderboard(
+                { StartPosition: 0, MaxResultsCount: 10, StatisticName: statisticName },
+                (lbResult, lbError) => {
+                    if (lbError || !lbResult?.data?.Leaderboard) {
+                        fallbackToServerProxy();
+                        return;
+                    }
+                    renderLeaderboard(lbResult.data.Leaderboard);
                 }
             );
+            return;
         }
+        fallbackToServerProxy();
+    }
 
-        function switchLeaderboard(statName, btnElement) {
-            currentStatistic = statName;
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-            btnElement.classList.add('active');
-
-            const headers = {
-                Kills: "Kills",
-                PlayerElo: "Elo",
-                MVP: "MVPs",
-                Wins: "Wins",
-                Assists: "Assists",
-                Blocks: "Blocks",
-                AeroCoins_Stat: "Aero-Coins"
-            };
-            document.getElementById("stat-header").innerText = headers[statName] || "Kills";
-            fetchPlayFabLeaderboard(statName);
+    function renderLeaderboard(entries) {
+        const tbody = document.getElementById("leaderboard-body");
+        tbody.innerHTML = "";
+        if (!entries.length) {
+            tbody.innerHTML = `<tr><td colspan="3">No players ranked yet.</td></tr>`;
+            return;
         }
+        entries.forEach((entry, idx) => {
+            const rank = typeof entry.Position === "number" ? entry.Position + 1 : idx + 1;
+            const displayName = entry.DisplayName || entry.PlayFabId;
+            const value = Number(entry.StatValue ?? 0).toLocaleString();
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>#${rank}</td><td>${displayName}</td><td>${value}</td>`;
+            tbody.appendChild(tr);
+        });
+    }
 
-        function fetchPlayFabLeaderboard(statisticName) {
-            const tbody = document.getElementById("leaderboard-body");
-            tbody.innerHTML = `<tr><td colspan="3">Loading rankings...</td></tr>`;
-            logAuthDebug("fetchPlayFabLeaderboard", { statisticName, hasClientPlayFabSession });
+    window.addEventListener("load", initializeHomePageSession);
 
-            const fallbackToServerProxy = () => {
-                fetch(`${AUTH_API_BASE}/api/leaderboard?stat=${encodeURIComponent(statisticName)}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        const entries = Array.isArray(data?.entries) ? data.entries : (Array.isArray(data?.Leaderboard) ? data.Leaderboard : null);
-                        if (data?.success && entries) {
-                            renderLeaderboard(entries);
-                        } else {
-                            const msg = statisticName === "AeroCoins_Stat"
-                                ? "Aero-Coins leaderboard requires mirroring currency to a Statistic in PlayFab."
-                                : "No entries found for this statistic yet.";
-                            tbody.innerHTML = `<tr><td colspan="3">${msg}</td></tr>`;
-                        }
-                    })
-                    .catch(() => {
-                        tbody.innerHTML = `<tr><td colspan="3">Unable to load rankings right now.</td></tr>`;
-                    });
-            };
-
-            if (hasClientPlayFabSession && typeof PlayFabClientSDK !== "undefined") {
-                PlayFabClientSDK.GetLeaderboard(
-                    { StartPosition: 0, MaxResultsCount: 10, StatisticName: statisticName },
-                    (lbResult, lbError) => {
-                        if (lbError || !lbResult?.data?.Leaderboard) {
-                            fallbackToServerProxy();
-                            return;
-                        }
-                        renderLeaderboard(lbResult.data.Leaderboard);
-                    }
-                );
-                return;
-            }
-            fallbackToServerProxy();
-        }
-
-        function renderLeaderboard(entries) {
-            const tbody = document.getElementById("leaderboard-body");
-            tbody.innerHTML = "";
-            if (!entries.length) {
-                tbody.innerHTML = `<tr><td colspan="3">No players ranked yet.</td></tr>`;
-                return;
-            }
-            entries.forEach((entry, idx) => {
-                const rank = typeof entry.Position === "number" ? entry.Position + 1 : idx + 1;
-                const displayName = entry.DisplayName || entry.PlayFabId;
-                const value = Number(entry.StatValue ?? 0).toLocaleString();
-                const tr = document.createElement("tr");
-                tr.innerHTML = `<td>#${rank}</td><td>${displayName}</td><td>${value}</td>`;
-                tbody.appendChild(tr);
-            });
-        }
-
-        window.onload = initializeHomePageSession;
-
-        const lizardContainer = document.getElementById('lizard-container');
-        function triggerLizardCrawl() {
-            lizardContainer.classList.add('crawl-active');
-            setTimeout(() => lizardContainer.classList.remove('crawl-active'), 12000);
-            setTimeout(triggerLizardCrawl, Math.random() * 45000 + 45000);
-        }
-        setTimeout(triggerLizardCrawl, 20000);
-    </script>
+    const lizardContainer = document.getElementById('lizard-container');
+    function triggerLizardCrawl() {
+        lizardContainer?.classList.add('crawl-active');
+        setTimeout(() => lizardContainer?.classList.remove('crawl-active'), 12000);
+        setTimeout(triggerLizardCrawl, Math.random() * 45000 + 45000);
+    }
+    setTimeout(triggerLizardCrawl, 20000);
+</script>
 </body>
 </html>
