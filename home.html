@@ -4,10 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Volleyball Revengers | Mugen Revolution Studios</title>
-    <!-- PlayFab JS SDK -->
-    <script src="https://download.playfab.com/PlayFabClientApi.js"></script>
-    <!-- Shared PlayFab Auth Module -->
-    <script src="playfab-auth.js"></script>
     <style>
         :root {
             /* Dark Mode: Blue, White Gradient & Holographic */
@@ -29,8 +25,6 @@
             --btn-hover: linear-gradient(135deg, #24a0f0 0%, #1a82c4 100%);
             --badge-bg: rgba(30, 144, 216, 0.15);
             --badge-border: rgba(30, 144, 216, 0.4);
-            --discord-btn: #5865F2;
-            --discord-btn-hover: #4752C4;
         }
         [data-theme="light"] {
             /* Light Mode: Red, Black Gradient & Holographic */
@@ -111,30 +105,8 @@
         [data-theme="light"] .theme-toggle-slider { 
             transform: translateX(36px); 
         }
-        
-        .discord-login-btn {
-            background-color: var(--discord-btn);
-            color: #ffffff;
-            border: none;
-            padding: 8px 16px;
-            font-size: 0.85rem;
-            font-weight: 800;
-            border-radius: 10px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 4px 12px rgba(88, 101, 242, 0.4);
-            transition: all 0.2s ease;
-        }
 
-        .discord-login-btn:hover {
-            background-color: var(--discord-btn-hover);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(88, 101, 242, 0.6);
-        }
-
-        .menu-btn, .guest-badge { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); padding: 8px 16px; font-size: 0.95rem; font-weight: 800; border-radius: 10px; outline: none; box-shadow: var(--shadow-card); z-index: 10000; display: flex; align-items: center; gap: 6px; }
+        .menu-btn, .guest-badge { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); padding: 8px 16px; font-size: 0.9rem; font-weight: 800; border-radius: 10px; outline: none; box-shadow: var(--shadow-card); z-index: 10000; display: flex; align-items: center; gap: 6px; }
         .menu-btn { cursor: pointer; }
         .menu-btn:hover { border-color: var(--border-glow); box-shadow: 0 0 20px var(--accent-glow); transform: translateY(-2px); }
         
@@ -147,32 +119,6 @@
         .nav-menu a span.menu-icon { font-size: 1.1rem; width: 20px; text-align: center; }
         .nav-menu a:hover { background: var(--badge-bg); color: var(--text-main); border-color: var(--border-glow); transform: translateX(4px); }
         .nav-menu hr { border: none; border-top: 1px solid var(--border-color); margin: 6px 4px; }
-
-        .link-notice {
-            display: none;
-            width: 100%;
-            max-width: 1100px;
-            margin: 24px auto 0 auto;
-            padding: 14px 20px;
-            border-radius: 14px;
-            border: 1px solid var(--border-glow);
-            background: var(--bg-card);
-            box-shadow: var(--shadow-card);
-            font-size: 0.95rem;
-            line-height: 1.5;
-            text-align: left;
-        }
-        .link-notice a {
-            color: #1E90D8;
-            font-weight: 800;
-            text-decoration: underline;
-        }
-        .link-notice .notice-detail {
-            display: block;
-            margin-top: 4px;
-            color: var(--text-muted);
-            font-size: 0.88rem;
-        }
 
         .hero { position: relative; width: 100%; max-width: 1100px; margin: 40px auto 0 auto; padding: 0 20px; z-index: 1; }
         .cover-container { position: relative; border-radius: 20px; padding: 3px; background: var(--holo-gradient); box-shadow: var(--shadow-hero); }
@@ -245,37 +191,34 @@
             <span class="logo-text holo-text">Volleyball Revengers</span>
         </a>
         <div class="nav-actions">
-            <div id="auth-status-container">
-                <button class="discord-login-btn" id="discordLoginBtn" onclick="redirectToDiscordLogin()">
-                    <span>👾</span> Login
-                </button>
+            <div class="guest-badge" aria-label="Guest Mode">
+                <span>👤</span> Guest
             </div>
             <div class="theme-toggle-container" id="themeToggleBtn" title="Toggle Dark/Light Mode">
                 <div class="theme-toggle-slider"></div>
                 <span class="theme-toggle-option">🌙</span>
                 <span class="theme-toggle-option">☀️</span>
             </div>
-            <button class="menu-btn" id="menuToggleBtn">
+            <button class="menu-btn" id="menuToggleBtn" aria-label="Toggle Menu">
                 <span style="font-size: 1.1rem;">☰</span>
             </button>
-           <div class="nav-menu" id="navMenu">
-               <div class="nav-menu-header">Navigation</div>
-               <a href="link-discord" id="linkDiscordNavItem" style="display: none;"><span class="menu-icon">💾</span> Link Discord</a>
-               <a href="updates"><span class="menu-icon">🚀</span> Update Log</a>
-               <hr>
-               <div class="nav-menu-header">Community</div>
-               <a href="https://discord.gg/xG6QcTbfp2" target="_blank"><span class="menu-icon">💬</span> Discord </a>
-               <hr>
-               <div class="nav-menu-header">Legal & Info</div>
-               <a href="privacy"><span class="menu-icon">🛡️</span> Privacy Policy</a>
-               <a href="terms"><span class="menu-icon">📄</span> Terms of Service</a>
-           </div>
+            <div class="nav-menu" id="navMenu">
+                <div class="nav-menu-header">Navigation</div>
+                <a href="link-discord"><span class="menu-icon">💾</span> Link Discord</a>
+                <a href="updates"><span class="menu-icon">🚀</span> Update Log</a>
+                <hr>
+                <div class="nav-menu-header">Community</div>
+                <a href="https://discord.gg/xG6QcTbfp2" target="_blank" rel="noopener noreferrer"><span class="menu-icon">💬</span> Discord</a>
+                <hr>
+                <div class="nav-menu-header">Legal & Info</div>
+                <a href="privacy"><span class="menu-icon">🛡️</span> Privacy Policy</a>
+                <a href="terms"><span class="menu-icon">📄</span> Terms of Service</a>
+            </div>
         </div>
     </header>
 
     <div class="hero">
-        <div id="link-notice" class="link-notice"></div>
-        <div class="cover-container" style="margin-top: 16px;">
+        <div class="cover-container">
             <img src="cover.png" alt="Volleyball Revengers Court" class="cover-img">
         </div>
     </div>
@@ -288,7 +231,7 @@
         <p class="game-description">Premier VR Volleyball Experience.</p>
         
         <div class="widgets-grid">
-            <!-- PlayFab Leaderboard Widget -->
+            <!-- Public Leaderboard Widget -->
             <div class="widget-card">
                 <div class="widget-title holo-text">Leaderboard</div>
                 <div class="controls">
@@ -313,7 +256,7 @@
                         </thead>
                         <tbody id="leaderboard-body">
                             <tr>
-                                <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 30px;">Connecting to PlayFab...</td>
+                                <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 30px;">Loading rankings...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -369,131 +312,13 @@
     <div id="lizard-container">🦎</div>
 
     <script>
-        const AUTH_API_BASE = (typeof BOT_SERVER_URL !== "undefined" && BOT_SERVER_URL)
+        const LEADERBOARD_API_BASE = (typeof BOT_SERVER_URL !== "undefined" && BOT_SERVER_URL)
             ? BOT_SERVER_URL.replace(/\/+$/, "")
             : "https://vbr-assistant-coach.onrender.com";
-
-        const LOGIN_ATTEMPT_KEY = "vbr_discord_login_attempted";
-
-        const CLIENT_LOG_ENDPOINT = `${AUTH_API_BASE}/api/client-logs`;
-        const CLIENT_SESSION_ID = (() => {
-            try {
-                const existing = sessionStorage.getItem("vbr_client_session_id");
-                if (existing) return existing;
-                const created = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-                sessionStorage.setItem("vbr_client_session_id", created);
-                return created;
-            } catch {
-                return `${Date.now().toString(36)}-anon`;
-            }
-        })();
-
-        const clientLogQueue = [];
-        let flushTimer = null;
-
-        function flushClientLogs(useBeacon = false) {
-            if (flushTimer) {
-                clearTimeout(flushTimer);
-                flushTimer = null;
-            }
-            if (clientLogQueue.length === 0) return;
-
-            const batch = clientLogQueue.splice(0, clientLogQueue.length);
-            const payload = JSON.stringify({
-                page: window.location.pathname || "home.html",
-                href: window.location.href,
-                sessionId: CLIENT_SESSION_ID,
-                entries: batch
-            });
-
-            if (useBeacon && typeof navigator.sendBeacon === "function") {
-                const blob = new Blob([payload], { type: "text/plain;charset=UTF-8" });
-                if (navigator.sendBeacon(CLIENT_LOG_ENDPOINT, blob)) return;
-            }
-
-            fetch(CLIENT_LOG_ENDPOINT, {
-                method: "POST",
-                headers: { "Content-Type": "text/plain;charset=UTF-8" },
-                body: payload,
-                keepalive: true
-            }).catch(() => {});
-        }
-
-        function sendClientLog(level, step, details = null) {
-            clientLogQueue.push({
-                timestamp: new Date().toISOString(),
-                level,
-                step,
-                details
-            });
-            if (clientLogQueue.length >= 10 || level === "error") {
-                flushClientLogs(false);
-            } else if (!flushTimer) {
-                flushTimer = setTimeout(() => flushClientLogs(false), 400);
-            }
-        }
-
-        function logAuthDebug(step, details = null) {
-            if (details !== null) {
-                console.log(`[HomeAuthDebug] ${step}`, details);
-            } else {
-                console.log(`[HomeAuthDebug] ${step}`);
-            }
-            sendClientLog("log", step, details);
-        }
-
-        // Capture uncaught errors, rejections, and reloads before they wipe browser state
-        window.addEventListener("error", (event) => {
-            sendClientLog("error", "window.error", {
-                message: event.message,
-                filename: event.filename,
-                lineno: event.lineno,
-                colno: event.colno
-            });
-            flushClientLogs(true);
-        });
-
-        window.addEventListener("unhandledrejection", (event) => {
-            const reason = event.reason instanceof Error
-                ? { message: event.reason.message, stack: event.reason.stack }
-                : event.reason;
-            sendClientLog("error", "unhandledrejection", reason);
-            flushClientLogs(true);
-        });
-
-        window.addEventListener("pagehide", () => flushClientLogs(true));
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") flushClientLogs(true);
-        });
-
-        const origReload = window.location.reload.bind(window.location);
-        window.location.reload = function (...args) {
-            sendClientLog("warn", "location.reload called", { href: window.location.href });
-            flushClientLogs(true);
-            return origReload(...args);
-        };
-
-        function escapeHtml(value) {
-            return String(value ?? "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;");
-        }
 
         const menuBtn = document.getElementById('menuToggleBtn');
         const navMenu = document.getElementById('navMenu');
 
-        document.addEventListener("click", (e) => {
-    const btn = e.target.closest("#discordLoginBtn");
-    if (btn) {
-        try {
-            sessionStorage.setItem(LOGIN_ATTEMPT_KEY, "1");
-            logAuthDebug("Click listener set login attempt flag");
-        } catch {}
-    }
-});
-        
         menuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             navMenu.classList.toggle('active');
@@ -516,258 +341,6 @@
         document.documentElement.setAttribute('data-theme', localStorage.getItem('preferred-theme') || 'dark');
 
         let currentStatistic = "Kills";
-        let hasClientPlayFabSession = false;
-
-        function getLoginAttemptState() {
-            const params = new URLSearchParams(window.location.search);
-            const queryError = params.get("auth_error") || params.get("error_description") || params.get("error") || "";
-            const queryFailed = params.get("login_failed") === "1";
-            let storageFlag = false;
-            try {
-                storageFlag = sessionStorage.getItem(LOGIN_ATTEMPT_KEY) === "1";
-            } catch (err) {
-                logAuthDebug("sessionStorage read error", err?.message || err);
-            }
-            const attempted = Boolean(queryError || queryFailed || storageFlag);
-            logAuthDebug("getLoginAttemptState", { queryError, queryFailed, storageFlag, attempted });
-            return { attempted, queryError };
-        }
-
-        function clearLoginAttemptFlag() {
-            try {
-                sessionStorage.removeItem(LOGIN_ATTEMPT_KEY);
-                logAuthDebug("Cleared login attempt flag");
-            } catch (err) {
-                logAuthDebug("sessionStorage clear error", err?.message || err);
-            }
-        }
-
-        const originalRedirectToDiscordLogin = window.redirectToDiscordLogin;
-        window.redirectToDiscordLogin = function (...args) {
-            try {
-                sessionStorage.setItem(LOGIN_ATTEMPT_KEY, "1");
-                logAuthDebug("Set login attempt flag before redirect");
-            } catch (err) {
-                logAuthDebug("sessionStorage set error", err?.message || err);
-            }
-            if (typeof originalRedirectToDiscordLogin === "function") {
-                return originalRedirectToDiscordLogin.apply(this, args);
-            }
-            logAuthDebug("redirectToDiscordLogin missing on window");
-        };
-
-        function renderAuthButton(isLoggedIn) {
-            const authContainer = document.getElementById("auth-status-container");
-            const linkDiscordNavItem = document.getElementById("linkDiscordNavItem");
-            logAuthDebug("renderAuthButton", { isLoggedIn });
-
-            if (authContainer) {
-                if (isLoggedIn) {
-                    authContainer.innerHTML = `
-                        <button class="discord-login-btn" id="accountBtn" onclick="window.location.href='account'">
-                            <span>👤</span> Account
-                        </button>
-                    `;
-                } else {
-                    authContainer.innerHTML = `
-                        <button class="discord-login-btn" id="discordLoginBtn" onclick="redirectToDiscordLogin()">
-                            <span>👾</span> Login
-                        </button>
-                    `;
-                }
-            }
-
-            if (linkDiscordNavItem) {
-                linkDiscordNavItem.style.display = isLoggedIn ? "none" : "flex";
-            }
-        }
-
-        function setLinkNotice(message = "") {
-            const notice = document.getElementById("link-notice");
-            if (!notice) return;
-            if (!message) {
-                notice.style.display = "none";
-                notice.innerHTML = "";
-                logAuthDebug("setLinkNotice: hidden");
-                return;
-            }
-            notice.innerHTML = message;
-            notice.style.display = "block";
-            logAuthDebug("setLinkNotice: shown", message);
-        }
-
-        function showLoginFailedNotice(customIdLabel, reason) {
-            const safeCustomId = escapeHtml(customIdLabel || "Discord_<Discord ID>");
-            const safeReason = escapeHtml(reason || "Server Custom ID login was rejected.");
-            setLinkNotice(
-                `⚠️ <strong>Login Failed</strong> for <strong>${safeCustomId}</strong>.` +
-                `<span class="notice-detail">Reason: ${safeReason}</span>` +
-                `<span class="notice-detail">Need to link your account? Go to <a href="link-discord">link-discord</a>.</span>`
-            );
-        }
-
-                async function loginWithDiscordCustomId(discordUser) {
-            const discordId = String(discordUser.id).trim();
-            const customId = `Discord_${discordId}`;
-            const endpoint = `${AUTH_API_BASE}/api/login-server-custom-id`;
-
-            logAuthDebug("loginWithDiscordCustomId start", {
-                discordId,
-                customId,
-                endpoint
-            });
-
-            let loginRes;
-            try {
-                loginRes = await fetch(endpoint, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ discordId, customId })
-                });
-            } catch (networkErr) {
-                return {
-                    loggedIn: false,
-                    customId,
-                    reason: networkErr?.message || "Network error reaching the login server."
-                };
-            }
-
-            const rawText = await loginRes.text();
-            let loginData = {};
-            try {
-                loginData = rawText ? JSON.parse(rawText) : {};
-            } catch {
-                return {
-                    loggedIn: false,
-                    customId,
-                    reason: `Server returned non-JSON response (HTTP ${loginRes.status}): ${rawText.slice(0, 120)}`
-                };
-            }
-
-            logAuthDebug("login-server-custom-id response", {
-                status: loginRes.status,
-                ok: loginRes.ok,
-                success: Boolean(loginData?.success),
-                playFabId: loginData?.playFabId || null,
-                hasSessionTicket: Boolean(loginData?.sessionTicket),
-                error: loginData?.error || null
-            });
-
-            if (!loginRes.ok || !loginData?.success) {
-                return {
-                    loggedIn: false,
-                    customId,
-                    reason: loginData?.error || `HTTP ${loginRes.status} from /api/login-server-custom-id.`
-                };
-            }
-
-            if (loginData.sessionTicket && typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
-                PlayFab._internalSettings.sessionTicket = loginData.sessionTicket;
-                hasClientPlayFabSession = true;
-                logAuthDebug("Applied PlayFab session ticket from Server Custom ID login");
-            } else {
-                hasClientPlayFabSession = false;
-            }
-
-            try {
-                sessionStorage.setItem("vbr_discord_session", JSON.stringify({
-                    discordId,
-                    customId,
-                    playFabId: loginData.playFabId || null,
-                    displayName: loginData.displayName || null
-                }));
-            } catch {}
-
-            return { loggedIn: true, customId, data: loginData };
-        }
-        
-        function initializeHomePageSession() {
-            hasClientPlayFabSession = false;
-            setLinkNotice("");
-            const { attempted: loginAttempted, queryError } = getLoginAttemptState();
-            logAuthDebug("initializeHomePageSession start", { loginAttempted, queryError, authApiBase: AUTH_API_BASE });
-
-            if (queryError) {
-                renderAuthButton(false);
-                showLoginFailedNotice("Discord_<Discord ID>", queryError);
-                fetchPlayFabLeaderboard(currentStatistic);
-                return;
-            }
-            
-            const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-            const hashError = hashParams.get("error_description") || hashParams.get("error") || "";
-            if (hashError) {
-                renderAuthButton(false);
-                showLoginFailedNotice("Discord_<Discord ID>", hashError);
-                fetchPlayFabLeaderboard(currentStatistic);
-                return;
-            }
-            
-
-            initPlayFabSession(
-                async (result, authType, discordUser) => {
-                    logAuthDebug("initPlayFabSession success callback", {
-                        authType,
-                        hasDiscordUser: Boolean(discordUser?.id),
-                        discordId: discordUser?.id ? String(discordUser.id) : null,
-                        hasResultTicket: Boolean(result?.SessionTicket || result?.sessionTicket)
-                    });
-
-                    if (authType === "discord" && discordUser?.id) {
-                        const check = await loginWithDiscordCustomId(discordUser);
-                        if (check.loggedIn) {
-                            hasClientPlayFabSession = hasClientPlayFabSession || Boolean(result?.SessionTicket || result?.sessionTicket);
-                            clearLoginAttemptFlag();
-                            logAuthDebug("about to renderAuthButton true", {
-                                customId: check.customId,
-                                playFabId: check.data?.playFabId || null
-                            });
-                            renderAuthButton(true);
-                            setLinkNotice("");
-                            const accountBtn = document.getElementById("accountBtn");
-                            logAuthDebug("Discord Server Custom ID login succeeded", {
-                                customId: check.customId,
-                                accountBtnPresent: Boolean(accountBtn)
-                            });
-                            flushClientLogs(false);
-                        } else {
-                            hasClientPlayFabSession = false;
-                            if (typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
-                                PlayFab._internalSettings.sessionTicket = null;
-                            }
-                            renderAuthButton(false);
-                            logAuthDebug("Discord Server Custom ID login failed", {
-                                customId: check.customId,
-                                reason: check.reason,
-                                loginAttempted
-                            });
-                            if (loginAttempted) {
-                                showLoginFailedNotice(check.customId, check.reason);
-                            }
-                        }
-                    } else {
-                        hasClientPlayFabSession = false;
-                        renderAuthButton(false);
-                        setLinkNotice("");
-                        logAuthDebug("Non-discord or guest session", { authType });
-                    }
-
-                    fetchPlayFabLeaderboard(currentStatistic);
-                },
-                (error) => {
-                    console.warn("[HomeAuthDebug] initPlayFabSession error callback:", error);
-                    hasClientPlayFabSession = false;
-                    renderAuthButton(false);
-                    if (loginAttempted) {
-                        const reason = typeof error === "string"
-                            ? error
-                            : (error?.errorMessage || error?.message || "Discord session could not be initialized.");
-                        showLoginFailedNotice("Discord_<Discord ID>", reason);
-                    }
-                    fetchPlayFabLeaderboard(currentStatistic);
-                }
-            );
-        }
 
         function switchLeaderboard(statName, btnElement) {
             currentStatistic = statName;
@@ -789,43 +362,24 @@
         function fetchPlayFabLeaderboard(statisticName) {
             const tbody = document.getElementById("leaderboard-body");
             tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading rankings...</td></tr>`;
-            logAuthDebug("fetchPlayFabLeaderboard", { statisticName, hasClientPlayFabSession });
 
-            const fallbackToServerProxy = () => {
-                fetch(`${AUTH_API_BASE}/api/leaderboard?stat=${encodeURIComponent(statisticName)}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        const entries = Array.isArray(data?.entries) ? data.entries : (Array.isArray(data?.Leaderboard) ? data.Leaderboard : null);
-                        if (data?.success && entries) {
-                            renderLeaderboard(entries);
-                        } else {
-                            let errorMsg = "No entries found for this statistic yet.";
-                            if (statisticName === "AeroCoins_Stat") {
-                                errorMsg = "Aero-Coins leaderboard requires mirroring currency to a Statistic in PlayFab.";
-                            }
-                            tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">${errorMsg}</td></tr>`;
+            fetch(`${LEADERBOARD_API_BASE}/api/leaderboard?stat=${encodeURIComponent(statisticName)}`)
+                .then(res => res.json())
+                .then(data => {
+                    const entries = Array.isArray(data?.entries) ? data.entries : (Array.isArray(data?.Leaderboard) ? data.Leaderboard : null);
+                    if (data?.success && entries) {
+                        renderLeaderboard(entries);
+                    } else {
+                        let errorMsg = "No entries found for this statistic yet.";
+                        if (statisticName === "AeroCoins_Stat") {
+                            errorMsg = "Aero-Coins leaderboard requires mirroring currency to a Statistic in PlayFab.";
                         }
-                    })
-                    .catch(() => {
-                        tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Unable to load rankings right now.</td></tr>`;
-                    });
-            };
-
-            if (hasClientPlayFabSession && typeof PlayFabClientSDK !== "undefined") {
-                PlayFabClientSDK.GetLeaderboard(
-                    { StartPosition: 0, MaxResultsCount: 10, StatisticName: statisticName },
-                    (lbResult, lbError) => {
-                        if (lbError || !lbResult?.data?.Leaderboard) {
-                            fallbackToServerProxy();
-                            return;
-                        }
-                        renderLeaderboard(lbResult.data.Leaderboard);
+                        tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">${errorMsg}</td></tr>`;
                     }
-                );
-                return;
-            }
-
-            fallbackToServerProxy();
+                })
+                .catch(() => {
+                    tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Unable to load rankings right now.</td></tr>`;
+                });
         }
 
         function renderLeaderboard(entries) {
@@ -857,7 +411,7 @@
             });
         }
 
-        window.onload = initializeHomePageSession;
+        window.onload = () => fetchPlayFabLeaderboard(currentStatistic);
 
         // Easter Egg: Lizard Crawler
         const lizardContainer = document.getElementById('lizard-container');
