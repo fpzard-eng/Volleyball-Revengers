@@ -477,59 +477,89 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    if (req.method === 'POST' && req.url === '/auth/link/meta') {
-        try {
-            const { discordId, orgScopedId, hash } = await readJsonBody(req);
-            let resolvedOrgId = orgScopedId ? String(orgScopedId).trim() : '';
+    const DEFAULT_LINK_REDIRECT =
+    (process.env.META_APP_REDIRECT_URL || '').trim() ||
+    'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta';
 
-            if (!resolvedOrgId && hash) {
-                const decoded = decodeMetaHashPayload(hash);
-                resolvedOrgId = decoded?.org_scoped_id ? String(decoded.org_scoped_id).trim() : '';
+if (req.method === 'POST' && req.url === '/auth/link/meta') {
+    try {
+        const { discordId, orgScopedId, hash, redirectUrl } = await readJsonBody(req);
+        let resolvedOrgId = orgScopedId ? String(orgScopedId).trim() : '';
+
+        if (!resolvedOrgId && hash) {
+            const decoded = decodeMetaHashPayload(hash);
+            resolvedOrgId = decoded?.org_scoped_id ? String(decoded.org_scoped_id).trim() : '';
+        }
+
+        if (!discordId || !resolvedOrgId) {
+            return sendJson(res, headers, 400, { ok: false, error: 'Missing discordId or orgScopedId.' });
+        }
+
+        const linkRes = await resolvePlayFabIdForMetaLink(resolvedOrgId);
+        if (!linkRes.success) {
+            return sendJson(res, headers, 401, { ok: false, linked: false, error: linkRes.error });
+        }
+
+        const cleanId = String(discordId).trim();
+        let guild = null;
+        let member = null;
+        let discordUser = null;
+
+        for (const [, g] of client.guilds.cache) {
+            const m = await g.members.fetch(cleanId).catch(() => null);
+            if (m) {
+                guild = g;
+                member = m;
+                discordUser = m.user;
+                break;
             }
+        }
+        if (!discordUser) {
+            discordUser = await client.users.fetch(cleanId).catch(() => null);
+        }
+        if (!discordUser) {
+            return sendJson(res, headers, 404, { ok: false, linked: false, error: 'Discord user not found.' });
+        }
 
-            if (!discordId || !resolvedOrgId) {
-                return sendJson(res, headers, 400, { ok: false, error: 'Missing discordId or orgScopedId.' });
-            }
+        const linkEmbed = await finalizeDiscordLink(
+            guild,
+            member,
+            discordUser,
+            linkRes.playFabId,
+            `Meta (${linkRes.customId})`
+        );
 
-            const linkRes = await resolvePlayFabIdForMetaLink(resolvedOrgId);
-            if (!linkRes.success) {
-                return sendJson(res, headers, 401, { ok: false, error: linkRes.error });
-            }
+        const isConflict = Boolean(linkEmbed?.data?.title?.startsWith('❌'));
+        await discordUser.send({ embeds: [linkEmbed] }).catch(() => {});
 
-            const cleanId = String(discordId).trim();
-            let guild = null;
-            let member = null;
-            let discordUser = null;
-
-            for (const [, g] of client.guilds.cache) {
-                const m = await g.members.fetch(cleanId).catch(() => null);
-                if (m) {
-                    guild = g;
-                    member = m;
-                    discordUser = m.user;
-                    break;
-                }
-            }
-            if (!discordUser) {
-                discordUser = await client.users.fetch(cleanId).catch(() => null);
-            }
-            if (!discordUser) {
-                return sendJson(res, headers, 404, { ok: false, error: 'Discord user not found.' });
-            }
-
-            await finalizeDiscordLink(guild, member, discordUser, linkRes.playFabId, `Meta (${linkRes.customId})`);
-
-            return sendJson(res, headers, 200, {
-                ok: true,
+        if (isConflict) {
+            return sendJson(res, headers, 409, {
+                ok: false,
+                linked: false,
+                alreadyLinked: true,
                 playFabId: linkRes.playFabId,
                 customId: linkRes.customId,
-                redirectUrl: 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta'
+                error: linkEmbed.data.description
             });
-        } catch (err) {
-            console.error('[Auth Link Meta Error]:', err);
-            return sendJson(res, headers, 500, { ok: false, error: err.message });
         }
+
+        const targetRedirect = (typeof redirectUrl === 'string' && redirectUrl.trim())
+            ? redirectUrl.trim()
+            : DEFAULT_LINK_REDIRECT;
+
+        return sendJson(res, headers, 200, {
+            ok: true,
+            linked: true,
+            message: `Linked ${discordUser.username} to PlayFab ID ${linkRes.playFabId}.`,
+            playFabId: linkRes.playFabId,
+            customId: linkRes.customId,
+            redirectUrl: targetRedirect
+        });
+    } catch (err) {
+        console.error('[Auth Link Meta Error]:', err);
+        return sendJson(res, headers, 500, { ok: false, linked: false, error: err.message });
     }
+}
 
     res.writeHead(200, { ...headers, 'Content-Type': 'text/plain' });
     res.end('VBR Assistant Coach Bot is running 24/7!');
@@ -971,6 +1001,7 @@ async function completeMetaCallback({ code, orgScopedId, state = '', discordId =
     if (!linkRes.success) {
         return {
             ok: false,
+            linked: false,
             status: 401,
             error: `Login failed for ${linkRes.customId}: ${linkRes.error}`
         };
@@ -978,6 +1009,8 @@ async function completeMetaCallback({ code, orgScopedId, state = '', discordId =
 
     const pending = resolvePendingMetaAuth(state);
     const resolvedDiscordId = String(pending?.discordId || discordId || '').trim();
+    let isConflict = false;
+    let statusMessage = 'Meta account verified, but no Discord ID was attached to complete linking.';
 
     if (resolvedDiscordId) {
         const guild = pending?.guildId ? await client.guilds.fetch(pending.guildId).catch(() => null) : null;
@@ -985,17 +1018,44 @@ async function completeMetaCallback({ code, orgScopedId, state = '', discordId =
         const discordUser = member?.user || await client.users.fetch(resolvedDiscordId).catch(() => null);
 
         if (discordUser) {
-            await finalizeDiscordLink(guild, member, discordUser, linkRes.playFabId, `Meta (${linkRes.customId})`);
+            const linkEmbed = await finalizeDiscordLink(
+                guild,
+                member,
+                discordUser,
+                linkRes.playFabId,
+                `Meta (${linkRes.customId})`
+            );
+            isConflict = Boolean(linkEmbed?.data?.title?.startsWith('❌'));
+            statusMessage = linkEmbed?.data?.description || statusMessage;
+            await discordUser.send({ embeds: [linkEmbed] }).catch(() => {});
         }
     }
 
+    if (isConflict) {
+        return {
+            ok: false,
+            linked: false,
+            alreadyLinked: true,
+            status: 409,
+            playFabId: linkRes.playFabId,
+            customId: linkRes.customId,
+            error: statusMessage
+        };
+    }
+
+    const targetRedirect = (pending?.redirectUrl && String(pending.redirectUrl).trim())
+        ? String(pending.redirectUrl).trim()
+        : DEFAULT_LINK_REDIRECT;
+
     return {
         ok: true,
+        linked: Boolean(resolvedDiscordId),
+        message: statusMessage,
         status: 200,
         playFabId: linkRes.playFabId,
         customId: linkRes.customId,
         discordLinked: Boolean(resolvedDiscordId),
-        redirectUrl: 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta'
+        redirectUrl: targetRedirect
     };
 }
 
@@ -1907,20 +1967,30 @@ client.on('interactionCreate', async (interaction) => {
         }
 
         if (commandName === 'link') {
-            if (!await checkPermission(interaction, 'verified')) {
-                return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
-            }
-            const row = new ActionRowBuilder().addComponents(
-                new StringSelectMenuBuilder()
-                    .setCustomId('link_method_select')
-                    .setPlaceholder('Choose how to link your account...')
-                    .addOptions([
-                        { label: 'Using Meta', value: 'meta', description: 'Sign in with Meta and log in via Meta_<MetaId>', emoji: '🥽' },
-                        { label: 'Using In-game Code', value: 'code', description: 'Enter the 6-digit code generated in-game', emoji: '🔢' }
-                    ])
-            );
-            return interaction.editReply({ content: '🔗 Select a linking method below:', components: [row] });
-        }
+    if (!await checkPermission(interaction, 'verified')) {
+        return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
+    }
+
+    const existing = await getPlayFabUserByDiscordId(interaction.user.id);
+    const statusLine = existing.user
+        ? `✅ **Status:** Already linked to PlayFab ID \`${existing.user.PlayFabId}\` (${existing.user.TitleInfo?.DisplayName || 'Unknown'}).`
+        : '❌ **Status:** Not linked yet.';
+
+    const row = new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder()
+            .setCustomId('link_method_select')
+            .setPlaceholder('Choose how to link your account...')
+            .addOptions([
+                { label: 'Using Meta', value: 'meta', description: 'Sign in with Meta and log in via Meta_<MetaId>', emoji: '🥽' },
+                { label: 'Using In-game Code', value: 'code', description: 'Enter the 6-digit code generated in-game', emoji: '🔢' }
+            ])
+    );
+
+    return interaction.editReply({
+        content: `🔗 ${statusLine}\nSelect a linking method below:`,
+        components: [row]
+    });
+}
 
         if (commandName === 'is-linked') {
             if (!await checkPermission(interaction, 'verified')) {
