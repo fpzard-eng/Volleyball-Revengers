@@ -106,8 +106,8 @@
             transform: translateX(36px); 
         }
 
-        .menu-btn, .guest-badge { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); padding: 8px 16px; font-size: 0.9rem; font-weight: 800; border-radius: 10px; outline: none; box-shadow: var(--shadow-card); z-index: 10000; display: flex; align-items: center; gap: 6px; }
-        .menu-btn { cursor: pointer; }
+        .menu-btn, .guest-badge { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); padding: 8px 16px; font-size: 0.9rem; font-weight: 800; border-radius: 10px; outline: none; box-shadow: var(--shadow-card); z-index: 10000; display: flex; align-items: center; gap: 6px; user-select: none; }
+        .menu-btn { cursor: pointer; font-size: 0.95rem; }
         .menu-btn:hover { border-color: var(--border-glow); box-shadow: 0 0 20px var(--accent-glow); transform: translateY(-2px); }
         
         .nav-menu { display: none; position: absolute; top: calc(100% + 14px); right: 0; background: var(--bg-card); backdrop-filter: blur(25px); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: var(--shadow-widget); width: 240px; padding: 12px; flex-direction: column; gap: 6px; z-index: 9998; transform-origin: top right; }
@@ -191,20 +191,21 @@
             <span class="logo-text holo-text">Volleyball Revengers</span>
         </a>
         <div class="nav-actions">
-            <div class="guest-badge" aria-label="Guest Mode">
-                <span>👤</span> Guest
+            <div id="auth-status-container">
+                <span class="guest-badge" id="guestBadge">
+                    <span>👤</span> Guest
+                </span>
             </div>
             <div class="theme-toggle-container" id="themeToggleBtn" title="Toggle Dark/Light Mode">
                 <div class="theme-toggle-slider"></div>
                 <span class="theme-toggle-option">🌙</span>
                 <span class="theme-toggle-option">☀️</span>
             </div>
-            <button class="menu-btn" id="menuToggleBtn" aria-label="Toggle Menu">
+            <button class="menu-btn" id="menuToggleBtn" aria-label="Toggle navigation menu">
                 <span style="font-size: 1.1rem;">☰</span>
             </button>
             <div class="nav-menu" id="navMenu">
                 <div class="nav-menu-header">Navigation</div>
-                <a href="link-discord"><span class="menu-icon">💾</span> Link Discord</a>
                 <a href="updates"><span class="menu-icon">🚀</span> Update Log</a>
                 <hr>
                 <div class="nav-menu-header">Community</div>
@@ -231,7 +232,7 @@
         <p class="game-description">Premier VR Volleyball Experience.</p>
         
         <div class="widgets-grid">
-            <!-- Public Leaderboard Widget -->
+            <!-- Leaderboard Widget -->
             <div class="widget-card">
                 <div class="widget-title holo-text">Leaderboard</div>
                 <div class="controls">
@@ -312,9 +313,7 @@
     <div id="lizard-container">🦎</div>
 
     <script>
-        const LEADERBOARD_API_BASE = (typeof BOT_SERVER_URL !== "undefined" && BOT_SERVER_URL)
-            ? BOT_SERVER_URL.replace(/\/+$/, "")
-            : "https://vbr-assistant-coach.onrender.com";
+        const API_BASE = "https://vbr-assistant-coach.onrender.com";
 
         const menuBtn = document.getElementById('menuToggleBtn');
         const navMenu = document.getElementById('navMenu');
@@ -356,17 +355,20 @@
             if (statName === "AeroCoins_Stat") headerText = "Aero-Coins";
             document.getElementById("stat-header").innerText = headerText;
 
-            fetchPlayFabLeaderboard(statName);
+            fetchLeaderboard(statName);
         }
 
-        function fetchPlayFabLeaderboard(statisticName) {
+        function fetchLeaderboard(statisticName) {
             const tbody = document.getElementById("leaderboard-body");
             tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading rankings...</td></tr>`;
 
-            fetch(`${LEADERBOARD_API_BASE}/api/leaderboard?stat=${encodeURIComponent(statisticName)}`)
+            fetch(`${API_BASE}/api/leaderboard?stat=${encodeURIComponent(statisticName)}`)
                 .then(res => res.json())
                 .then(data => {
-                    const entries = Array.isArray(data?.entries) ? data.entries : (Array.isArray(data?.Leaderboard) ? data.Leaderboard : null);
+                    const entries = Array.isArray(data?.entries)
+                        ? data.entries
+                        : (Array.isArray(data?.Leaderboard) ? data.Leaderboard : null);
+
                     if (data?.success && entries) {
                         renderLeaderboard(entries);
                     } else {
@@ -411,7 +413,7 @@
             });
         }
 
-        window.onload = () => fetchPlayFabLeaderboard(currentStatistic);
+        window.onload = () => fetchLeaderboard(currentStatistic);
 
         // Easter Egg: Lizard Crawler
         const lizardContainer = document.getElementById('lizard-container');
