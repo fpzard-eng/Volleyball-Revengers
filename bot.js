@@ -610,86 +610,6 @@ if (req.method === 'POST' && req.url === '/api/game-log') {
         return sendJson(res, headers, 500, { success: false, error: err.message });
     }
 }
-
-async function sendGameLog(guild, eventType, payload = {}) {
-    if (!guild || !GAME_LOG_EVENTS.has(eventType)) return false;
-
-    const {
-        playFabId,
-        displayName,
-        discordId,
-        reason,
-        duration,
-        moderator,
-        source,
-        roomName,
-        serverRegion,
-        streakCount,
-        flagType,
-        confidence,
-        details
-    } = payload;
-
-    if (eventType === 'anticheat_flag' && !shouldEmitAnticheatLog(playFabId, flagType)) {
-        return false;
-    }
-
-    const config = await getGuildConfig(guild.id);
-    if (!config.logsChannelId) return false;
-
-    const map = {
-        login: { key: 'playerLoggedIn', title: '🟢 Player Logged In', color: '#57F287' },
-        logout: { key: 'playerLoggedOff', title: '⚪ Player Logged Out', color: '#95A5A6' },
-        ban: { key: 'playerBanned', title: '🔨 In-Game Ban', color: '#ED4245' },
-        kick: { key: 'playerKicked', title: '👢 In-Game Kick', color: '#E67E22' },
-        vc_ban: { key: 'playerVcBanned', title: '🎙️ In-Game VC Mute / Ban', color: '#E74C3C' },
-        unban: { key: 'playerUnbanned', title: '🔓 In-Game Unban', color: '#57F287' },
-        vc_unmute: { key: 'playerVcUnmuted', title: '🔊 In-Game VC Unmute', color: '#57F287' },
-        ban_updated: { key: 'playerBanUpdated', title: '✏️ Ban Updated', color: '#FEE75C' },
-        ban_expired: { key: 'playerBanExpired', title: '⌛ Ban Expired', color: '#95A5A6' },
-        mute_updated: { key: 'playerMuteUpdated', title: '✏️ VC Mute Updated', color: '#FEE75C' },
-        mute_expired: { key: 'playerMuteExpired', title: '⌛ VC Mute Expired', color: '#95A5A6' },
-        account_linked: { key: 'accountLinked', title: '🔗 Account Linked', color: '#3498DB' },
-        account_unlinked: { key: 'accountUnlinked', title: '⛓️‍💥 Account Unlinked', color: '#E67E22' },
-        link_conflict: { key: 'linkConflict', title: '⚠️ Link Conflict Rejected (409)', color: '#ED4245' },
-        disconnect_streak: { key: 'disconnectStreak', title: '📉 Repeated Kick / Disconnect Streak', color: '#E67E22' },
-        anticheat_flag: { key: 'anticheatFlag', title: '🛡️ Anti-Cheat / Server Authority Flag', color: '#992D22' }
-    };
-
-    const meta = map[eventType];
-    if (!meta || config.logSettings?.[meta.key] === false) return false;
-
-    const channel = await guild.channels.fetch(config.logsChannelId).catch(() => null);
-    if (!channel || !channel.isTextBased()) return false;
-
-    const embed = new EmbedBuilder()
-        .setTitle(meta.title)
-        .setColor(meta.color)
-        .addFields(
-            { name: 'Player', value: displayName ? `**${displayName}**` : '*Unknown*', inline: true },
-            { name: 'PlayFab ID', value: `\`${playFabId || 'Unknown'}\``, inline: true }
-        )
-        .setTimestamp();
-
-    if (discordId) embed.addFields({ name: 'Discord', value: `<@${discordId}> (\`${discordId}\`)`, inline: true });
-    if (duration) embed.addFields({ name: 'Duration', value: String(duration), inline: true });
-    if (moderator) embed.addFields({ name: 'Moderator', value: String(moderator), inline: true });
-    if (source) embed.addFields({ name: 'Source', value: `\`${source}\``, inline: true });
-    if (roomName || serverRegion) {
-        embed.addFields({
-            name: 'Session',
-            value: `${roomName ? `Room: \`${roomName}\`` : ''}${roomName && serverRegion ? ' • ' : ''}${serverRegion ? `Region: \`${serverRegion}\`` : ''}`,
-            inline: true
-        });
-    }
-    if (streakCount) embed.addFields({ name: 'Streak Count', value: `${streakCount} in 10m`, inline: true });
-    if (flagType) embed.addFields({ name: 'Flag', value: `\`${flagType}\`${confidence ? ` (${confidence})` : ''}`, inline: true });
-    if (reason) embed.addFields({ name: 'Reason', value: String(reason), inline: false });
-    if (details) embed.addFields({ name: 'Details', value: String(details).slice(0, 1000), inline: false });
-
-    await channel.send({ embeds: [embed] }).catch(() => {});
-    return true;
-}
     
     if (req.method === 'POST' && req.url === '/api/client-logs') {
         try {
@@ -1391,6 +1311,86 @@ async function completeMetaCallback({ code, orgScopedId, state = '', discordId =
         discordLinked: Boolean(resolvedDiscordId),
         redirectUrl: targetRedirect
     };
+}
+
+async function sendGameLog(guild, eventType, payload = {}) {
+    if (!guild || !GAME_LOG_EVENTS.has(eventType)) return false;
+
+    const {
+        playFabId,
+        displayName,
+        discordId,
+        reason,
+        duration,
+        moderator,
+        source,
+        roomName,
+        serverRegion,
+        streakCount,
+        flagType,
+        confidence,
+        details
+    } = payload;
+
+    if (eventType === 'anticheat_flag' && !shouldEmitAnticheatLog(playFabId, flagType)) {
+        return false;
+    }
+
+    const config = await getGuildConfig(guild.id);
+    if (!config.logsChannelId) return false;
+
+    const map = {
+        login: { key: 'playerLoggedIn', title: '🟢 Player Logged In', color: '#57F287' },
+        logout: { key: 'playerLoggedOff', title: '⚪ Player Logged Out', color: '#95A5A6' },
+        ban: { key: 'playerBanned', title: '🔨 In-Game Ban', color: '#ED4245' },
+        kick: { key: 'playerKicked', title: '👢 In-Game Kick', color: '#E67E22' },
+        vc_ban: { key: 'playerVcBanned', title: '🎙️ In-Game VC Mute / Ban', color: '#E74C3C' },
+        unban: { key: 'playerUnbanned', title: '🔓 In-Game Unban', color: '#57F287' },
+        vc_unmute: { key: 'playerVcUnmuted', title: '🔊 In-Game VC Unmute', color: '#57F287' },
+        ban_updated: { key: 'playerBanUpdated', title: '✏️ Ban Updated', color: '#FEE75C' },
+        ban_expired: { key: 'playerBanExpired', title: '⌛ Ban Expired', color: '#95A5A6' },
+        mute_updated: { key: 'playerMuteUpdated', title: '✏️ VC Mute Updated', color: '#FEE75C' },
+        mute_expired: { key: 'playerMuteExpired', title: '⌛ VC Mute Expired', color: '#95A5A6' },
+        account_linked: { key: 'accountLinked', title: '🔗 Account Linked', color: '#3498DB' },
+        account_unlinked: { key: 'accountUnlinked', title: '⛓️‍💥 Account Unlinked', color: '#E67E22' },
+        link_conflict: { key: 'linkConflict', title: '⚠️ Link Conflict Rejected (409)', color: '#ED4245' },
+        disconnect_streak: { key: 'disconnectStreak', title: '📉 Repeated Kick / Disconnect Streak', color: '#E67E22' },
+        anticheat_flag: { key: 'anticheatFlag', title: '🛡️ Anti-Cheat / Server Authority Flag', color: '#992D22' }
+    };
+
+    const meta = map[eventType];
+    if (!meta || config.logSettings?.[meta.key] === false) return false;
+
+    const channel = await guild.channels.fetch(config.logsChannelId).catch(() => null);
+    if (!channel || !channel.isTextBased()) return false;
+
+    const embed = new EmbedBuilder()
+        .setTitle(meta.title)
+        .setColor(meta.color)
+        .addFields(
+            { name: 'Player', value: displayName ? `**${displayName}**` : '*Unknown*', inline: true },
+            { name: 'PlayFab ID', value: `\`${playFabId || 'Unknown'}\``, inline: true }
+        )
+        .setTimestamp();
+
+    if (discordId) embed.addFields({ name: 'Discord', value: `<@${discordId}> (\`${discordId}\`)`, inline: true });
+    if (duration) embed.addFields({ name: 'Duration', value: String(duration), inline: true });
+    if (moderator) embed.addFields({ name: 'Moderator', value: String(moderator), inline: true });
+    if (source) embed.addFields({ name: 'Source', value: `\`${source}\``, inline: true });
+    if (roomName || serverRegion) {
+        embed.addFields({
+            name: 'Session',
+            value: `${roomName ? `Room: \`${roomName}\`` : ''}${roomName && serverRegion ? ' • ' : ''}${serverRegion ? `Region: \`${serverRegion}\`` : ''}`,
+            inline: true
+        });
+    }
+    if (streakCount) embed.addFields({ name: 'Streak Count', value: `${streakCount} in 10m`, inline: true });
+    if (flagType) embed.addFields({ name: 'Flag', value: `\`${flagType}\`${confidence ? ` (${confidence})` : ''}`, inline: true });
+    if (reason) embed.addFields({ name: 'Reason', value: String(reason), inline: false });
+    if (details) embed.addFields({ name: 'Details', value: String(details).slice(0, 1000), inline: false });
+
+    await channel.send({ embeds: [embed] }).catch(() => {});
+    return true;
 }
 
 function rewardAeroCoins(playFabId, amount) {
