@@ -613,29 +613,6 @@ function resolvePendingMetaAuth(state) {
     return null;
 }
 
-async function linkDiscordServerCustomId(playFabId, discordId) {
-    const discordCustomId = `Discord_${String(discordId).trim()}`;
-    console.log('[MetaDebug] Linking ServerCustomId to PlayFabId:', { playFabId, discordCustomId });
-
-    try {
-        await httpJsonRequest(
-            'POST',
-            `https://${process.env.PLAYFAB_TITLE_ID}.playfabapi.com/Server/LinkServerCustomId`,
-            {
-                PlayFabId: String(playFabId),
-                ServerCustomId: discordCustomId,
-                ForceLink: false
-            },
-            { 'X-SecretKey': process.env.PLAYFAB_SECRET_KEY }
-        );
-        console.log('[MetaDebug] LinkServerCustomId succeeded:', { playFabId, discordCustomId });
-        return { ok: true, discordCustomId };
-    } catch (err) {
-        console.warn('[MetaDebug] LinkServerCustomId warning:', { playFabId, discordCustomId, error: err.message });
-        return { ok: false, discordCustomId, error: err.message };
-    }
-}
-
 async function completeMetaCallback({ code, orgScopedId, state = '' }) {
     console.log('[MetaDebug] completeMetaCallback start', {
         hasCode: Boolean(code),
@@ -687,7 +664,6 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
         });
 
         if (discordUser) {
-            await linkDiscordServerCustomId(linkRes.playFabId, discordUser.id);
             await finalizeDiscordLink(
                 guild,
                 member,
@@ -783,6 +759,29 @@ async function exchangeMetaCodeForUser(code) {
     return { metaId: String(meRes.id), metaName: meRes.name || null };
 }
 
+function linkDiscordCustomIdToMasterAccount(playFabId, discordId) {
+    const discordCustomId = `Discord_${String(discordId).trim()}`;
+    console.log('[MetaDebug] Linking Discord custom ID to master account:', { playFabId, discordCustomId });
+
+    return new Promise((resolve) => {
+        PlayFabServer.LinkServerCustomId({
+            PlayFabId: String(playFabId),
+            ServerCustomId: discordCustomId,
+            ForceLink: false
+        }, (err, result) => {
+            if (err) {
+                console.error('[MetaDebug] LinkServerCustomId failed:', {
+                    discordCustomId,
+                    error: err.errorMessage || err.message || err
+                });
+                return resolve(false);
+            }
+            console.log('[MetaDebug] LinkServerCustomId succeeded:', { discordCustomId, data: result?.data || {} });
+            resolve(true);
+        });
+    });
+}
+
 async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) {
     const cleanDiscordId = String(user.id);
     console.log('[MetaDebug] finalizeDiscordLink', {
@@ -792,6 +791,9 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         hasMember: Boolean(member),
         sourceLabel
     });
+
+    const discordLinked = await linkDiscordCustomIdToMasterAccount(playFabId, cleanDiscordId);
+    console.log('[MetaDebug] Discord custom ID linked to master account:', discordLinked);
 
     const mapSaved = await new Promise((resolve) => {
         PlayFabServer.SetTitleInternalData({
@@ -837,19 +839,23 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
 async function resolvePlayFabIdForMetaLink(orgScopedId) {
     const cleanId = String(orgScopedId).trim().replace(/^Meta_/i, '');
     const customId = `Meta_${cleanId}`;
-    console.log('[MetaDebug] Attempting Server login with CustomId:', customId);
+    const titleId = process.env.PLAYFAB_TITLE_ID;
+    console.log('[MetaDebug] Attempting PlayFab Client/LoginWithCustomID:', { titleId, customId });
 
     try {
         const res = await httpJsonRequest(
             'POST',
-            `https://${process.env.PLAYFAB_TITLE_ID}.playfabapi.com/Server/LoginWithServerCustomId`,
-            { ServerCustomId: customId, CreateAccount: false },
-            { 'X-SecretKey': process.env.PLAYFAB_SECRET_KEY }
+            `https://${titleId}.playfabapi.com/Client/LoginWithCustomID`,
+            {
+                TitleId: titleId,
+                CustomId: customId,
+                CreateAccount: false
+            }
         );
 
         const playFabId = res?.data?.PlayFabId || null;
         if (!playFabId) {
-            console.warn('[MetaDebug] Login failed: no PlayFabId returned for', customId);
+            console.warn('[MetaDebug] Login failed: no PlayFabId returned from Client/LoginWithCustomID for', customId);
             return {
                 success: false,
                 customId,
@@ -857,11 +863,10 @@ async function resolvePlayFabIdForMetaLink(orgScopedId) {
             };
         }
 
-        console.log('[MetaDebug] Login succeeded:', { customId, playFabId });
+        console.log('[MetaDebug] Client login succeeded:', { customId, playFabId });
         return { success: true, customId, playFabId };
     } catch (err) {
-        console.error('[MetaDebug] Login failed for', customId, ':', err.message);
-        
+        console.error('[MetaDebug] Client login failed for', customId, ':', err.message);
         return {
             success: false,
             customId,
