@@ -271,20 +271,21 @@ const server = http.createServer(async (req, res) => {
             return res.end(`Linking error: ${err.message}`);
         }
     }
-
+    
     if (req.method === 'POST' && req.url === '/auth/meta/callback/fragment') {
         let body = '';
         req.on('data', chunk => { body += chunk.toString(); });
         req.on('end', async () => {
             try {
-                const { hash } = JSON.parse(body || '{}');
+                const { hash, discordId } = JSON.parse(body || '{}');
                 const decoded = decodeMetaHashPayload(hash);
                 console.log('[Meta Fragment Parsed]:', decoded);
 
                 const result = await completeMetaCallback({
                     code: decoded?.code || '',
                     orgScopedId: decoded?.org_scoped_id || '',
-                    state: decoded?.state || ''
+                    state: decoded?.state || '',
+                    discordId: discordId || ''
                 });
 
                 res.writeHead(result.ok ? 200 : result.status, { ...headers, 'Content-Type': 'application/json' });
