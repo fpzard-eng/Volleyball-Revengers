@@ -613,11 +613,12 @@ function resolvePendingMetaAuth(state) {
     return null;
 }
 
-async function completeMetaCallback({ code, orgScopedId, state = '' }) {
+async function completeMetaCallback({ code, orgScopedId, state = '', discordId = '' }) {
     console.log('[MetaDebug] completeMetaCallback start', {
         hasCode: Boolean(code),
         hasOrgScopedId: Boolean(orgScopedId),
-        hasState: Boolean(state)
+        hasState: Boolean(state),
+        hasDiscordId: Boolean(discordId)
     });
 
     let metaOrgId = orgScopedId ? String(orgScopedId).trim() : '';
@@ -647,18 +648,19 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
     }
 
     const pending = resolvePendingMetaAuth(state);
+    const resolvedDiscordId = String(pending?.discordId || discordId || '').trim();
 
-    if (pending?.discordId) {
-        console.log('[MetaDebug] Finalizing Discord link for:', pending.discordId);
-        const guild = pending.guildId ? await client.guilds.fetch(pending.guildId).catch((e) => {
+    if (resolvedDiscordId) {
+        console.log('[MetaDebug] Finalizing Discord link for:', resolvedDiscordId);
+        const guild = pending?.guildId ? await client.guilds.fetch(pending.guildId).catch((e) => {
             console.warn('[MetaDebug] Guild fetch failed:', e.message);
             return null;
         }) : null;
-        const member = guild ? await guild.members.fetch(pending.discordId).catch((e) => {
+        const member = guild ? await guild.members.fetch(resolvedDiscordId).catch((e) => {
             console.warn('[MetaDebug] Member fetch failed:', e.message);
             return null;
         }) : null;
-        const discordUser = member?.user || await client.users.fetch(pending.discordId).catch((e) => {
+        const discordUser = member?.user || await client.users.fetch(resolvedDiscordId).catch((e) => {
             console.warn('[MetaDebug] User fetch failed:', e.message);
             return null;
         });
@@ -672,8 +674,10 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
                 `Meta (${linkRes.customId})`
             );
         } else {
-            console.warn('[MetaDebug] Could not resolve Discord user for pending link:', pending.discordId);
+            console.warn('[MetaDebug] Could not resolve Discord user for link:', resolvedDiscordId);
         }
+    } else {
+        console.warn('[MetaDebug] Skipping Discord link: no discordId from state or request');
     }
 
     return {
@@ -681,6 +685,7 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
         status: 200,
         playFabId: linkRes.playFabId,
         customId: linkRes.customId,
+        discordLinked: Boolean(resolvedDiscordId),
         redirectUrl: 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta'
     };
 }
