@@ -646,7 +646,7 @@ async function exchangeMetaCodeForUser(code) {
 }
 
 function loginPlayFabWithMetaCustomId(metaId) {
-    const customId = `Meta_${metaId}`;
+    const customId = `MetaLink_${metaId}`;
     return new Promise((resolve) => {
         httpJsonRequest(
             'POST',
