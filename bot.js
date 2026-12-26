@@ -181,78 +181,91 @@ const server = http.createServer(async (req, res) => {
         });
         return;
     }
+    
+    if (req.method === 'GET' && req.url.startsWith('/auth/meta/callback')) {
+    const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const state = parsedUrl.searchParams.get('state') || '';
+    const code = parsedUrl.searchParams.get('code') || parsedUrl.searchParams.get('access_token') || '';
+    const oauthError = parsedUrl.searchParams.get('error_description') || parsedUrl.searchParams.get('error');
 
-        if (req.method === 'GET' && req.url.startsWith('/auth/meta/callback')) {
-        const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-        const state = parsedUrl.searchParams.get('state');
-        const code = parsedUrl.searchParams.get('code');
-        const oauthError = parsedUrl.searchParams.get('error_description') || parsedUrl.searchParams.get('error');
+    console.log('[Meta Callback Query]:', Object.fromEntries(parsedUrl.searchParams.entries()));
 
-        const pending = state ? pendingMetaAuthStates.get(state) : null;
-        if (state) pendingMetaAuthStates.delete(state);
+    let pending = pendingMetaAuthStates.get(state) || null;
+    if (state) pendingMetaAuthStates.delete(state);
 
-        if (!pending || pending.expiresAt < Date.now()) {
-            res.writeHead(400, { 'Content-Type': 'text/plain' });
-            return res.end('Meta sign-in session expired or is invalid. Run /link again in Discord.');
-        }
-
-        const guild = await client.guilds.fetch(pending.guildId).catch(() => null);
-        const member = guild ? await guild.members.fetch(pending.discordId).catch(() => null) : null;
-        const discordUser = member?.user || await client.users.fetch(pending.discordId).catch(() => null);
-
-        const notifyMember = async (embed) => {
-            if (discordUser) {
-                await discordUser.send({ embeds: [embed] }).catch(() => null);
-            }
-        };
-
-        if (oauthError || !code) {
-            const msg = oauthError || 'Authorization code missing from Meta callback.';
-            console.error('[Meta Link Error]:', msg);
-            await notifyMember(
-                new EmbedBuilder()
-                    .setTitle('❌ Meta Sign-In Failed')
-                    .setDescription(`Could not complete Meta sign-in: \`${msg}\``)
-                    .setColor('#FF4B4B')
-            );
-            res.writeHead(400, { 'Content-Type': 'text/plain' });
-            return res.end(`Meta sign-in failed: ${msg}`);
-        }
-
-        try {
-            const { metaId } = await exchangeMetaCodeForUser(code);
-            const loginRes = await loginPlayFabWithMetaCustomId(metaId);
-
-            if (!loginRes.success) {
-                console.error(`[Meta Custom ID Login Failed] ${loginRes.customId}:`, loginRes.error);
-                await notifyMember(
-                    new EmbedBuilder()
-                        .setTitle('❌ Meta Account Link Failed')
-                        .setDescription(`No matching PlayFab account for \`${loginRes.customId}\`.\n**Error:** \`${loginRes.error}\``)
-                        .setColor('#FF4B4B')
-                );
-                res.writeHead(404, { 'Content-Type': 'text/plain' });
-                return res.end(`No matching account for ${loginRes.customId}: ${loginRes.error}`);
-            }
-
-            const successEmbed = await finalizeDiscordLink(guild, member, discordUser, loginRes.playFabId, `Meta (${loginRes.customId})`);
-            await notifyMember(successEmbed);
-
-            res.writeHead(200, { 'Content-Type': 'text/plain' });
-            return res.end('Meta account linked! Check your Discord DMs for confirmation.');
-        } catch (err) {
-            console.error('[Meta Callback Error]:', err);
-            await notifyMember(
-                new EmbedBuilder()
-                    .setTitle('❌ Meta Linking Error')
-                    .setDescription(`Something went wrong during Meta linking: \`${err.message}\``)
-                    .setColor('#FF4B4B')
-            );
-            res.writeHead(500, { 'Content-Type': 'text/plain' });
-            return res.end(`Linking error: ${err.message}`);
+    if (!pending && /^\d{17,20}_\d+_[a-z0-9]+$/i.test(state)) {
+        const [discordId, ts] = state.split('_');
+        if (Date.now() - Number(ts) <= 10 * 60 * 1000) {
+            pending = { discordId, guildId: null, isWebFlow: true };
         }
     }
 
+    const homeLinkUrl = 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord';
+
+    if (!pending) {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        return res.end('Meta sign-in session expired or is invalid. Run /link again in Discord.');
+    }
+
+    const guild = pending.guildId ? await client.guilds.fetch(pending.guildId).catch(() => null) : null;
+    const member = guild ? await guild.members.fetch(pending.discordId).catch(() => null) : null;
+    const discordUser = member?.user || await client.users.fetch(pending.discordId).catch(() => null);
+
+    const notifyMember = async (embed) => {
+        if (discordUser) await discordUser.send({ embeds: [embed] }).catch(() => null);
+    };
+
+    if (oauthError || !code) {
+        const msg = oauthError || 'Authorization code/token missing from Meta callback.';
+        console.error('[Meta Link Error]:', msg);
+        await notifyMember(new EmbedBuilder().setTitle('❌ Meta Sign-In Failed').setDescription(`\`${msg}\``).setColor('#FF4B4B'));
+        if (pending.isWebFlow) {
+            res.writeHead(302, { Location: `${homeLinkUrl}?error=${encodeURIComponent(msg)}` });
+            return res.end();
+        }
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        return res.end(`Meta sign-in failed: ${msg}`);
+    }
+
+    try {
+        const { metaId } = await exchangeMetaCodeForUser(code);
+        const loginRes = await loginPlayFabWithMetaCustomId(metaId);
+        if (!loginRes.success) {
+            await notifyMember(
+                new EmbedBuilder()
+                    .setTitle('❌ Meta Account Link Failed')
+                    .setDescription(`No matching PlayFab account for \`${loginRes.customId}\`.\n**Error:** \`${loginRes.error}\``)
+                    .setColor('#FF4B4B')
+            );
+            if (pending.isWebFlow) {
+                res.writeHead(302, { Location: `${homeLinkUrl}?error=${encodeURIComponent(loginRes.error)}` });
+                return res.end();
+            }
+            res.writeHead(404, { 'Content-Type': 'text/plain' });
+            return res.end(`No matching account for ${loginRes.customId}: ${loginRes.error}`);
+        }
+
+        const successEmbed = await finalizeDiscordLink(guild, member, discordUser, loginRes.playFabId, `Meta (${loginRes.customId})`);
+        await notifyMember(successEmbed);
+
+        if (pending.isWebFlow) {
+            res.writeHead(302, { Location: `${homeLinkUrl}?linked=meta` });
+            return res.end();
+        }
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        return res.end('Meta account linked! Check your Discord DMs for confirmation.');
+    } catch (err) {
+        console.error('[Meta Callback Error]:', err);
+        await notifyMember(new EmbedBuilder().setTitle('❌ Meta Linking Error').setDescription(`\`${err.message}\``).setColor('#FF4B4B'));
+        if (pending.isWebFlow) {
+            res.writeHead(302, { Location: `${homeLinkUrl}?error=${encodeURIComponent(err.message)}` });
+            return res.end();
+        }
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+        return res.end(`Linking error: ${err.message}`);
+    }
+}
+    
     res.writeHead(200, { ...headers, 'Content-Type': 'text/plain' });
     res.end('VBR Assistant Coach Bot is running 24/7!');
 }).listen(PORT, () => {
