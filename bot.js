@@ -824,7 +824,7 @@ async function saveGuildConfig(guildId, config) {
 }
 
 async function sendGuildLog(guild, logType, embed) {
-    const config = getGuildConfig(guild.id);
+    const config = await getGuildConfig(guild.id);
     if (!config.logsChannelId) return;
 
     if (logType === 'member' && !config.logSettings.memberEvents) return;
@@ -838,7 +838,7 @@ async function sendGuildLog(guild, logType, embed) {
 
 async function checkAndGrantRetroactiveCoins(guildId, userId, playFabId) {
     const key = `${guildId}_${userId}`;
-    const userData = userXP.get(key);
+    const userData = await getUserXP(guildId, userId);
     if (!userData || userData.level <= 0) return 0;
 
     const playerData = await getPlayerData(playFabId);
@@ -959,10 +959,10 @@ function generateChannelSelectRow() {
     );
 }
 
-function checkPermission(interaction, requiredType) {
+async function checkPermission(interaction, requiredType) {
     if (!interaction.guild || !interaction.member) return false;
 
-    const config = getGuildConfig(interaction.guild.id);
+    const config = await getGuildConfig(interaction.guild.id);
     const member = interaction.member;
 
     if (interaction.guild.ownerId === member.id) return true;
@@ -1122,7 +1122,7 @@ client.once('clientReady', () => {
 });
 
 client.on('guildMemberAdd', async member => {
-    const config = getGuildConfig(member.guild.id);
+    const config = await getGuildConfig(member.guild.id);
     
     if (config.unverifiedRoleId) {
         await member.roles.add(config.unverifiedRoleId).catch(err => console.error('[Role Add Error]:', err));
