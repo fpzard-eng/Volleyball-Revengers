@@ -404,6 +404,37 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
+    if (req.method === 'POST' && req.url === '/api/game-log') {
+    let body = '';
+    req.on('data', chunk => { body += chunk.toString(); });
+    req.on('end', async () => {
+        try {
+            const { guildId, eventType, playFabId, displayName, reason, duration, moderator } = JSON.parse(body || '{}');
+            const allowed = new Set(['login', 'logout', 'ban', 'kick', 'vc_ban']);
+            if (!allowed.has(eventType)) {
+                res.writeHead(400, { ...headers, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ success: false, error: 'Invalid eventType.' }));
+            }
+
+            const targetGuilds = guildId
+                ? [await client.guilds.fetch(guildId).catch(() => null)].filter(Boolean)
+                : [...client.guilds.cache.values()];
+
+            for (const g of targetGuilds) {
+                await sendGameLog(g, eventType, { playFabId, displayName, reason, duration, moderator });
+            }
+
+            res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true }));
+        } catch (err) {
+            console.error('[API Game Log Error]:', err);
+            res.writeHead(500, { ...headers, 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+    });
+    return;
+}
+
         if (req.method === 'POST' && req.url === '/api/client-logs') {
         let body = '';
         req.on('data', chunk => {
@@ -700,6 +731,7 @@ function executeCloudScript(functionName, functionParameter = {}, playFabId = nu
 
 const pendingMetaAuthStates = new Map(); // state -> { discordId, guildId, channelId, expiresAt }
 const pendingMetaAuthByDiscord = new Map(); // discordId -> { discordId, guildId, channelId, expiresAt }
+const pendingCaptchas = new Map();
 
 function pruneExpiredMetaStates() {
     const now = Date.now();
@@ -1163,17 +1195,50 @@ async function saveGuildConfig(guildId, config) {
     });
 }
 
-async function sendGuildLog(guild, logType, embed) {
+async function sendGuildLog(guild, logKey, embed) {
     const config = await getGuildConfig(guild.id);
     if (!config.logsChannelId) return;
-
-    if (logType === 'member' && !config.logSettings.memberEvents) return;
-    if (logType === 'mod' && !config.logSettings.modActions) return;
+    if (logKey && config.logSettings?.[logKey] === false) return;
 
     const channel = await guild.channels.fetch(config.logsChannelId).catch(() => null);
     if (channel && channel.isTextBased()) {
         await channel.send({ embeds: [embed] }).catch(() => {});
     }
+}
+
+async function sendGameLog(guild, eventType, { playFabId, displayName, reason, duration, moderator } = {}) {
+    const config = await getGuildConfig(guild.id);
+    const map = {
+        login:   { key: 'playerLoggedIn',  title: '🟢 Player Logged In',      color: '#00FF7F'},
+        logout:  { key: 'playerLoggedOff', title: '⚪ Player Logged Out',     color: '#9BA3B4'},
+        ban:     { key: 'playerBanned',    title: '🔨 In-Game Ban',           color: '#FF4B4B'},
+        kick:    { key: 'playerKicked',    title: '👢 In-Game Kick',          color: '#FF9900'},
+        vc_ban:  { key: 'playerVcBanned',  title: '🎙️ In-Game VC Ban',        color: '#E74C3C'}
+    };
+
+    const meta = map[eventType];
+    if (!meta) return false;
+    if (config.logSettings?.[meta.key] === false) return false;
+
+    const channelId = config.logsChannelId;
+    const channel = await guild.channels.fetch(channelId).catch(() => null);
+    if (!channel || !channel.isTextBased()) return false;
+
+    const embed = new EmbedBuilder()
+        .setTitle(meta.title)
+        .setColor(meta.color)
+        .addFields(
+            { name: 'Player', value: displayName ? `**${displayName}**` : '*Unknown*', inline: true },
+            { name: 'PlayFab ID', value: `\`${playFabId || 'Unknown'}\``, inline: true }
+        )
+        .setTimestamp();
+
+    if (duration) embed.addFields({ name: 'Duration', value: String(duration), inline: true });
+    if (moderator) embed.addFields({ name: 'Moderator', value: String(moderator), inline: true });
+    if (reason) embed.addFields({ name: 'Reason', value: String(reason), inline: false });
+
+    await channel.send({ embeds: [embed] }).catch(() => {});
+    return true;
 }
 
 async function checkAndGrantRetroactiveCoins(guildId, userId, playFabId) {
@@ -1202,6 +1267,44 @@ async function checkAndGrantRetroactiveCoins(guildId, userId, playFabId) {
         }
     }
     return 0;
+}
+
+function generateCaptchaCode(length = 6) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < length; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+}
+
+async function grantVerifiedRoleAndWelcome(guild, member, user, linkNote = '') {
+    const config = await getGuildConfig(guild.id);
+    if (config.unverifiedRoleId) {
+        await member.roles.remove(config.unverifiedRoleId).catch(() => {});
+    }
+    if (config.verifiedRoleId) {
+        await member.roles.add(config.verifiedRoleId).catch(() => {});
+    }
+
+    if (config.welcomeChannelId) {
+        const welcomeChan = await guild.channels.fetch(config.welcomeChannelId).catch(() => null);
+        if (welcomeChan && welcomeChan.isTextBased()) {
+            const welcomeEmbed = new EmbedBuilder()
+                .setTitle(`🏐 Welcome to Volleyball Revengers, ${user.username}!`)
+                .setDescription(`Hey ${user}! Welcome to the official server. Jump into chat, earn XP to level up, and climb the Leaderboards!`)
+                .setThumbnail(user.displayAvatarURL({ dynamic: true }))
+                .setColor('#00D4FF')
+                .setTimestamp();
+
+            await welcomeChan.send({ content: `🎉 Welcome ${user}!`, embeds: [welcomeEmbed] }).catch(() => {});
+        }
+    }
+
+    return new EmbedBuilder()
+        .setTitle('✅ Verification Complete!')
+        .setDescription(`Welcome to the server, ${user}! Your **Verified** role has been added.${linkNote}`)
+        .setColor('#00FF7F');
 }
 
 function generateSettingsEmbed(config, category = 'main') {
@@ -1384,52 +1487,38 @@ client.on('messageCreate', async message => {
         const requiredXP = getXPForLevel(userData.level);
 
         if (userData.xp >= requiredXP) {
-            userData.level += 1;
-            userData.xp = 0;
-            await saveUserXP(guildId, userId, userData);
+    userData.level += 1;
+    userData.xp = 0;
 
-            const config = await getGuildConfig(guildId);
-            const { user: pfUser } = await getPlayFabUserByDiscordId(userId);
+    const config = await getGuildConfig(guildId);
+    const { user: pfUser } = await getPlayFabUserByDiscordId(userId);
 
-            let rewardNote = "";
-            if (pfUser) {
-                const granted = await rewardAeroCoins(pfUser.PlayFabId, 100);
-                if (granted) rewardNote = "\n💰 **+100 Aero-Coins (AC)** added to your VBR PlayFab account!";
-            } else {
-                rewardNote = "";
-            }
-            
-            if (userData.level % 10 === 0 && userData.level <= 100) {
-                const milestoneRoleName = `Level ${userData.level}`;
-                let existingRole = message.guild.roles.cache.find(r => r.name === milestoneRoleName);
-                if (!existingRole) {
-                    existingRole = await message.guild.roles.create({
-                        name: milestoneRoleName,
-                        color: '#00D4FF',
-                        reason: 'Auto-created VBR milestone level role'
-                    }).catch(() => null);
-                }
-                if (existingRole) {
-                    await message.member.roles.add(existingRole).catch(() => {});
-                }
-            }
-            
-            if (config.levelsChannelId) {
-                const levelsChan = await message.guild.channels.fetch(config.levelsChannelId).catch(() => null);
-                if (levelsChan && levelsChan.isTextBased()) {
-                    const levelUpEmbed = new EmbedBuilder()
-                        .setTitle('🎉 LEVEL UP!')
-                        .setDescription(`Congratulations ${message.author}! You reached **Level ${userData.level}**!${rewardNote}`)
-                        .setColor('#00FF7F')
-                        .setThumbnail(message.author.displayAvatarURL({ dynamic: true }))
-                        .setFooter({ text: 'Volleyball Revengers • Leveling System' });
+    let rewardNote = '';
+    if (pfUser) {
+        const granted = await rewardAeroCoins(pfUser.PlayFabId, 100);
+        if (granted) rewardNote += '\n💰 **+100 Aero-Coins (AC)** added to your VBR PlayFab account!';
+    }
 
-                    await levelsChan.send({ content: `${message.author}`, embeds: [levelUpEmbed] }).catch(() => {});
-                }
-            }
-        } else {
-            await saveUserXP(guildId, userId, userData);
+    const milestoneNotes = await applyLevelMilestoneRewards(message.member, guildId, userId, userData, pfUser);
+    if (milestoneNotes.length > 0) {
+        rewardNote += `\n${milestoneNotes.join('\n')}`;
+    }
+
+    if (config.levelsChannelId) {
+        const levelsChan = await message.guild.channels.fetch(config.levelsChannelId).catch(() => null);
+        if (levelsChan && levelsChan.isTextBased()) {
+            const levelUpEmbed = new EmbedBuilder()
+                .setTitle('🎉 LEVEL UP!')
+                .setDescription(`Congratulations ${message.author}! You reached **Level ${userData.level}**!${rewardNote}`)
+                .setColor('#00FF7F')
+                .setThumbnail(message.author.displayAvatarURL({ dynamic: true }))
+                .setFooter({ text: 'Volleyball Revengers • Leveling System' });
+
+            await levelsChan.send({ content: `${message.author}`, embeds: [levelUpEmbed] }).catch(() => {});
         }
+    }
+} else {
+    await saveUserXP(guildId, userId, userData);
     } else {
         userMessageCount.set(key, currentCount);
     }
@@ -1508,89 +1597,117 @@ client.on('guildMemberRemove', async member => {
 
 client.on('interactionCreate', async interaction => {
     const config = await getGuildConfig(interaction.guild?.id || '');
-    
+
     if (interaction.isButton() && interaction.customId === 'verify_member_btn') {
-        const modal = new ModalBuilder()
-            .setCustomId('verification_modal')
-            .setTitle('VBR Member Verification');
+    const code = generateCaptchaCode(6);
+    pendingCaptchas.set(interaction.user.id, {
+        code,
+        expiresAt: Date.now() + 5 * 60 * 1000
+    });
 
-        const usernameInput = new TextInputBuilder()
-            .setCustomId('meta_username_input')
-            .setLabel('Meta / VBR Username or 6-Digit Code')
-            .setStyle(TextInputStyle.Short)
-            .setPlaceholder('Enter username, 6-digit code, or leave blank to skip')
-            .setRequired(false);
+    const modal = new ModalBuilder()
+        .setCustomId('verification_captcha_modal')
+        .setTitle('Step 1/2: CAPTCHA Verification');
 
-        const firstActionRow = new ActionRowBuilder().addComponents(usernameInput);
-        modal.addComponents(firstActionRow);
+    const captchaInput = new TextInputBuilder()
+        .setCustomId('captcha_input')
+        .setLabel(`Type this code exactly: ${code}`)
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder(code)
+        .setRequired(true)
+        .setMaxLength(8);
 
-        await interaction.showModal(modal);
-        return;
+    modal.addComponents(new ActionRowBuilder().addComponents(captchaInput));
+    await interaction.showModal(modal);
+    return;
+}
+
+if (interaction.isModalSubmit() && interaction.customId === 'verification_captcha_modal') {
+    await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
+    const entry = pendingCaptchas.get(interaction.user.id);
+    const typed = interaction.fields.getTextInputValue('captcha_input').trim().toUpperCase();
+
+    if (!entry || Date.now() > entry.expiresAt) {
+        pendingCaptchas.delete(interaction.user.id);
+        return await interaction.editReply({ content: '⏰ Your CAPTCHA expired. Click **Verify Account** to try again.' });
     }
 
-    if (interaction.isModalSubmit() && interaction.customId === 'verification_modal') {
-        await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
-
-        const enteredUsername = interaction.fields.getTextInputValue('meta_username_input').trim();
-        let linkMessage = "";
-
-        if (enteredUsername) {
-            if (/^\d{6}$/.test(enteredUsername.replace(/\D/g, ''))) {
-                const cleanCode = enteredUsername.replace(/\D/g, '');
-                const result = await executeCloudScript("LinkDiscord", {
-                    Code: cleanCode,
-                    DiscordUserId: String(interaction.user.id),
-                    DiscordUsername: String(interaction.user.username)
-                });
-                if (result.success) {
-                    const coinsGranted = await checkAndGrantRetroactiveCoins(interaction.guild.id, interaction.user.id, result.linkedPlayerId);
-                    let bonusText = coinsGranted > 0 ? ` and received **+${coinsGranted} Aero-Coins** for your level progress` : '';
-                    linkMessage = `\n🔗 **Account Linked:** Linked to PlayFab ID \`${result.linkedPlayerId}\`${bonusText}!`;
-                } else {
-                    linkMessage = `\n⚠️ **Linking Failed:** ${result.message || 'Invalid code.'}`;
-                }
-            } else {
-                linkMessage = `\n📝 **Meta Username Logged:** Saved as \`${enteredUsername}\`.`;
-            }
-        } else {
-            linkMessage = `\n💡 *Account linking skipped. You can link anytime using \`/link <code>\`.*`;
-        }
-
-        try {
-            if (config.unverifiedRoleId) {
-                await interaction.member.roles.remove(config.unverifiedRoleId).catch(() => {});
-            }
-            if (config.verifiedRoleId) {
-                await interaction.member.roles.add(config.verifiedRoleId).catch(() => {});
-            }
-
-            const successEmbed = new EmbedBuilder()
-                .setTitle('✅ Verification Complete!')
-                .setDescription(`Welcome to the server, ${interaction.user}! You have been granted full member access.${linkMessage}`)
-                .setColor('#00FF7F');
-
-            await interaction.editReply({ embeds: [successEmbed] });
-
-            if (config.welcomeChannelId) {
-                const welcomeChan = await interaction.guild.channels.fetch(config.welcomeChannelId).catch(() => null);
-                if (welcomeChan && welcomeChan.isTextBased()) {
-                    const welcomeEmbed = new EmbedBuilder()
-                        .setTitle(`🏐 Welcome to Volleyball Revengers, ${interaction.user.username}!`)
-                        .setDescription(`Hey ${interaction.user}! Welcome to the official server. Jump into chat, earn XP to level up, and climb the Leaderboards!`)
-                        .setThumbnail(interaction.user.displayAvatarURL({ dynamic: true }))
-                        .setColor('#00D4FF')
-                        .setTimestamp();
-
-                    await welcomeChan.send({ content: `🎉 Welcome ${interaction.user}!`, embeds: [welcomeEmbed] }).catch(() => {});
-                }
-            }
-
-        } catch (err) {
-            console.error('[Verification Execution Error]:', err);
-            await interaction.editReply({ content: '❌ Failed to update roles. Please inform a server moderator.' });
-        }
-        return;
+    if (typed !== entry.code) {
+        return await interaction.editReply({ content: `❌ Incorrect CAPTCHA (\`${typed}\`). Click **Verify Account** to try again.` });
     }
+
+    pendingCaptchas.delete(interaction.user.id);
+
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('verify_link_meta_btn')
+            .setLabel('Link with Meta')
+            .setStyle(ButtonStyle.Primary)
+            .setEmoji('🥽'),
+        new ButtonBuilder()
+            .setCustomId('verify_skip_link_btn')
+            .setLabel('Skip Linking')
+            .setStyle(ButtonStyle.Secondary)
+            .setEmoji('⏭️')
+    );
+
+    return await interaction.editReply({
+        embeds: [
+            new EmbedBuilder()
+                .setTitle('✅ CAPTCHA Passed — Step 2/2')
+                .setDescription('Choose whether to **link your Meta account** now or **skip this step** to receive your **Verified** role immediately.')
+                .setColor('#00D4FF')
+        ],
+        components: [row]
+    });
+}
+
+if (interaction.isButton() && interaction.customId === 'verify_link_meta_btn') {
+    if (!process.env.META_APP_ID || !process.env.META_REDIRECT_URI) {
+        return await interaction.reply({
+            content: '❌ Meta OAuth is not configured (`META_APP_ID` / `META_REDIRECT_URI` missing). Click **Skip Linking** to finish verification.',
+            flags: [MessageFlags.Ephemeral]
+        });
+    }
+
+    const state = `${interaction.user.id}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const entry = {
+        discordId: interaction.user.id,
+        discordUsername: interaction.user.username,
+        guildId: interaction.guild.id,
+        channelId: interaction.channelId,
+        expiresAt: Date.now() + 10 * 60 * 1000
+    };
+    pendingMetaAuthStates.set(state, entry);
+    pendingMetaAuthByDiscord.set(interaction.user.id, entry);
+
+    const authUrl = buildMetaAuthUrl(state);
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setLabel('Sign in with Meta').setStyle(ButtonStyle.Link).setURL(authUrl),
+        new ButtonBuilder().setCustomId('verify_skip_link_btn').setLabel('Skip Linking').setStyle(ButtonStyle.Secondary)
+    );
+
+    return await interaction.update({
+        embeds: [
+            new EmbedBuilder()
+                .setTitle('🥽 Link Your Meta Account')
+                .setDescription('Click **Sign in with Meta** below. Once linked, your **Verified** role will be added automatically—or click **Skip Linking** to finish now.')
+                .setColor('#5865F2')
+        ],
+        components: [row]
+    });
+}
+
+if (interaction.isButton() && interaction.customId === 'verify_skip_link_btn') {
+    await interaction.deferUpdate();
+    const successEmbed = await grantVerifiedRoleAndWelcome(
+        interaction.guild,
+        interaction.member,
+        interaction.user,
+        '\n💡 *Account linking skipped. You can link anytime using `/link`.*'
+    );
+    return await interaction.editReply({ embeds: [successEmbed], components: [] });
+}
 
     if (interaction.isStringSelectMenu() && interaction.customId === 'link_method_select') {
         const method = interaction.values[0];
@@ -2273,7 +2390,8 @@ client.on('interactionCreate', async interaction => {
                     { name: 'Moderator', value: `${interaction.user}`, inline: true }
                 );
 
-            await sendGuildLog(interaction.guild, 'mod', banEmbed);
+            await sendGuildLog(interaction.guild, 'mod', );
+            sendGameLog(interaction.guild, 'ban',.banEmbed)
             return await interaction.editReply({ embeds: [banEmbed] });
         }
 
