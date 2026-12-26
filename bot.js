@@ -613,6 +613,29 @@ function resolvePendingMetaAuth(state) {
     return null;
 }
 
+async function linkDiscordServerCustomId(playFabId, discordId) {
+    const discordCustomId = `Discord_${String(discordId).trim()}`;
+    console.log('[MetaDebug] Linking ServerCustomId to PlayFabId:', { playFabId, discordCustomId });
+
+    try {
+        await httpJsonRequest(
+            'POST',
+            `https://${process.env.PLAYFAB_TITLE_ID}.playfabapi.com/Server/LinkServerCustomId`,
+            {
+                PlayFabId: String(playFabId),
+                ServerCustomId: discordCustomId,
+                ForceLink: false
+            },
+            { 'X-SecretKey': process.env.PLAYFAB_SECRET_KEY }
+        );
+        console.log('[MetaDebug] LinkServerCustomId succeeded:', { playFabId, discordCustomId });
+        return { ok: true, discordCustomId };
+    } catch (err) {
+        console.warn('[MetaDebug] LinkServerCustomId warning:', { playFabId, discordCustomId, error: err.message });
+        return { ok: false, discordCustomId, error: err.message };
+    }
+}
+
 async function completeMetaCallback({ code, orgScopedId, state = '' }) {
     console.log('[MetaDebug] completeMetaCallback start', {
         hasCode: Boolean(code),
@@ -664,6 +687,7 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
         });
 
         if (discordUser) {
+            await linkDiscordServerCustomId(linkRes.playFabId, discordUser.id);
             await finalizeDiscordLink(
                 guild,
                 member,
@@ -813,7 +837,7 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
 async function resolvePlayFabIdForMetaLink(orgScopedId) {
     const cleanId = String(orgScopedId).trim().replace(/^Meta_/i, '');
     const customId = `Meta_${cleanId}`;
-    console.log('[MetaDebug] Attempting PlayFab login with CustomId:', customId);
+    console.log('[MetaDebug] Attempting Server login with CustomId:', customId);
 
     try {
         const res = await httpJsonRequest(
@@ -837,6 +861,7 @@ async function resolvePlayFabIdForMetaLink(orgScopedId) {
         return { success: true, customId, playFabId };
     } catch (err) {
         console.error('[MetaDebug] Login failed for', customId, ':', err.message);
+        
         return {
             success: false,
             customId,
