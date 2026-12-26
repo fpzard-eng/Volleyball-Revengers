@@ -298,6 +298,70 @@ const server = http.createServer(async (req, res) => {
         return;
     }
     
+        if (req.method === 'POST' && req.url === '/auth/link/meta') {
+        let body = '';
+        req.on('data', chunk => { body += chunk.toString(); });
+        req.on('end', async () => {
+            try {
+                const { discordId, orgScopedId, hash } = JSON.parse(body || '{}');
+                let resolvedOrgId = orgScopedId ? String(orgScopedId).trim() : '';
+
+                if (!resolvedOrgId && hash) {
+                    const decoded = decodeMetaHashPayload(hash);
+                    resolvedOrgId = decoded?.org_scoped_id ? String(decoded.org_scoped_id).trim() : '';
+                }
+
+                if (!discordId || !resolvedOrgId) {
+                    res.writeHead(400, { ...headers, 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ ok: false, error: 'Missing discordId or orgScopedId.' }));
+                }
+
+                const linkRes = await resolvePlayFabIdForMetaLink(resolvedOrgId);
+                if (!linkRes.success) {
+                    res.writeHead(404, { ...headers, 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ ok: false, error: linkRes.error }));
+                }
+
+                const cleanId = String(discordId).trim();
+                let guild = null;
+                let member = null;
+                let discordUser = null;
+
+                for (const [, g] of client.guilds.cache) {
+                    const m = await g.members.fetch(cleanId).catch(() => null);
+                    if (m) {
+                        guild = g;
+                        member = m;
+                        discordUser = m.user;
+                        break;
+                    }
+                }
+                if (!discordUser) {
+                    discordUser = await client.users.fetch(cleanId).catch(() => null);
+                }
+                if (!discordUser) {
+                    res.writeHead(404, { ...headers, 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ ok: false, error: 'Discord user not found.' }));
+                }
+
+                await finalizeDiscordLink(guild, member, discordUser, linkRes.playFabId, `Meta (${linkRes.customId})`);
+
+                res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({
+                    ok: true,
+                    playFabId: linkRes.playFabId,
+                    customId: linkRes.customId,
+                    redirectUrl: 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta'
+                }));
+            } catch (err) {
+                console.error('[Auth Link Meta Error]:', err);
+                res.writeHead(500, { ...headers, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ ok: false, error: err.message }));
+            }
+        });
+        return;
+    }
+
     res.writeHead(200, { ...headers, 'Content-Type': 'text/plain' });
     res.end('VBR Assistant Coach Bot is running 24/7!');
 }).listen(PORT, () => {
@@ -637,11 +701,13 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         }, (err) => resolve(!err));
     });
 
-    const config = await getGuildConfig(guild.id);
-    if (config.verifiedRoleId && member) {
-        await member.roles.add(config.verifiedRoleId).catch(() => {});
-        if (config.unverifiedRoleId) {
-            await member.roles.remove(config.unverifiedRoleId).catch(() => {});
+        if (guild) {
+        const config = await getGuildConfig(guild.id);
+        if (config.verifiedRoleId && member) {
+            await member.roles.add(config.verifiedRoleId).catch(() => {});
+            if (config.unverifiedRoleId) {
+                await member.roles.remove(config.unverifiedRoleId).catch(() => {});
+            }
         }
     }
 
