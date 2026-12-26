@@ -134,24 +134,6 @@
             box-shadow: 0 6px 18px rgba(88, 101, 242, 0.6);
         }
 
-        .user-badge {
-            background: var(--bg-card);
-            border: 1px solid var(--border-glow);
-            padding: 6px 14px;
-            border-radius: 10px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .user-badge img {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-        }
-
         .menu-btn, .guest-badge { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); padding: 8px 16px; font-size: 0.95rem; font-weight: 800; border-radius: 10px; outline: none; box-shadow: var(--shadow-card); z-index: 10000; display: flex; align-items: center; gap: 6px; }
         .menu-btn { cursor: pointer; }
         .menu-btn:hover { border-color: var(--border-glow); box-shadow: 0 0 20px var(--accent-glow); transform: translateY(-2px); }
@@ -165,6 +147,26 @@
         .nav-menu a span.menu-icon { font-size: 1.1rem; width: 20px; text-align: center; }
         .nav-menu a:hover { background: var(--badge-bg); color: var(--text-main); border-color: var(--border-glow); transform: translateX(4px); }
         .nav-menu hr { border: none; border-top: 1px solid var(--border-color); margin: 6px 4px; }
+
+        .link-notice {
+            display: none;
+            width: 100%;
+            max-width: 1100px;
+            margin: 24px auto 0 auto;
+            padding: 14px 20px;
+            border-radius: 14px;
+            border: 1px solid var(--border-glow);
+            background: var(--bg-card);
+            box-shadow: var(--shadow-card);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            text-align: left;
+        }
+        .link-notice a {
+            color: #1E90D8;
+            font-weight: 800;
+            text-decoration: underline;
+        }
 
         .hero { position: relative; width: 100%; max-width: 1100px; margin: 40px auto 0 auto; padding: 0 20px; z-index: 1; }
         .cover-container { position: relative; border-radius: 20px; padding: 3px; background: var(--holo-gradient); box-shadow: var(--shadow-hero); }
@@ -266,7 +268,8 @@
     </header>
 
     <div class="hero">
-        <div class="cover-container">
+        <div id="link-notice" class="link-notice"></div>
+        <div class="cover-container" style="margin-top: 16px;">
             <img src="cover.png" alt="Volleyball Revengers Court" class="cover-img">
         </div>
     </div>
@@ -360,6 +363,10 @@
     <div id="lizard-container">🦎</div>
 
     <script>
+        const AUTH_API_BASE = (typeof BOT_SERVER_URL !== "undefined" && BOT_SERVER_URL)
+            ? BOT_SERVER_URL.replace(/\/+$/, "")
+            : "https://vbr-assistant-coach.onrender.com";
+
         const menuBtn = document.getElementById('menuToggleBtn');
         const navMenu = document.getElementById('navMenu');
         
@@ -384,74 +391,125 @@
         themeBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleTheme(); });
         document.documentElement.setAttribute('data-theme', localStorage.getItem('preferred-theme') || 'dark');
 
-       // Keep track of active statistic
-let currentStatistic = "Kills";
+        let currentStatistic = "Kills";
+        let hasClientPlayFabSession = false;
 
-function initializeHomePageSession() {
-    initPlayFabSession(
-        (result, authType, discordUser) => {
+        function renderAuthButton(isLinkedAndLoggedIn) {
             const authContainer = document.getElementById("auth-status-container");
             const linkDiscordNavItem = document.getElementById("linkDiscordNavItem");
 
-            // Check if user is logged in via Discord
-            if (authType === "discord" && discordUser) {
-                if (authContainer) {
+            if (authContainer) {
+                if (isLinkedAndLoggedIn) {
                     authContainer.innerHTML = `
                         <button class="discord-login-btn" id="accountBtn" onclick="window.location.href='account'">
                             <span>👤</span> Account
                         </button>
                     `;
-                }
-
-                fetch(`/api/user-info?discordId=${discordUser.id}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (linkDiscordNavItem) {
-                            linkDiscordNavItem.style.display = (data.success || data.linked) ? "none" : "flex";
-                        }
-                    })
-                    .catch(err => {
-                        console.error("Failed to verify Discord link status:", err);
-                        if (linkDiscordNavItem) linkDiscordNavItem.style.display = "none";
-                    });
-
-            } else {
-                // USER IS GUEST / UNLINKED: Show Login with Discord button
-                if (authContainer) {
+                } else {
                     authContainer.innerHTML = `
                         <button class="discord-login-btn" id="discordLoginBtn" onclick="redirectToDiscordLogin()">
                             <span>👾</span> Login with Discord
                         </button>
                     `;
                 }
-
-                if (linkDiscordNavItem) {
-                    linkDiscordNavItem.style.display = "flex";
-                }
-            }
-
-            fetchPlayFabLeaderboard(currentStatistic);
-        },
-        (error) => {
-            const authContainer = document.getElementById("auth-status-container");
-            const linkDiscordNavItem = document.getElementById("linkDiscordNavItem");
-
-            if (authContainer) {
-                authContainer.innerHTML = `
-                    <button class="discord-login-btn" id="discordLoginBtn" onclick="redirectToDiscordLogin()">
-                        <span>👾</span> Login with Discord
-                    </button>
-                `;
             }
 
             if (linkDiscordNavItem) {
-                linkDiscordNavItem.style.display = "flex";
+                linkDiscordNavItem.style.display = isLinkedAndLoggedIn ? "none" : "flex";
+            }
+        }
+
+        function setLinkNotice(message = "") {
+            const notice = document.getElementById("link-notice");
+            if (!notice) return;
+            if (!message) {
+                notice.style.display = "none";
+                notice.innerHTML = "";
+                return;
+            }
+            notice.innerHTML = message;
+            notice.style.display = "block";
+        }
+
+        async function verifyDiscordCustomAccount(discordUser) {
+            const customId = `DISCORD_${discordUser.id}`;
+
+            const loginRes = await fetch(`${AUTH_API_BASE}/api/login-server-custom-id`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ discordId: String(discordUser.id), customId })
+            });
+            const loginData = await loginRes.json().catch(() => ({}));
+
+            if (!loginRes.ok || !loginData.success) {
+                return { linked: false, reason: loginData.error || `No PlayFab account found for ${customId}.` };
             }
 
-            fetchPlayFabLeaderboard(currentStatistic);
+            if (loginData.sessionTicket && typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
+                PlayFab._internalSettings.sessionTicket = loginData.sessionTicket;
+                hasClientPlayFabSession = true;
+            }
+
+            try {
+                const infoRes = await fetch(`${AUTH_API_BASE}/api/user-info?discordId=${encodeURIComponent(discordUser.id)}`);
+                const infoData = await infoRes.json().catch(() => ({}));
+                if (infoRes.ok && infoData && (infoData.linked === false || infoData.success === false)) {
+                    return { linked: false, reason: infoData.error || "Discord account is not linked." };
+                }
+            } catch (err) {
+                console.warn("Could not confirm /api/user-info, relying on custom-id login:", err);
+            }
+
+            return { linked: true, data: loginData };
         }
-    );
-}
+
+        function initializeHomePageSession() {
+            hasClientPlayFabSession = false;
+            setLinkNotice("");
+
+            initPlayFabSession(
+                async (result, authType, discordUser) => {
+                    if (authType === "discord" && discordUser?.id) {
+                        try {
+                            const check = await verifyDiscordCustomAccount(discordUser);
+                            if (check.linked) {
+                                hasClientPlayFabSession = hasClientPlayFabSession || Boolean(result?.SessionTicket || result?.sessionTicket);
+                                renderAuthButton(true);
+                                setLinkNotice("");
+                            } else {
+                                hasClientPlayFabSession = false;
+                                renderAuthButton(false);
+                                setLinkNotice(
+                                    `⚠️ No <strong>DISCORD_${discordUser.id}</strong> account was found for your Discord login. Please go to <a href="link-discord">link-discord</a> to link your Discord to Volleyball Revengers.`
+                                );
+                            }
+                        } catch (err) {
+                            console.error("Discord custom account check failed:", err);
+                            hasClientPlayFabSession = false;
+                            renderAuthButton(false);
+                            setLinkNotice(
+                                `⚠️ Could not verify <strong>DISCORD_${discordUser.id}</strong> right now. Please go to <a href="link-discord">link-discord</a> to link your Discord to Volleyball Revengers.`
+                            );
+                        }
+                    } else {
+                        hasClientPlayFabSession = false;
+                        renderAuthButton(false);
+                        setLinkNotice("");
+                    }
+
+                    fetchPlayFabLeaderboard(currentStatistic);
+                },
+                (error) => {
+                    console.warn("[Home Auth Error]:", error);
+                    hasClientPlayFabSession = false;
+                    renderAuthButton(false);
+                    setLinkNotice(
+                        `⚠️ Discord sign-in could not be verified. If you haven't linked yet, go to <a href="link-discord">link-discord</a> to link your Discord to Volleyball Revengers.`
+                    );
+                    fetchPlayFabLeaderboard(currentStatistic);
+                }
+            );
+        }
         
         function switchLeaderboard(statName, btnElement) {
             currentStatistic = statName;
@@ -471,29 +529,44 @@ function initializeHomePageSession() {
         }
 
         function fetchPlayFabLeaderboard(statisticName) {
-            document.getElementById("leaderboard-body").innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading rankings...</td></tr>`;
+            const tbody = document.getElementById("leaderboard-body");
+            tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading rankings...</td></tr>`;
 
-            const leaderboardRequest = {
-                StartPosition: 0,
-                MaxResultsCount: 10,
-                StatisticName: statisticName
+            const fallbackToServerProxy = () => {
+                fetch(`${AUTH_API_BASE}/api/leaderboard?stat=${encodeURIComponent(statisticName)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        const entries = Array.isArray(data?.entries) ? data.entries : (Array.isArray(data?.Leaderboard) ? data.Leaderboard : null);
+                        if (data?.success && entries) {
+                            renderLeaderboard(entries);
+                        } else {
+                            let errorMsg = "No entries found for this statistic yet.";
+                            if (statisticName === "AeroCoins_Stat") {
+                                errorMsg = "Aero-Coins leaderboard requires mirroring currency to a Statistic in PlayFab.";
+                            }
+                            tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">${errorMsg}</td></tr>`;
+                        }
+                    })
+                    .catch(() => {
+                        tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Unable to load rankings right now.</td></tr>`;
+                    });
             };
 
-            PlayFabClientSDK.GetLeaderboard(leaderboardRequest, (lbResult, lbError) => {
-                if (lbError) {
-                    let errorMsg = "No entries found for this statistic yet.";
-                    if (statisticName === "AeroCoins_Stat") {
-                        errorMsg = "Aero-Coins leaderboard requires mirroring currency to a Statistic in PlayFab.";
+            if (hasClientPlayFabSession && typeof PlayFabClientSDK !== "undefined") {
+                PlayFabClientSDK.GetLeaderboard(
+                    { StartPosition: 0, MaxResultsCount: 10, StatisticName: statisticName },
+                    (lbResult, lbError) => {
+                        if (lbError || !lbResult?.data?.Leaderboard) {
+                            fallbackToServerProxy();
+                            return;
+                        }
+                        renderLeaderboard(lbResult.data.Leaderboard);
                     }
-                    document.getElementById("leaderboard-body").innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">${errorMsg}</td></tr>`;
-                    return;
-                }
-                if (lbResult && lbResult.data && lbResult.data.Leaderboard) {
-                    renderLeaderboard(lbResult.data.Leaderboard);
-                } else {
-                    document.getElementById("leaderboard-body").innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">No leaderboard data available.</td></tr>`;
-                }
-            });
+                );
+                return;
+            }
+
+            fallbackToServerProxy();
         }
 
         function renderLeaderboard(entries) {
@@ -505,20 +578,21 @@ function initializeHomePageSession() {
                 return;
             }
 
-            entries.forEach(entry => {
-                const rank = entry.Position + 1;
+            entries.forEach((entry, idx) => {
+                const rank = typeof entry.Position === "number" ? entry.Position + 1 : idx + 1;
                 let rankClass = "";
                 if (rank === 1) rankClass = "rank-1";
                 if (rank === 2) rankClass = "rank-2";
                 if (rank === 3) rankClass = "rank-3";
 
                 const displayName = entry.DisplayName || entry.PlayFabId;
+                const value = Number(entry.StatValue ?? 0).toLocaleString();
                 
                 const tr = document.createElement("tr");
                 tr.innerHTML = `
                     <td class="${rankClass}">#${rank}</td>
                     <td>${displayName}</td>
-                    <td>${entry.StatValue.toLocaleString()}</td>
+                    <td>${value}</td>
                 `;
                 tbody.appendChild(tr);
             });
