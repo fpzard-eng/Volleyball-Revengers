@@ -1972,9 +1972,11 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     const existing = await getPlayFabUserByDiscordId(interaction.user.id);
-    const statusLine = existing.user
-        ? `✅ **Status:** Already linked to PlayFab ID \`${existing.user.PlayFabId}\` (${existing.user.TitleInfo?.DisplayName || 'Unknown'}).`
-        : '❌ **Status:** Not linked yet.';
+    if (existing.user) {
+        return interaction.editReply({
+            content: `✅ **Status:** Already linked to PlayFab ID \`${existing.user.PlayFabId}\` (${existing.user.TitleInfo?.DisplayName || 'Unknown'}).\nOnly **one Discord account** can be linked to **one VBR account**.`
+        });
+    }
 
     const row = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -1987,7 +1989,7 @@ client.on('interactionCreate', async (interaction) => {
     );
 
     return interaction.editReply({
-        content: `🔗 ${statusLine}\nSelect a linking method below:`,
+        content: '🔗 ❌ **Status:** Not linked yet.\nSelect a linking method below:',
         components: [row]
     });
 }
