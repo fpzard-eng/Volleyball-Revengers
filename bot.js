@@ -47,6 +47,45 @@ const pendingMetaAuthByDiscord = new Map();
 const pendingCaptchas = new Map();
 const messageXpCooldowns = new Map();
 const reactionXpCooldowns = new Map();
+const disconnectStreakTracker = new Map();
+const anticheatCooldownTracker = new Map();
+const GAME_LOG_EVENTS = new Set([
+    'login',
+    'logout',
+    'ban',
+    'kick',
+    'vc_ban',
+    'unban',
+    'vc_unmute',
+    'ban_updated',
+    'ban_expired',
+    'mute_updated',
+    'mute_expired',
+    'account_linked',
+    'account_unlinked',
+    'link_conflict',
+    'disconnect_streak',
+    'anticheat_flag'
+]);
+
+function recordDisconnectAndCheckStreak(playFabId, roomName = 'global', windowMs = 10 * 60 * 1000, threshold = 3) {
+    if (!playFabId) return 0;
+    const key = `${playFabId}:${roomName}`;
+    const now = Date.now();
+    const recent = (disconnectStreakTracker.get(key) || []).filter((ts) => now - ts <= windowMs);
+    recent.push(now);
+    disconnectStreakTracker.set(key, recent);
+    return recent.length >= threshold ? recent.length : 0;
+}
+
+function shouldEmitAnticheatLog(playFabId, flagType, cooldownMs = 5 * 60 * 1000) {
+    const key = `${playFabId || 'unknown'}:${flagType || 'generic'}`;
+    const now = Date.now();
+    const last = anticheatCooldownTracker.get(key) || 0;
+    if (now - last < cooldownMs) return false;
+    anticheatCooldownTracker.set(key, now);
+    return true;
+}
 
 const XP_CONFIG = {
     message: { min: 15, max: 40, cooldownMs: 60 * 1000 },
@@ -145,6 +184,17 @@ function getDefaultConfig() {
             playerVcBanned: true,
             playerLoggedIn: true,
             playerLoggedOff: true,
+            playerUnbanned: true,
+            playerVcUnmuted: true,
+            playerBanUpdated: true,
+            playerBanExpired: true,
+            playerMuteUpdated: true,
+            playerMuteExpired: true,
+            accountLinked: true,
+            accountUnlinked: true,
+            linkConflict: true,
+            disconnectStreak: true,
+            anticheatFlag: true,
             msgDeleted: true,
             msgEdited: true,
             msgBulkDeleted: true,
@@ -482,17 +532,33 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    const GAME_LOG_EVENTS = new Set(['login', 'logout', 'ban', 'kick', 'vc_ban']);
-
 if (req.method === 'POST' && req.url === '/api/game-log') {
     try {
-        const { guildId, eventType, playFabId, displayName, reason, duration, moderator } = await readJsonBody(req);
+        const body = await readJsonBody(req);
+        const {
+            guildId,
+            eventType,
+            playFabId,
+            displayName,
+            discordId,
+            reason,
+            duration,
+            moderator,
+            source,
+            roomName,
+            serverRegion,
+            streakCount,
+            flagType,
+            confidence,
+            details
+        } = body;
+
         const normalizedType = String(eventType || '').trim().toLowerCase();
 
         if (!GAME_LOG_EVENTS.has(normalizedType)) {
             return sendJson(res, headers, 400, {
                 success: false,
-                error: 'Invalid eventType. Only login, logout, ban, kick, and vc_ban are allowed for Game Logs.'
+                error: `Invalid eventType. Allowed Game Log events: ${[...GAME_LOG_EVENTS].join(', ')}.`
             });
         }
 
@@ -500,8 +566,42 @@ if (req.method === 'POST' && req.url === '/api/game-log') {
             ? [await client.guilds.fetch(guildId).catch(() => null)].filter(Boolean)
             : [...client.guilds.cache.values()];
 
+        const logPayload = {
+            playFabId,
+            displayName,
+            discordId,
+            reason,
+            duration,
+            moderator,
+            source,
+            roomName,
+            serverRegion,
+            streakCount,
+            flagType,
+            confidence,
+            details
+        };
+
         for (const g of targetGuilds) {
-            await sendGameLog(g, normalizedType, { playFabId, displayName, reason, duration, moderator });
+            await sendGameLog(g, normalizedType, logPayload);
+        }
+
+        if (normalizedType === 'kick' || normalizedType === 'logout') {
+            const count = recordDisconnectAndCheckStreak(playFabId, roomName || 'global');
+            if (count >= 3) {
+                for (const g of targetGuilds) {
+                    await sendGameLog(g, 'disconnect_streak', {
+                        playFabId,
+                        displayName,
+                        discordId,
+                        roomName,
+                        serverRegion,
+                        source: source || 'unity-server',
+                        streakCount: count,
+                        reason: reason || 'Repeated disconnect/kick streak detected'
+                    });
+                }
+            }
         }
 
         return sendJson(res, headers, 200, { success: true });
@@ -511,18 +611,49 @@ if (req.method === 'POST' && req.url === '/api/game-log') {
     }
 }
 
-async function sendGameLog(guild, eventType, { playFabId, displayName, reason, duration, moderator } = {}) {
+async function sendGameLog(guild, eventType, payload = {}) {
     if (!guild || !GAME_LOG_EVENTS.has(eventType)) return false;
+
+    const {
+        playFabId,
+        displayName,
+        discordId,
+        reason,
+        duration,
+        moderator,
+        source,
+        roomName,
+        serverRegion,
+        streakCount,
+        flagType,
+        confidence,
+        details
+    } = payload;
+
+    if (eventType === 'anticheat_flag' && !shouldEmitAnticheatLog(playFabId, flagType)) {
+        return false;
+    }
 
     const config = await getGuildConfig(guild.id);
     if (!config.logsChannelId) return false;
 
     const map = {
-        login: { key: 'playerLoggedIn', title: '🟢 Player Logged In', color: '#00FF7F' },
-        logout: { key: 'playerLoggedOff', title: '⚪ Player Logged Out', color: '#9BA3B4' },
-        ban: { key: 'playerBanned', title: '🔨 In-Game Ban', color: '#FF4B4B' },
-        kick: { key: 'playerKicked', title: '👢 In-Game Kick', color: '#FF9900' },
-        vc_ban: { key: 'playerVcBanned', title: '🎙️ In-Game VC Mute / Ban', color: '#E74C3C' }
+        login: { key: 'playerLoggedIn', title: '🟢 Player Logged In', color: '#57F287' },
+        logout: { key: 'playerLoggedOff', title: '⚪ Player Logged Out', color: '#95A5A6' },
+        ban: { key: 'playerBanned', title: '🔨 In-Game Ban', color: '#ED4245' },
+        kick: { key: 'playerKicked', title: '👢 In-Game Kick', color: '#E67E22' },
+        vc_ban: { key: 'playerVcBanned', title: '🎙️ In-Game VC Mute / Ban', color: '#E74C3C' },
+        unban: { key: 'playerUnbanned', title: '🔓 In-Game Unban', color: '#57F287' },
+        vc_unmute: { key: 'playerVcUnmuted', title: '🔊 In-Game VC Unmute', color: '#57F287' },
+        ban_updated: { key: 'playerBanUpdated', title: '✏️ Ban Updated', color: '#FEE75C' },
+        ban_expired: { key: 'playerBanExpired', title: '⌛ Ban Expired', color: '#95A5A6' },
+        mute_updated: { key: 'playerMuteUpdated', title: '✏️ VC Mute Updated', color: '#FEE75C' },
+        mute_expired: { key: 'playerMuteExpired', title: '⌛ VC Mute Expired', color: '#95A5A6' },
+        account_linked: { key: 'accountLinked', title: '🔗 Account Linked', color: '#3498DB' },
+        account_unlinked: { key: 'accountUnlinked', title: '⛓️‍💥 Account Unlinked', color: '#E67E22' },
+        link_conflict: { key: 'linkConflict', title: '⚠️ Link Conflict Rejected (409)', color: '#ED4245' },
+        disconnect_streak: { key: 'disconnectStreak', title: '📉 Repeated Kick / Disconnect Streak', color: '#E67E22' },
+        anticheat_flag: { key: 'anticheatFlag', title: '🛡️ Anti-Cheat / Server Authority Flag', color: '#992D22' }
     };
 
     const meta = map[eventType];
@@ -540,14 +671,26 @@ async function sendGameLog(guild, eventType, { playFabId, displayName, reason, d
         )
         .setTimestamp();
 
+    if (discordId) embed.addFields({ name: 'Discord', value: `<@${discordId}> (\`${discordId}\`)`, inline: true });
     if (duration) embed.addFields({ name: 'Duration', value: String(duration), inline: true });
     if (moderator) embed.addFields({ name: 'Moderator', value: String(moderator), inline: true });
+    if (source) embed.addFields({ name: 'Source', value: `\`${source}\``, inline: true });
+    if (roomName || serverRegion) {
+        embed.addFields({
+            name: 'Session',
+            value: `${roomName ? `Room: \`${roomName}\`` : ''}${roomName && serverRegion ? ' • ' : ''}${serverRegion ? `Region: \`${serverRegion}\`` : ''}`,
+            inline: true
+        });
+    }
+    if (streakCount) embed.addFields({ name: 'Streak Count', value: `${streakCount} in 10m`, inline: true });
+    if (flagType) embed.addFields({ name: 'Flag', value: `\`${flagType}\`${confidence ? ` (${confidence})` : ''}`, inline: true });
     if (reason) embed.addFields({ name: 'Reason', value: String(reason), inline: false });
+    if (details) embed.addFields({ name: 'Details', value: String(details).slice(0, 1000), inline: false });
 
     await channel.send({ embeds: [embed] }).catch(() => {});
     return true;
 }
-
+    
     if (req.method === 'POST' && req.url === '/api/client-logs') {
         try {
             const payload = await readJsonBody(req, 256 * 1024);
@@ -715,6 +858,9 @@ const commands = [
         ),
     new SlashCommandBuilder().setName('rewards').setDescription('View official Locker Room level rewards and perks'),
     new SlashCommandBuilder().setName('link').setDescription('Link your Discord account using Meta sign-in or an in-game 6-digit code'),
+    new SlashCommandBuilder()
+    .setName('unlink-meta')
+    .setDescription('Unlink your Discord account from your VBR / Meta PlayFab account'),
     new SlashCommandBuilder()
         .setName('is-linked')
         .setDescription('Check if a Discord account is linked to PlayFab')
@@ -995,7 +1141,7 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
     // 1. Check if this Discord account is already linked to a DIFFERENT PlayFab account
     const existingForDiscord = await getPlayFabUserByDiscordId(cleanDiscordId);
     if (existingForDiscord.user && existingForDiscord.user.PlayFabId !== cleanPlayFabId) {
-        return new EmbedBuilder()
+        const embed = new EmbedBuilder()
             .setTitle('❌ Discord Account Already Linked')
             .setDescription(
                 `Your Discord account is already linked to VBR account \`${existingForDiscord.user.PlayFabId}\`.\n` +
@@ -1003,12 +1149,21 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
             )
             .setColor('#FF4B4B')
             .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
+
+        await sendGameLog(guild, 'link_conflict', {
+            playFabId: cleanPlayFabId,
+            discordId: cleanDiscordId,
+            displayName: user.username,
+            source: sourceLabel,
+            reason: `Discord already linked to ${existingForDiscord.user.PlayFabId}`
+        });
+        return embed;
     }
 
     // 2. Check if this VBR/PlayFab account is already linked to a DIFFERENT Discord account
     const existingDiscordForPlayFab = await getLinkedDiscordIdForPlayFab(cleanPlayFabId);
     if (existingDiscordForPlayFab && existingDiscordForPlayFab !== cleanDiscordId) {
-        return new EmbedBuilder()
+        const embed = new EmbedBuilder()
             .setTitle('❌ VBR Account Already Linked')
             .setDescription(
                 `This VBR account (\`${cleanPlayFabId}\`) is already linked to another Discord account (<@${existingDiscordForPlayFab}>).\n` +
@@ -1016,18 +1171,36 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
             )
             .setColor('#FF4B4B')
             .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
+
+        await sendGameLog(guild, 'link_conflict', {
+            playFabId: cleanPlayFabId,
+            discordId: cleanDiscordId,
+            displayName: user.username,
+            source: sourceLabel,
+            reason: `PlayFab already linked to ${existingDiscordForPlayFab}`
+        });
+        return embed;
     }
 
     // 3. Link Discord Custom ID (ForceLink: false ensures PlayFab also rejects duplicates)
     const discordLinked = await linkDiscordCustomIdToMasterAccount(cleanPlayFabId, cleanDiscordId);
     if (!discordLinked) {
-        return new EmbedBuilder()
+        const embed = new EmbedBuilder()
             .setTitle('❌ Link Conflict')
             .setDescription(
                 'Could not link this account because either this Discord account or this VBR account is already linked to another profile.'
             )
             .setColor('#FF4B4B')
             .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
+
+        await sendGameLog(guild, 'link_conflict', {
+            playFabId: cleanPlayFabId,
+            discordId: cleanDiscordId,
+            displayName: user.username,
+            source: sourceLabel,
+            reason: 'LinkServerCustomId rejected (ForceLink: false)'
+        });
+        return embed;
     }
 
     // 4. Save both forward and reverse mappings in TitleInternalData
@@ -1071,11 +1244,58 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         }
     }
 
+    await sendGameLog(guild, 'account_linked', {
+        playFabId: cleanPlayFabId,
+        discordId: cleanDiscordId,
+        displayName: user.username,
+        source: sourceLabel
+    });
+
     return new EmbedBuilder()
         .setTitle('🎉 Account Linked!')
         .setDescription(`Linked **${user.username}** via **${sourceLabel}** to PlayFab ID \`${cleanPlayFabId}\`.${retroactiveNote}`)
         .setColor('#00FF7F')
         .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
+}
+
+async function unlinkDiscordAccount(playFabId, discordId) {
+    const cleanPlayFabId = String(playFabId).trim();
+    const cleanDiscordId = String(discordId).trim();
+    const discordCustomId = `Discord_${cleanDiscordId}`;
+
+    // Best-effort unlink of PlayFab ServerCustomId (SDK method name varies by version)
+    if (typeof PlayFabServer.UnlinkServerCustomId === 'function') {
+        await new Promise((resolve) => {
+            PlayFabServer.UnlinkServerCustomId({
+                PlayFabId: cleanPlayFabId,
+                ServerCustomId: discordCustomId
+            }, () => resolve());
+        });
+    }
+
+    // Clear forward/reverse TitleInternalData maps and UserData
+    await Promise.all([
+        new Promise((resolve) => {
+            PlayFabServer.SetTitleInternalData({
+                Key: `DiscordUserMap_${cleanDiscordId}`,
+                Value: ''
+            }, () => resolve());
+        }),
+        new Promise((resolve) => {
+            PlayFabServer.SetTitleInternalData({
+                Key: `PlayFabDiscordMap_${cleanPlayFabId}`,
+                Value: ''
+            }, () => resolve());
+        }),
+        new Promise((resolve) => {
+            PlayFabServer.UpdateUserData({
+                PlayFabId: cleanPlayFabId,
+                Data: { DiscordUserId: null }
+            }, () => resolve());
+        })
+    ]);
+
+    userXPCache.delete(`${cleanDiscordId}`);
 }
 
 async function resolvePlayFabIdForMetaLink(orgScopedId) {
@@ -1311,42 +1531,6 @@ async function sendGuildLog(guild, logKey, embed) {
     }
 }
 
-async function sendGameLog(guild, eventType, { playFabId, displayName, reason, duration, moderator } = {}) {
-    if (!guild) return false;
-    const config = await getGuildConfig(guild.id);
-    if (!config.logsChannelId) return false;
-
-    const map = {
-        login: { key: 'playerLoggedIn', title: '🟢 Player Logged In', color: '#00FF7F' },
-        logout: { key: 'playerLoggedOff', title: '⚪ Player Logged Out', color: '#9BA3B4' },
-        ban: { key: 'playerBanned', title: '🔨 In-Game Ban', color: '#FF4B4B' },
-        kick: { key: 'playerKicked', title: '👢 In-Game Kick', color: '#FF9900' },
-        vc_ban: { key: 'playerVcBanned', title: '🎙️ In-Game VC Ban', color: '#E74C3C' }
-    };
-
-    const meta = map[eventType];
-    if (!meta || config.logSettings?.[meta.key] === false) return false;
-
-    const channel = await guild.channels.fetch(config.logsChannelId).catch(() => null);
-    if (!channel || !channel.isTextBased()) return false;
-
-    const embed = new EmbedBuilder()
-        .setTitle(meta.title)
-        .setColor(meta.color)
-        .addFields(
-            { name: 'Player', value: displayName ? `**${displayName}**` : '*Unknown*', inline: true },
-            { name: 'PlayFab ID', value: `\`${playFabId || 'Unknown'}\``, inline: true }
-        )
-        .setTimestamp();
-
-    if (duration) embed.addFields({ name: 'Duration', value: String(duration), inline: true });
-    if (moderator) embed.addFields({ name: 'Moderator', value: String(moderator), inline: true });
-    if (reason) embed.addFields({ name: 'Reason', value: String(reason), inline: false });
-
-    await channel.send({ embeds: [embed] }).catch(() => {});
-    return true;
-}
-
 function generateCaptchaCode(length = 6) {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let code = '';
@@ -1429,26 +1613,23 @@ function generateSettingsEmbed(config, category = 'main') {
                 ].join('\n'),
                 inline: false
             });
-    } else if (category === 'member_logs') {
-        embed.setTitle('📥 Member Event Logs').addFields({
-            name: 'Toggles',
-            value: `Kicked: ${fmtBool(config.logSettings.memberKicked)} | Banned: ${fmtBool(config.logSettings.memberBanned)} | Timed Out: ${fmtBool(config.logSettings.memberTimedOut)}\nJoined: ${fmtBool(config.logSettings.memberJoined)} | Left: ${fmtBool(config.logSettings.memberLeft)}\nRoles Added: ${fmtBool(config.logSettings.memberRolesAdded)} | Roles Updated: ${fmtBool(config.logSettings.memberRolesUpdated)} | Roles Removed: ${fmtBool(config.logSettings.memberRolesRemoved)}`,
-            inline: false
-        });
     } else if (category === 'ingame_logs') {
-        embed.setTitle('🎮 In-Game Event Logs').addFields({
-            name: 'Toggles',
-            value: `Player Banned: ${fmtBool(config.logSettings.playerBanned)} | Player Kicked: ${fmtBool(config.logSettings.playerKicked)} | VC Banned: ${fmtBool(config.logSettings.playerVcBanned)}\nLogged In: ${fmtBool(config.logSettings.playerLoggedIn)} | Logged Off: ${fmtBool(config.logSettings.playerLoggedOff)}`,
-            inline: false
-        });
-    } else if (category === 'server_logs') {
-        embed.setTitle('🛠️ Server Event Logs').addFields({
-            name: 'Toggles',
-            value: `Msg Deleted: ${fmtBool(config.logSettings.msgDeleted)} | Msg Edited: ${fmtBool(config.logSettings.msgEdited)} | Bulk Deleted: ${fmtBool(config.logSettings.msgBulkDeleted)}\nCommand Used: ${fmtBool(config.logSettings.commandUsed)} | Channel Name: ${fmtBool(config.logSettings.channelNameUpdated)} | Channel Perms: ${fmtBool(config.logSettings.channelPermsUpdated)}\nChannel Created: ${fmtBool(config.logSettings.channelCreated)} | Channel Deleted: ${fmtBool(config.logSettings.channelDeleted)}\nRole Added: ${fmtBool(config.logSettings.roleAdded)} | Role Deleted: ${fmtBool(config.logSettings.roleDeleted)} | Role Perms: ${fmtBool(config.logSettings.rolePermsUpdated)}\nRole Color: ${fmtBool(config.logSettings.roleColorUpdated)} | Role Name: ${fmtBool(config.logSettings.roleNameUpdated)}\nInvite Created: ${fmtBool(config.logSettings.inviteCreated)} | Invite Deleted: ${fmtBool(config.logSettings.inviteDeleted)} | Invite Used: ${fmtBool(config.logSettings.inviteUsed)}\nEmoji Created: ${fmtBool(config.logSettings.emojiCreated)} | Emoji Deleted: ${fmtBool(config.logSettings.emojiDeleted)} | Emoji Name: ${fmtBool(config.logSettings.emojiNameUpdated)}`,
-            inline: false
-        });
+    const s = config.logSettings || {};
+    embed.setTitle('🎮 In-Game Event Logs').addFields({
+        name: 'Toggles',
+        value: [
+            `Login: ${fmtBool(s.playerLoggedIn)} | Logout: ${fmtBool(s.playerLoggedOff)}`,
+            `Ban: ${fmtBool(s.playerBanned)} | Kick: ${fmtBool(s.playerKicked)} | VC Ban: ${fmtBool(s.playerVcBanned)}`,
+            `Unban: ${fmtBool(s.playerUnbanned)} | VC Unmute: ${fmtBool(s.playerVcUnmuted)}`,
+            `Ban Updated: ${fmtBool(s.playerBanUpdated)} | Ban Expired: ${fmtBool(s.playerBanExpired)}`,
+            `Mute Updated: ${fmtBool(s.playerMuteUpdated)} | Mute Expired: ${fmtBool(s.playerMuteExpired)}`,
+            `Linked: ${fmtBool(s.accountLinked)} | Unlinked: ${fmtBool(s.accountUnlinked)} | Conflict: ${fmtBool(s.linkConflict)}`,
+            `Disconnect Streak: ${fmtBool(s.disconnectStreak)} | Anti-Cheat: ${fmtBool(s.anticheatFlag)}`
+        ].join('\n'),
+        inline: false
+    });
     }
-
+    
     return embed;
 }
 
@@ -1456,10 +1637,9 @@ function generateSettingsActionRows() {
     return [
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId('settings_cat_main').setLabel('Hub').setStyle(ButtonStyle.Primary).setEmoji('🏠'),
-            new ButtonBuilder().setCustomId('settings_cat_member_logs').setLabel('Member Logs').setStyle(ButtonStyle.Secondary).setEmoji('📥'),
             new ButtonBuilder().setCustomId('settings_cat_ingame_logs').setLabel('In-Game Logs').setStyle(ButtonStyle.Secondary).setEmoji('🎮'),
-            new ButtonBuilder().setCustomId('settings_cat_server_logs').setLabel('Server Logs').setStyle(ButtonStyle.Secondary).setEmoji('🛠️')
         ),
+        
         new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
                 .setCustomId('settings_nav_select')
@@ -2101,6 +2281,39 @@ client.on('interactionCreate', async (interaction) => {
     return interaction.editReply({
         content: '🔗 ❌ **Status:** Not linked yet.\nSelect a linking method below:',
         components: [row]
+    });
+}
+
+        if (commandName === 'unlink-meta') {
+    if (!await checkPermission(interaction, 'verified')) {
+        return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
+    }
+
+    const existing = await getPlayFabUserByDiscordId(interaction.user.id);
+    if (!existing.user) {
+        return interaction.editReply({
+            content: '❌ Your Discord account is not currently linked to a VBR / Meta account.'
+        });
+    }
+
+    const playFabId = existing.user.PlayFabId;
+    await unlinkDiscordAccount(playFabId, interaction.user.id);
+
+    await sendGameLog(interaction.guild, 'account_unlinked', {
+        playFabId,
+        discordId: interaction.user.id,
+        displayName: interaction.user.username,
+        source: 'discord-cmd'
+    });
+
+    return interaction.editReply({
+        embeds: [
+            new EmbedBuilder()
+                .setTitle('⛓️‍💥 Account Unlinked')
+                .setDescription(`Unlinked **${interaction.user.username}** from PlayFab ID \`${playFabId}\`. You can now link again using \`/link\`.`)
+                .setColor('#FFA500')
+                .setFooter({ text: 'Volleyball Revengers • Profile Linker' })
+        ]
     });
 }
 
