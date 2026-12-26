@@ -620,28 +620,29 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
         hasState: Boolean(state)
     });
 
-    let metaAppId = orgScopedId ? String(orgScopedId).trim() : '';
+    let metaOrgId = orgScopedId ? String(orgScopedId).trim() : '';
 
-    if (!metaAppId && code) {
+    if (!metaOrgId && code) {
         console.log('[MetaDebug] Exchanging Meta SSO code for user ID...');
         const exchanged = await exchangeMetaCodeForUser(code);
-        metaAppId = exchanged.metaId;
-        console.log('[MetaDebug] Exchanged code -> metaAppId:', metaAppId);
+        metaOrgId = exchanged.metaId;
+        console.log('[MetaDebug] Exchanged code -> metaOrgId:', metaOrgId);
     }
 
-    if (!metaAppId) {
-        console.error('[MetaDebug] Missing Meta ID and code in callback');
-        throw new Error('Missing Meta ID and authorization code from Meta SSO.');
+    if (!metaOrgId) {
+        console.error('[MetaDebug] Login failed: missing org_scoped_id and authorization code from Meta SSO.');
+        throw new Error('Login failed: missing org_scoped_id and authorization code from Meta SSO.');
     }
 
-    const linkRes = await resolvePlayFabIdForMetaLink(metaAppId);
+    const linkRes = await resolvePlayFabIdForMetaLink(metaOrgId);
     console.log('[MetaDebug] resolvePlayFabIdForMetaLink result:', linkRes);
 
     if (!linkRes.success) {
+        console.error(`[MetaDebug] Login failed for ${linkRes.customId}: ${linkRes.error}`);
         return {
             ok: false,
-            status: 404,
-            error: `No matching account for ${linkRes.customId}: ${linkRes.error}`
+            status: 401,
+            error: `Login failed for ${linkRes.customId}: ${linkRes.error}`
         };
     }
 
@@ -809,10 +810,10 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
 }
 
-async function resolvePlayFabIdForMetaLink(metaAppId) {
-    const cleanId = String(metaAppId).trim().replace(/^Meta_/i, '');
+async function resolvePlayFabIdForMetaLink(orgScopedId) {
+    const cleanId = String(orgScopedId).trim().replace(/^Meta_/i, '');
     const customId = `Meta_${cleanId}`;
-    console.log('[MetaDebug] Looking up PlayFab account by App Scoped ID:', customId);
+    console.log('[MetaDebug] Attempting PlayFab login with CustomId:', customId);
 
     try {
         const res = await httpJsonRequest(
@@ -824,22 +825,22 @@ async function resolvePlayFabIdForMetaLink(metaAppId) {
 
         const playFabId = res?.data?.PlayFabId || null;
         if (!playFabId) {
-            console.warn('[MetaDebug] LoginWithServerCustomId returned no PlayFabId for:', customId);
+            console.warn('[MetaDebug] Login failed: no PlayFabId returned for', customId);
             return {
                 success: false,
                 customId,
-                error: `No PlayFab account found for ${customId}.`
+                error: 'Login failed: PlayFab account not found.'
             };
         }
 
-        console.log('[MetaDebug] Matched PlayFabId:', playFabId, 'for', customId);
+        console.log('[MetaDebug] Login succeeded:', { customId, playFabId });
         return { success: true, customId, playFabId };
     } catch (err) {
-        console.error('[MetaDebug] LoginWithServerCustomId error for', customId, ':', err.message);
+        console.error('[MetaDebug] Login failed for', customId, ':', err.message);
         return {
             success: false,
             customId,
-            error: err.message
+            error: `Login failed: ${err.message}`
         };
     }
 }
