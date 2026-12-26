@@ -482,28 +482,71 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    if (req.method === 'POST' && req.url === '/api/game-log') {
-        try {
-            const { guildId, eventType, playFabId, displayName, reason, duration, moderator } = await readJsonBody(req);
-            const allowed = new Set(['login', 'logout', 'ban', 'kick', 'vc_ban']);
-            if (!allowed.has(eventType)) {
-                return sendJson(res, headers, 400, { success: false, error: 'Invalid eventType.' });
-            }
+    const GAME_LOG_EVENTS = new Set(['login', 'logout', 'ban', 'kick', 'vc_ban']);
 
-            const targetGuilds = guildId
-                ? [await client.guilds.fetch(guildId).catch(() => null)].filter(Boolean)
-                : [...client.guilds.cache.values()];
+if (req.method === 'POST' && req.url === '/api/game-log') {
+    try {
+        const { guildId, eventType, playFabId, displayName, reason, duration, moderator } = await readJsonBody(req);
+        const normalizedType = String(eventType || '').trim().toLowerCase();
 
-            for (const g of targetGuilds) {
-                await sendGameLog(g, eventType, { playFabId, displayName, reason, duration, moderator });
-            }
-
-            return sendJson(res, headers, 200, { success: true });
-        } catch (err) {
-            console.error('[API Game Log Error]:', err);
-            return sendJson(res, headers, 500, { success: false, error: err.message });
+        if (!GAME_LOG_EVENTS.has(normalizedType)) {
+            return sendJson(res, headers, 400, {
+                success: false,
+                error: 'Invalid eventType. Only login, logout, ban, kick, and vc_ban are allowed for Game Logs.'
+            });
         }
+
+        const targetGuilds = guildId
+            ? [await client.guilds.fetch(guildId).catch(() => null)].filter(Boolean)
+            : [...client.guilds.cache.values()];
+
+        for (const g of targetGuilds) {
+            await sendGameLog(g, normalizedType, { playFabId, displayName, reason, duration, moderator });
+        }
+
+        return sendJson(res, headers, 200, { success: true });
+    } catch (err) {
+        console.error('[API Game Log Error]:', err);
+        return sendJson(res, headers, 500, { success: false, error: err.message });
     }
+}
+
+async function sendGameLog(guild, eventType, { playFabId, displayName, reason, duration, moderator } = {}) {
+    if (!guild || !GAME_LOG_EVENTS.has(eventType)) return false;
+
+    const config = await getGuildConfig(guild.id);
+    if (!config.logsChannelId) return false;
+
+    const map = {
+        login: { key: 'playerLoggedIn', title: '🟢 Player Logged In', color: '#00FF7F' },
+        logout: { key: 'playerLoggedOff', title: '⚪ Player Logged Out', color: '#9BA3B4' },
+        ban: { key: 'playerBanned', title: '🔨 In-Game Ban', color: '#FF4B4B' },
+        kick: { key: 'playerKicked', title: '👢 In-Game Kick', color: '#FF9900' },
+        vc_ban: { key: 'playerVcBanned', title: '🎙️ In-Game VC Mute / Ban', color: '#E74C3C' }
+    };
+
+    const meta = map[eventType];
+    if (!meta || config.logSettings?.[meta.key] === false) return false;
+
+    const channel = await guild.channels.fetch(config.logsChannelId).catch(() => null);
+    if (!channel || !channel.isTextBased()) return false;
+
+    const embed = new EmbedBuilder()
+        .setTitle(meta.title)
+        .setColor(meta.color)
+        .addFields(
+            { name: 'Player', value: displayName ? `**${displayName}**` : '*Unknown*', inline: true },
+            { name: 'PlayFab ID', value: `\`${playFabId || 'Unknown'}\``, inline: true }
+        )
+        .setTimestamp();
+
+    if (duration) embed.addFields({ name: 'Duration', value: String(duration), inline: true });
+    if (moderator) embed.addFields({ name: 'Moderator', value: String(moderator), inline: true });
+    if (reason) embed.addFields({ name: 'Reason', value: String(reason), inline: false });
+
+    await channel.send({ embeds: [embed] }).catch(() => {});
+    return true;
+}
 
     if (req.method === 'POST' && req.url === '/api/client-logs') {
         try {
