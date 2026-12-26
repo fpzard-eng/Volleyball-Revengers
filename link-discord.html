@@ -439,10 +439,13 @@
     }
 
     const state = `${discordUserData.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const redirectUri = `${BOT_SERVER_URL}/auth/meta/callback?discord_id=${encodeURIComponent(discordUserData.id)}`;
+    try {
+        sessionStorage.setItem("vbr_pending_discord_id", String(discordUserData.id));
+    } catch {}
+
     const params = new URLSearchParams({
         organization_id: META_ORG_ID,
-        redirect_uri: redirectUri,
+        redirect_uri: `${BOT_SERVER_URL}/auth/meta/callback`,
         state
     });
     setStatus("Redirecting to Meta Horizon SSO...");
