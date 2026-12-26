@@ -530,7 +530,6 @@ function executeCloudScript(functionName, functionParameter = {}, playFabId = nu
     });
 }
 
-const pendingMetaAuthStates = new Map(); // state -> { discordId, discordUsername, guildId, channelId, expiresAt }
 const pendingMetaAuthByDiscord = new Map(); // discordId -> { discordId, guildId, channelId, expiresAt }
 
 function pruneExpiredMetaStates() {
