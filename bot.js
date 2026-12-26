@@ -182,7 +182,7 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-        if (req.method === 'GET' && req.url.startsWith('/api/leaderboard')) {
+    if (req.method === 'GET' && req.url.startsWith('/api/leaderboard')) {
         try {
             const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
             const stat = (parsedUrl.searchParams.get('stat') || 'Kills').trim();
@@ -219,6 +219,7 @@ const server = http.createServer(async (req, res) => {
 
         const code = parsedUrl.searchParams.get('code') || '';
         const state = parsedUrl.searchParams.get('state') || '';
+        const discordId = parsedUrl.searchParams.get('discord_id') || '';
         const oauthError = parsedUrl.searchParams.get('error_description') || parsedUrl.searchParams.get('error');
 
         if (!code && !oauthError) {
@@ -233,14 +234,17 @@ const server = http.createServer(async (req, res) => {
       document.getElementById('msg').textContent = 'Meta sign-in session expired or is invalid. Run /link again in Discord.';
       return;
     }
+    const queryDiscordId = new URLSearchParams(window.location.search).get('discord_id') || '';
+    const savedDiscordId = sessionStorage.getItem('vbr_pending_discord_id') || queryDiscordId;
     try {
       const res = await fetch('/auth/meta/callback/fragment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hash: rawHash })
+        body: JSON.stringify({ hash: rawHash, discordId: savedDiscordId })
       });
       const data = await res.json();
       if (data.ok && data.redirectUrl) {
+        sessionStorage.removeItem('vbr_pending_discord_id');
         window.location.href = data.redirectUrl;
       } else {
         document.getElementById('msg').textContent = data.error || 'Meta linking failed.';
@@ -259,7 +263,7 @@ const server = http.createServer(async (req, res) => {
         }
 
         try {
-            const result = await completeMetaCallback({ code, state });
+            const result = await completeMetaCallback({ code, state, discordId });
             if (!result.ok) {
                 res.writeHead(result.status, { ...headers, 'Content-Type': 'text/plain' });
                 return res.end(result.error);
@@ -271,7 +275,7 @@ const server = http.createServer(async (req, res) => {
             return res.end(`Linking error: ${err.message}`);
         }
     }
-    
+
     if (req.method === 'POST' && req.url === '/auth/meta/callback/fragment') {
         let body = '';
         req.on('data', chunk => { body += chunk.toString(); });
@@ -298,8 +302,8 @@ const server = http.createServer(async (req, res) => {
         });
         return;
     }
-    
-        if (req.method === 'POST' && req.url === '/auth/link/meta') {
+
+    if (req.method === 'POST' && req.url === '/auth/link/meta') {
         let body = '';
         req.on('data', chunk => { body += chunk.toString(); });
         req.on('end', async () => {
@@ -319,7 +323,7 @@ const server = http.createServer(async (req, res) => {
 
                 const linkRes = await resolvePlayFabIdForMetaLink(resolvedOrgId);
                 if (!linkRes.success) {
-                    res.writeHead(404, { ...headers, 'Content-Type': 'application/json' });
+                    res.writeHead(401, { ...headers, 'Content-Type': 'application/json' });
                     return res.end(JSON.stringify({ ok: false, error: linkRes.error }));
                 }
 
