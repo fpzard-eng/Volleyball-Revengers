@@ -241,7 +241,7 @@
         <div class="nav-actions">
             <div id="auth-status-container">
                 <button class="discord-login-btn" id="discordLoginBtn" onclick="redirectToDiscordLogin()">
-                    <span>👾</span> Login with Discord
+                    <span>👾</span> Login
                 </button>
             </div>
             <div class="theme-toggle-container" id="themeToggleBtn" title="Toggle Dark/Light Mode">
@@ -462,7 +462,7 @@
         }
 
         async function verifyDiscordCustomAccount(discordUser) {
-            const customId = `DISCORD_${discordUser.id}`;
+            const customId = `Discord_${discordUser.id}`;
 
             const loginRes = await fetch(`${AUTH_API_BASE}/api/login-server-custom-id`, {
                 method: "POST",
