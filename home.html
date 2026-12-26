@@ -606,69 +606,81 @@
             );
         }
 
-        async function loginWithDiscordCustomId(discordUser) {
-    const discordId = String(discordUser.id).trim();
-    const customId = `Discord_${discordId}`;
-    const endpoint = `${AUTH_API_BASE}/api/login-server-custom-id`;
+                async function loginWithDiscordCustomId(discordUser) {
+            const discordId = String(discordUser.id).trim();
+            const customId = `Discord_${discordId}`;
+            const endpoint = `${AUTH_API_BASE}/api/login-server-custom-id`;
 
-    logAuthDebug("loginWithDiscordCustomId start", {
-        discordId,
-        customId,
-        endpoint
-    });
+            logAuthDebug("loginWithDiscordCustomId start", {
+                discordId,
+                customId,
+                endpoint
+            });
 
-    let loginRes;
-    try {
-        loginRes = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ discordId, customId })
-        });
-    } catch (networkErr) {
-        return {
-            loggedIn: false,
-            customId,
-            reason: networkErr?.message || "Network error reaching the login server."
-        };
-    }
+            let loginRes;
+            try {
+                loginRes = await fetch(endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ discordId, customId })
+                });
+            } catch (networkErr) {
+                return {
+                    loggedIn: false,
+                    customId,
+                    reason: networkErr?.message || "Network error reaching the login server."
+                };
+            }
 
-    const rawText = await loginRes.text();
-    let loginData = {};
-    try {
-        loginData = rawText ? JSON.parse(rawText) : {};
-    } catch {
-        return {
-            loggedIn: false,
-            customId,
-            reason: `Server returned non-JSON response (HTTP ${loginRes.status}): ${rawText.slice(0, 120)}`
-        };
-    }
+            const rawText = await loginRes.text();
+            let loginData = {};
+            try {
+                loginData = rawText ? JSON.parse(rawText) : {};
+            } catch {
+                return {
+                    loggedIn: false,
+                    customId,
+                    reason: `Server returned non-JSON response (HTTP ${loginRes.status}): ${rawText.slice(0, 120)}`
+                };
+            }
 
-    logAuthDebug("login-server-custom-id response", {
-        status: loginRes.status,
-        ok: loginRes.ok,
-        success: Boolean(loginData?.success),
-        hasSessionTicket: Boolean(loginData?.sessionTicket),
-        error: loginData?.error || null
-    });
+            logAuthDebug("login-server-custom-id response", {
+                status: loginRes.status,
+                ok: loginRes.ok,
+                success: Boolean(loginData?.success),
+                playFabId: loginData?.playFabId || null,
+                hasSessionTicket: Boolean(loginData?.sessionTicket),
+                error: loginData?.error || null
+            });
 
-    if (!loginRes.ok || !loginData?.success) {
-        return {
-            loggedIn: false,
-            customId,
-            reason: loginData?.error || `HTTP ${loginRes.status} from /api/login-server-custom-id.`
-        };
-    }
+            if (!loginRes.ok || !loginData?.success) {
+                return {
+                    loggedIn: false,
+                    customId,
+                    reason: loginData?.error || `HTTP ${loginRes.status} from /api/login-server-custom-id.`
+                };
+            }
 
-    if (loginData.sessionTicket && typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
-        PlayFab._internalSettings.sessionTicket = loginData.sessionTicket;
-        hasClientPlayFabSession = true;
-        logAuthDebug("Applied PlayFab session ticket from Server Custom ID login");
-    }
+            if (loginData.sessionTicket && typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
+                PlayFab._internalSettings.sessionTicket = loginData.sessionTicket;
+                hasClientPlayFabSession = true;
+                logAuthDebug("Applied PlayFab session ticket from Server Custom ID login");
+            } else {
+                hasClientPlayFabSession = false;
+            }
 
-    return { loggedIn: true, customId, data: loginData };
-}
+            try {
+                sessionStorage.setItem("vbr_discord_session", JSON.stringify({
+                    discordId,
+                    customId,
+                    playFabId: loginData.playFabId || null,
+                    displayName: loginData.displayName || null
+                }));
+            } catch {}
 
+            return { loggedIn: true, customId, data: loginData };
+        }
+        
         function initializeHomePageSession() {
             hasClientPlayFabSession = false;
             setLinkNotice("");
@@ -708,7 +720,11 @@
                             clearLoginAttemptFlag();
                             renderAuthButton(true);
                             setLinkNotice("");
-                            logAuthDebug("Discord Server Custom ID login succeeded", { customId: check.customId });
+                            logAuthDebug("Discord Server Custom ID login succeeded", {
+                                customId: check.customId,
+                                playFabId: check.data?.playFabId || null
+                            });
+                            flushClientLogs(false);
                         } else {
                             hasClientPlayFabSession = false;
                             if (typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
