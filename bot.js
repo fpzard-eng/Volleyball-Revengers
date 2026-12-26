@@ -99,17 +99,23 @@ function getDefaultConfig() {
 async function getUserXP(guildId, userId) {
     const key = `${guildId}_${userId}`;
     if (userXPCache.has(key)) {
-        return userXPCache.get(key);
+        const cached = userXPCache.get(key);
+        return { xp: cached.xp || 0, level: cached.level || 0, claimedMilestones: Array.isArray(cached.claimedMilestones) ? cached.claimedMilestones : [] };
     }
 
     return new Promise((resolve) => {
         PlayFabServer.GetTitleInternalData({
             Keys: [`LevelData_${key}`]
         }, (error, result) => {
-            let data = { xp: 0, level: 0 };
+            let data = { xp: 0, level: 0, claimedMilestones: [] };
             if (!error && result?.data?.Data?.[`LevelData_${key}`]) {
                 try {
-                    data = JSON.parse(result.data.Data[`LevelData_${key}`]);
+                    const parsed = JSON.parse(result.data.Data[`LevelData_${key}`]);
+                    data = {
+                        xp: Number(parsed.xp) || 0,
+                        level: Number(parsed.level) || 0,
+                        claimedMilestones: Array.isArray(parsed.claimedMilestones) ? parsed.claimedMilestones : []
+                    };
                 } catch (e) {
                     console.error('[XP Parse Error]:', e);
                 }
@@ -118,6 +124,50 @@ async function getUserXP(guildId, userId) {
             resolve(data);
         });
     });
+}
+
+async function applyLevelMilestoneRewards(member, guildId, userId, userData, pfUser) {
+    const notes = [];
+    const milestoneRoleName = `Level ${userData.level}`;
+    
+    if (userData.level % 10 === 0 && userData.level <= 100) {
+        let existingRole = member.guild.roles.cache.find(r => r.name === milestoneRoleName);
+        if (!existingRole) {
+            existingRole = await member.guild.roles.create({
+                name: milestoneRoleName,
+                color: '#00D4FF',
+                reason: 'Auto-created VBR milestone level role'
+            }).catch(() => null);
+        }
+        if (existingRole) {
+            await member.roles.add(existingRole).catch(() => {});
+            notes.push(`🏅 Unlocked **${milestoneRoleName}** role`);
+        }
+    }
+    
+    if (!userData.claimedMilestones.includes(userData.level)) {
+        if (userData.level === 20) {
+            notes.push('🖼️ Unlocked **Image & Reaction** milestone perk');
+            userData.claimedMilestones.push(20);
+        } else if (userData.level === 30) {
+            notes.push('🤝 Eligible for **Support Team** selection');
+            userData.claimedMilestones.push(30);
+        } else if (userData.level === 40) {
+            notes.push('🧪 Eligible for **Testing Squad** selection');
+            userData.claimedMilestones.push(40);
+        } else if (userData.level === 50) {
+            if (pfUser && await rewardAeroCoins(pfUser.PlayFabId, 1000)) {
+                notes.push('💰 **+1,000 Aero-Coins** Level 50 Milestone Reward granted!');
+            }
+            notes.push('🛡️ Eligible for **Moderation Team** selection');
+            userData.claimedMilestones.push(50);
+        } else if (userData.level % 10 === 0 && userData.level <= 100) {
+            userData.claimedMilestones.push(userData.level);
+        }
+    }
+
+    await saveUserXP(guildId, userId, userData);
+    return notes;
 }
 
 async function saveUserXP(guildId, userId, data) {
