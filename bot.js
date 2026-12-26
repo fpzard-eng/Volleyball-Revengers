@@ -530,67 +530,113 @@ function executeCloudScript(functionName, functionParameter = {}, playFabId = nu
     });
 }
 
+const pendingMetaAuthStates = new Map(); // state -> { discordId, guildId, channelId, expiresAt }
 const pendingMetaAuthByDiscord = new Map(); // discordId -> { discordId, guildId, channelId, expiresAt }
 
 function pruneExpiredMetaStates() {
     const now = Date.now();
+    let prunedStates = 0;
+    let prunedDiscord = 0;
+
     for (const [k, v] of pendingMetaAuthStates.entries()) {
-        if (!v || v.expiresAt < now) pendingMetaAuthStates.delete(k);
+        if (!v || v.expiresAt < now) {
+            pendingMetaAuthStates.delete(k);
+            prunedStates++;
+        }
     }
     for (const [k, v] of pendingMetaAuthByDiscord.entries()) {
-        if (!v || v.expiresAt < now) pendingMetaAuthByDiscord.delete(k);
+        if (!v || v.expiresAt < now) {
+            pendingMetaAuthByDiscord.delete(k);
+            prunedDiscord++;
+        }
+    }
+    if (prunedStates || prunedDiscord) {
+        console.log(`[MetaDebug] Pruned expired entries: states=${prunedStates}, discord=${prunedDiscord}`);
     }
 }
 
 function decodeMetaHashPayload(rawHash) {
-    if (!rawHash) return null;
-    const cleaned = String(rawHash).trim().replace(/^#/, '');
-    if (cleaned.startsWith('{')) {
-        return JSON.parse(cleaned);
+    if (!rawHash) {
+        console.log('[MetaDebug] decodeMetaHashPayload: empty hash');
+        return null;
     }
-    const normalized = cleaned.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
-    const jsonText = Buffer.from(padded, 'base64').toString('utf8');
-    return JSON.parse(jsonText);
+    const cleaned = String(rawHash).trim().replace(/^#/, '');
+    const parsed = cleaned.startsWith('{')
+        ? JSON.parse(cleaned)
+        : JSON.parse(
+            Buffer.from(
+                cleaned.replace(/-/g, '+').replace(/_/g, '/') +
+                '='.repeat((4 - (cleaned.length % 4)) % 4),
+                'base64'
+            ).toString('utf8')
+        );
+
+    console.log('[MetaDebug] Decoded hash keys:', Object.keys(parsed || {}));
+    return parsed;
 }
 
 function resolvePendingMetaAuth(state) {
     pruneExpiredMetaStates();
+    console.log('[MetaDebug] Resolving pending Meta auth', {
+        hasState: Boolean(state),
+        statePrefix: state ? String(state).slice(0, 24) : null,
+        statesCount: pendingMetaAuthStates.size,
+        discordMapCount: pendingMetaAuthByDiscord.size
+    });
+
     if (state && pendingMetaAuthStates.has(state)) {
         const entry = pendingMetaAuthStates.get(state);
         pendingMetaAuthStates.delete(state);
         if (entry?.discordId) pendingMetaAuthByDiscord.delete(entry.discordId);
+        console.log('[MetaDebug] Matched pending auth by exact state:', entry?.discordId);
         return entry;
     }
+
     if (state) {
         const match = state.match(/^(\d{17,20})(?:_|$)/);
         if (match && pendingMetaAuthByDiscord.has(match[1])) {
             const entry = pendingMetaAuthByDiscord.get(match[1]);
             pendingMetaAuthByDiscord.delete(match[1]);
+            console.log('[MetaDebug] Matched pending auth by state Discord ID prefix:', match[1]);
             return entry;
         }
     }
+
     if (pendingMetaAuthByDiscord.size === 1) {
         const [onlyKey, entry] = [...pendingMetaAuthByDiscord.entries()][0];
         pendingMetaAuthByDiscord.delete(onlyKey);
+        console.log('[MetaDebug] Matched single pending auth fallback:', onlyKey);
         return entry;
     }
+
+    console.warn('[MetaDebug] No pending Meta auth matched');
     return null;
 }
 
 async function completeMetaCallback({ code, orgScopedId, state = '' }) {
-    let metaOrgId = orgScopedId ? String(orgScopedId).trim() : '';
+    console.log('[MetaDebug] completeMetaCallback start', {
+        hasCode: Boolean(code),
+        hasOrgScopedId: Boolean(orgScopedId),
+        hasState: Boolean(state)
+    });
 
-    if (!metaOrgId && code) {
+    let metaAppId = orgScopedId ? String(orgScopedId).trim() : '';
+
+    if (!metaAppId && code) {
+        console.log('[MetaDebug] Exchanging Meta SSO code for user ID...');
         const exchanged = await exchangeMetaCodeForUser(code);
-        metaOrgId = exchanged.metaId;
+        metaAppId = exchanged.metaId;
+        console.log('[MetaDebug] Exchanged code -> metaAppId:', metaAppId);
     }
 
-    if (!metaOrgId) {
-        throw new Error('Missing org_scoped_id and authorization code from Meta SSO.');
+    if (!metaAppId) {
+        console.error('[MetaDebug] Missing Meta ID and code in callback');
+        throw new Error('Missing Meta ID and authorization code from Meta SSO.');
     }
 
-    const linkRes = await resolvePlayFabIdForMetaLink(metaOrgId);
+    const linkRes = await resolvePlayFabIdForMetaLink(metaAppId);
+    console.log('[MetaDebug] resolvePlayFabIdForMetaLink result:', linkRes);
+
     if (!linkRes.success) {
         return {
             ok: false,
@@ -602,9 +648,19 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
     const pending = resolvePendingMetaAuth(state);
 
     if (pending?.discordId) {
-        const guild = pending.guildId ? await client.guilds.fetch(pending.guildId).catch(() => null) : null;
-        const member = guild ? await guild.members.fetch(pending.discordId).catch(() => null) : null;
-        const discordUser = member?.user || await client.users.fetch(pending.discordId).catch(() => null);
+        console.log('[MetaDebug] Finalizing Discord link for:', pending.discordId);
+        const guild = pending.guildId ? await client.guilds.fetch(pending.guildId).catch((e) => {
+            console.warn('[MetaDebug] Guild fetch failed:', e.message);
+            return null;
+        }) : null;
+        const member = guild ? await guild.members.fetch(pending.discordId).catch((e) => {
+            console.warn('[MetaDebug] Member fetch failed:', e.message);
+            return null;
+        }) : null;
+        const discordUser = member?.user || await client.users.fetch(pending.discordId).catch((e) => {
+            console.warn('[MetaDebug] User fetch failed:', e.message);
+            return null;
+        });
 
         if (discordUser) {
             await finalizeDiscordLink(
@@ -614,6 +670,8 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
                 linkRes.playFabId,
                 `Meta (${linkRes.customId})`
             );
+        } else {
+            console.warn('[MetaDebug] Could not resolve Discord user for pending link:', pending.discordId);
         }
     }
 
@@ -630,6 +688,8 @@ function httpJsonRequest(method, urlString, bodyObj = null, extraHeaders = {}) {
     return new Promise((resolve, reject) => {
         const url = new URL(urlString);
         const payload = bodyObj ? JSON.stringify(bodyObj) : null;
+        console.log(`[MetaDebug] HTTP ${method} ${url.origin}${url.pathname}`);
+
         const req = https.request({
             method,
             hostname: url.hostname,
@@ -642,6 +702,7 @@ function httpJsonRequest(method, urlString, bodyObj = null, extraHeaders = {}) {
             let raw = '';
             res.on('data', chunk => { raw += chunk; });
             res.on('end', () => {
+                console.log(`[MetaDebug] HTTP ${res.statusCode} from ${url.pathname}`);
                 try {
                     const parsed = raw ? JSON.parse(raw) : {};
                     if (res.statusCode >= 400) {
@@ -649,11 +710,15 @@ function httpJsonRequest(method, urlString, bodyObj = null, extraHeaders = {}) {
                     }
                     resolve(parsed);
                 } catch (err) {
+                    console.error('[MetaDebug] JSON parse error:', err.message);
                     reject(err);
                 }
             });
         });
-        req.on('error', reject);
+        req.on('error', (err) => {
+            console.error('[MetaDebug] HTTP request error:', err.message);
+            reject(err);
+        });
         if (payload) req.write(payload);
         req.end();
     });
@@ -666,7 +731,9 @@ function buildMetaAuthUrl(state) {
         organization_id: process.env.META_ORG_ID || process.env.META_APP_ID || '',
         state
     });
-    return `https://auth.oculus.com/sso/?${params.toString()}`;
+    const url = `https://auth.oculus.com/sso/?${params.toString()}`;
+    console.log('[MetaDebug] Built Meta auth URL for state prefix:', String(state).slice(0, 24));
+    return url;
 }
 
 async function exchangeMetaCodeForUser(code) {
@@ -693,25 +760,37 @@ async function exchangeMetaCodeForUser(code) {
 
 async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) {
     const cleanDiscordId = String(user.id);
-    await new Promise((resolve) => {
+    console.log('[MetaDebug] finalizeDiscordLink', {
+        discordId: cleanDiscordId,
+        playFabId,
+        guildId: guild?.id || null,
+        hasMember: Boolean(member),
+        sourceLabel
+    });
+
+    const mapSaved = await new Promise((resolve) => {
         PlayFabServer.SetTitleInternalData({
             Key: `DiscordUserMap_${cleanDiscordId}`,
             Value: String(playFabId)
-        }, (err) => resolve(!err));
+        }, (err) => {
+            if (err) console.error('[MetaDebug] SetTitleInternalData failed:', err);
+            resolve(!err);
+        });
     });
+    console.log('[MetaDebug] DiscordUserMap saved:', mapSaved);
 
-        if (guild) {
+    if (guild) {
         const config = await getGuildConfig(guild.id);
         if (config.verifiedRoleId && member) {
-            await member.roles.add(config.verifiedRoleId).catch(() => {});
+            await member.roles.add(config.verifiedRoleId).catch((e) => console.warn('[MetaDebug] Add verified role failed:', e.message));
             if (config.unverifiedRoleId) {
-                await member.roles.remove(config.unverifiedRoleId).catch(() => {});
+                await member.roles.remove(config.unverifiedRoleId).catch((e) => console.warn('[MetaDebug] Remove unverified role failed:', e.message));
             }
         }
     }
 
     let retroactiveNote = '';
-    const xpData = userXPCache.get(`${guild.id}_${user.id}`);
+    const xpData = guild ? userXPCache.get(`${guild.id}_${user.id}`) : null;
     if (xpData?.level > 0) {
         const playerData = await getPlayerData(playFabId);
         const claimedLevel = parseInt(playerData.RetroactiveLevelClaimed?.Value || '0', 10);
@@ -730,70 +809,39 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
 }
 
-function getPlayFabIdFromTitleInternalMap(linkId) {
-    const cleanLinkId = String(linkId).trim();
-    const mapKey = `MetaLinkMap_${cleanLinkId}`;
-    return new Promise((resolve) => {
-        PlayFabServer.GetTitleInternalData({ Keys: [mapKey] }, (error, result) => {
-            if (error) return resolve(null);
-            const mappedId = result?.data?.Data?.[mapKey];
-            resolve(mappedId ? String(mappedId).trim() : null);
-        });
-    });
-}
+async function resolvePlayFabIdForMetaLink(metaAppId) {
+    const cleanId = String(metaAppId).trim().replace(/^Meta_/i, '');
+    const customId = `Meta_${cleanId}`;
+    console.log('[MetaDebug] Looking up PlayFab account by App Scoped ID:', customId);
 
-function getPlayFabIdFromGenericId(linkId) {
-    const cleanLinkId = String(linkId).trim();
-    return new Promise((resolve) => {
-        if (typeof PlayFabServer.GetPlayFabIDsFromGenericIDs !== 'function') {
-            return resolve(null);
-        }
-        PlayFabServer.GetPlayFabIDsFromGenericIDs({
-            GenericIDs: [{ ServiceName: 'MetaLink', UserId: cleanLinkId }]
-        }, (error, result) => {
-            if (error) return resolve(null);
-            const match = result?.data?.Data?.find(d => d.PlayFabId);
-            resolve(match?.PlayFabId || null);
-        });
-    });
-}
-
-async function resolvePlayFabIdForMetaLink(orgScopedId) {
-    const cleanOrgId = String(orgScopedId).trim();
-    const linkId = `Link_${cleanOrgId}`;
-
-    // 1. Check TitleInternalData index written when Unity saves MetaLinkCustomId
-    const mappedPlayFabId = await getPlayFabIdFromTitleInternalMap(linkId);
-    if (mappedPlayFabId) {
-        return { success: true, customId: linkId, playFabId: mappedPlayFabId };
-    }
-
-    // 2. Check GenericIDs if your CloudScript/Server registers Link_<OrgScopedId> there
-    const genericPlayFabId = await getPlayFabIdFromGenericId(linkId);
-    if (genericPlayFabId) {
-        return { success: true, customId: linkId, playFabId: genericPlayFabId };
-    }
-
-    // 3. Fallback: ServerCustomId lookup for Link_<OrgScopedId> (no account creation)
-    const linkCustomLogin = await new Promise((resolve) => {
-        httpJsonRequest(
+    try {
+        const res = await httpJsonRequest(
             'POST',
             `https://${process.env.PLAYFAB_TITLE_ID}.playfabapi.com/Server/LoginWithServerCustomId`,
-            { ServerCustomId: linkId, CreateAccount: false },
+            { ServerCustomId: customId, CreateAccount: false },
             { 'X-SecretKey': process.env.PLAYFAB_SECRET_KEY }
-        )
-            .then((res) => resolve(res?.data?.PlayFabId || null))
-            .catch(() => resolve(null));
-    });
-    if (linkCustomLogin) {
-        return { success: true, customId: linkId, playFabId: linkCustomLogin };
-    }
+        );
 
-    return {
-        success: false,
-        customId: linkId,
-        error: `No PlayFab account indexed for ${linkId}.`
-    };
+        const playFabId = res?.data?.PlayFabId || null;
+        if (!playFabId) {
+            console.warn('[MetaDebug] LoginWithServerCustomId returned no PlayFabId for:', customId);
+            return {
+                success: false,
+                customId,
+                error: `No PlayFab account found for ${customId}.`
+            };
+        }
+
+        console.log('[MetaDebug] Matched PlayFabId:', playFabId, 'for', customId);
+        return { success: true, customId, playFabId };
+    } catch (err) {
+        console.error('[MetaDebug] LoginWithServerCustomId error for', customId, ':', err.message);
+        return {
+            success: false,
+            customId,
+            error: err.message
+        };
+    }
 }
 
 function rewardAeroCoins(playFabId, amount) {
