@@ -115,44 +115,46 @@
     <div class="nav"><a href="home">← Back to Home</a></div>
     
     <h1 class="holo-text">Privacy Policy</h1>
-    <div class="last-updated">Last Updated: August 16, 2026</div>
+    <div class="last-updated">Last Updated: December 26, 2026</div>
 
-    <p>This Privacy Policy outlines how <strong>Mugen Revolution Studios</strong> ("we," "our," or "us") collects, uses, and safeguards information when you play <strong>Volleyball Revengers</strong> ("the Game") on Meta Quest and related platforms.</p>
+    <p>This Privacy Policy outlines how <strong>Mugen Revolution Studios</strong> ("we," "our," or "us") collects, uses, and safeguards information when you play <strong>Volleyball Revengers</strong> ("the Game") on Meta Quest, use our web portals, or interact with our Discord integration.</p>
 
     <h2 class="holo-text">1. Information We Collect</h2>
-    <p>To deliver a secure, performant multiplayer virtual reality experience, we process limited technical and account data:</p>
+    <p>To deliver a secure, performant multiplayer virtual reality experience and optional account linking, we process limited technical and account data:</p>
     <ul>
-        <li><strong>Account Identifiers:</strong> Meta platform IDs, internal account tokens, and display names used to identify players and manage authentication.</li>
-        <li><strong>Game & Gameplay Data:</strong> In-game statistics, matchmaking parameters, match histories, and leaderboard rankings.</li>
-        <li><strong>Network & Performance Data:</strong> IP addresses, latency, and basic telemetry data to ensure server stability, synchronize multiplayer states, and troubleshoot connectivity issues.</li>
+        <li><strong>Meta User Data:</strong> Your Meta User ID and Meta username (display handle), collected through Meta platform authentication and optional SSO linking to identify your VR profile and match it with backend records.</li>
+        <li><strong>Linked Service Identifiers:</strong> Optional Discord user IDs and usernames when you choose to link your Discord account via our website or Discord bot, as well as internal PlayFab account identifiers.</li>
+        <li><strong>Game & Gameplay Data:</strong> In-game statistics, currency/reward balances (such as Aero-Coins), matchmaking parameters, club/party memberships, match histories, and leaderboard rankings.</li>
+        <li><strong>Network & Performance Data:</strong> IP addresses, region/latency metrics, and basic telemetry data to maintain server stability, synchronize multiplayer states, and troubleshoot connectivity issues.</li>
     </ul>
 
-    <h2 class="holo-text">2. How We Use Information</h2>
-    <p>Collected data is strictly utilized to operate and enhance the core functionality of the Game, specifically for:</p>
+    <h2 class="holo-text">2. How We Use Meta User Data & Other Information</h2>
+    <p>Collected data—including your Meta User ID and Meta username—is strictly utilized to operate and enhance the core functionality of the Game:</p>
     <ul>
-        <li>Authenticating player identity and saving progression state in cloud storage.</li>
-        <li>Managing low-latency peer-to-peer and server networking for real-time physics and multiplayer synchronization.</li>
-        <li>Providing mixed reality and virtual camera composition integration during gameplay capture.</li>
-        <li>Maintaining service integrity, enforcing fair play, and preventing exploit attempts.</li>
+        <li><strong>Meta User ID:</strong> Used as the primary platform identifier to authenticate your VR session, resolve custom account mappings (such as <code>Meta_&lt;MetaId&gt;</code> during account linking), prevent duplicate or unauthorized claims, and support moderation or ban enforcement.</li>
+        <li><strong>Meta Username:</strong> Displayed on in-game scoreboards, clubs, parties, leaderboards, and account verification views so other players and staff can recognize your profile.</li>
+        <li><strong>Account Linking & Cloud Saves:</strong> Connects your VR profile to PlayFab cloud storage and optional Discord features (such as status checks, level rewards, and account lookup) without creating PlayFab accounts for unauthenticated web guests.</li>
+        <li><strong>Multiplayer & Integrity:</strong> Coordinates real-time matches, enforces fair play, and investigates exploits or abuse reports.</li>
     </ul>
 
     <h2 class="holo-text">3. Third-Party Service Providers</h2>
-    <p>We partner with industry-standard third-party service providers to handle backend execution, networking, and content capture. These providers handle data in accordance with their respective privacy standards:</p>
+    <p>We partner with third-party infrastructure providers to handle authentication, backend storage, networking, and content capture. Each processes data under its own terms and privacy controls:</p>
     <ul>
-        <li><strong>Microsoft PlayFab:</strong> Used for secure cloud save management, player profile storage, leaderboards, and title backend authentication.</li>
-        <li><strong>Photon Fusion (Exit Games):</strong> Powers networking infrastructure, state synchronization, and low-latency multiplayer session management.</li>
-        <li><strong>LIV Inc.:</strong> Utilized to support avatar integration, mixed-reality capture, and external virtual camera mechanics.</li>
+        <li><strong>Meta Platform / Horizon SSO:</strong> Supplies your Meta User ID and Meta username during VR sign-in and authorized account-linking flows.</li>
+        <li><strong>Microsoft PlayFab:</strong> Stores player profiles, cloud saves, virtual currencies, statistics, leaderboards, server-side configuration mappings, and authenticated custom-ID lookups.</li>
+        <li><strong>Photon (Photon Fusion / Exit Games):</strong> Powers real-time multiplayer lobbies, room routing, physics and transform synchronization, and low-latency session networking.</li>
+        <li><strong>LIV Inc.:</strong> Supports avatar integration, mixed-reality capture, and external virtual camera mechanics when enabled.</li>
     </ul>
-    <p>We do not sell, rent, or trade player data to third-party advertisers or commercial entities.</p>
+    <p>We do not sell, rent, or trade Meta User Data or other player information to third-party advertisers or data brokers.</p>
 
-    <h2 class="holo-text">4. Data Retention & Security</h2>
-    <p>We apply reasonable technical and organizational precautions to protect player information against unauthorized access, alteration, or disclosure. Gameplay data and account records are retained only for as long as necessary to maintain active service operations for Volleyball Revengers.</p>
+    <h2 class="holo-text">4. Data Retention, Linking & Security</h2>
+    <p>We apply reasonable technical and organizational safeguards—such as server-side verification for account linking and keeping secret keys out of client-side pages—to protect your data. Meta User IDs, usernames, and PlayFab records are retained while your account is active or as needed for moderation, legal compliance, and service operations. You may request account unlinking or deletion using the contact details below.</p>
 
     <h2 class="holo-text">5. Contact Us</h2>
-    <p>If you have questions, concerns, or requests regarding this Privacy Policy or data processing practices, please reach out to us at:</p>
+    <p>If you have questions, concerns, or data deletion requests regarding this Privacy Policy, please contact us at:</p>
     <div class="contact-box">
-        <strong>Mugen Revolution Studios</strong><br>
-        Email: <a href="mailto:mugenrevolutionstudios@gmail.com">mugenrevolutionstudios@gmail.com</a>
+        <strong>Lizard Society</strong><br>
+        Email: <a href="mailto:lizardsociety@gmail.com">lizardsociety@gmail.com</a>
     </div>
 </body>
 </html>
