@@ -276,6 +276,83 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
+        if (req.method === 'POST' && req.url === '/api/login-server-custom-id') {
+        let body = '';
+        req.on('data', chunk => { body += chunk.toString(); });
+        req.on('end', async () => {
+            try {
+                const { discordId, customId } = JSON.parse(body || '{}');
+                const cleanId = String(discordId || '').replace(/\D/g, '').trim();
+                const expectedCustomId = String(customId || `Discord_${cleanId}`).trim();
+
+                if (!cleanId) {
+                    res.writeHead(400, { ...headers, 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: false, error: 'Missing discordId.' }));
+                }
+
+                const { user, reason, playFabId } = await getPlayFabUserByDiscordId(cleanId);
+                if (!user) {
+                    return (() => {
+                        res.writeHead(404, { ...headers, 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({
+                            success: false,
+                            customId: expectedCustomId,
+                            error: reason === 'ACCOUNT_NOT_FOUND'
+                                ? `PlayFab account ${playFabId} not found for ${expectedCustomId}.`
+                                : `No linked PlayFab account found for ${expectedCustomId}.`
+                        }));
+                    })();
+                }
+
+                res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({
+                    success: true,
+                    playFabId: user.PlayFabId,
+                    customId: expectedCustomId,
+                    displayName: user.TitleInfo?.DisplayName || null
+                }));
+            } catch (err) {
+                console.error('[API Login Server Custom ID Error]:', err);
+                res.writeHead(500, { ...headers, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ success: false, error: err.message }));
+            }
+        });
+        return;
+    }
+
+    if (req.method === 'GET' && req.url.startsWith('/api/user-info')) {
+        try {
+            const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+            const discordId = String(parsedUrl.searchParams.get('discordId') || '').replace(/\D/g, '').trim();
+            if (!discordId) {
+                res.writeHead(400, { ...headers, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ success: false, linked: false, error: 'Missing discordId.' }));
+            }
+
+            const { user, reason, playFabId } = await getPlayFabUserByDiscordId(discordId);
+            if (!user) {
+                res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({
+                    success: false,
+                    linked: false,
+                    reason,
+                    playFabId: playFabId || null
+                }));
+            }
+
+            res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({
+                success: true,
+                linked: true,
+                playFabId: user.PlayFabId,
+                displayName: user.TitleInfo?.DisplayName || null
+            }));
+        } catch (err) {
+            res.writeHead(500, { ...headers, 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: false, linked: false, error: err.message }));
+        }
+    }
+
     if (req.method === 'POST' && req.url === '/auth/meta/callback/fragment') {
         let body = '';
         req.on('data', chunk => { body += chunk.toString(); });
