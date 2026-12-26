@@ -182,6 +182,77 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
+        if (req.method === 'GET' && req.url.startsWith('/auth/meta/callback')) {
+        const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+        const state = parsedUrl.searchParams.get('state');
+        const code = parsedUrl.searchParams.get('code');
+        const oauthError = parsedUrl.searchParams.get('error_description') || parsedUrl.searchParams.get('error');
+
+        const pending = state ? pendingMetaAuthStates.get(state) : null;
+        if (state) pendingMetaAuthStates.delete(state);
+
+        if (!pending || pending.expiresAt < Date.now()) {
+            res.writeHead(400, { 'Content-Type': 'text/plain' });
+            return res.end('Meta sign-in session expired or is invalid. Run /link again in Discord.');
+        }
+
+        const guild = await client.guilds.fetch(pending.guildId).catch(() => null);
+        const member = guild ? await guild.members.fetch(pending.discordId).catch(() => null) : null;
+        const discordUser = member?.user || await client.users.fetch(pending.discordId).catch(() => null);
+
+        const notifyMember = async (embed) => {
+            if (discordUser) {
+                await discordUser.send({ embeds: [embed] }).catch(() => null);
+            }
+        };
+
+        if (oauthError || !code) {
+            const msg = oauthError || 'Authorization code missing from Meta callback.';
+            console.error('[Meta Link Error]:', msg);
+            await notifyMember(
+                new EmbedBuilder()
+                    .setTitle('❌ Meta Sign-In Failed')
+                    .setDescription(`Could not complete Meta sign-in: \`${msg}\``)
+                    .setColor('#FF4B4B')
+            );
+            res.writeHead(400, { 'Content-Type': 'text/plain' });
+            return res.end(`Meta sign-in failed: ${msg}`);
+        }
+
+        try {
+            const { metaId } = await exchangeMetaCodeForUser(code);
+            const loginRes = await loginPlayFabWithMetaCustomId(metaId);
+
+            if (!loginRes.success) {
+                console.error(`[Meta Custom ID Login Failed] ${loginRes.customId}:`, loginRes.error);
+                await notifyMember(
+                    new EmbedBuilder()
+                        .setTitle('❌ Meta Account Link Failed')
+                        .setDescription(`No matching PlayFab account for \`${loginRes.customId}\`.\n**Error:** \`${loginRes.error}\``)
+                        .setColor('#FF4B4B')
+                );
+                res.writeHead(404, { 'Content-Type': 'text/plain' });
+                return res.end(`No matching account for ${loginRes.customId}: ${loginRes.error}`);
+            }
+
+            const successEmbed = await finalizeDiscordLink(guild, member, discordUser, loginRes.playFabId, `Meta (${loginRes.customId})`);
+            await notifyMember(successEmbed);
+
+            res.writeHead(200, { 'Content-Type': 'text/plain' });
+            return res.end('Meta account linked! Check your Discord DMs for confirmation.');
+        } catch (err) {
+            console.error('[Meta Callback Error]:', err);
+            await notifyMember(
+                new EmbedBuilder()
+                    .setTitle('❌ Meta Linking Error')
+                    .setDescription(`Something went wrong during Meta linking: \`${err.message}\``)
+                    .setColor('#FF4B4B')
+            );
+            res.writeHead(500, { 'Content-Type': 'text/plain' });
+            return res.end(`Linking error: ${err.message}`);
+        }
+    }
+
     res.writeHead(200, { ...headers, 'Content-Type': 'text/plain' });
     res.end('VBR Assistant Coach Bot is running 24/7!');
 }).listen(PORT, () => {
@@ -222,10 +293,9 @@ const commands = [
                )
         ),
     new SlashCommandBuilder().setName('rewards').setDescription('View official Locker Room level rewards and perks'),
-    new SlashCommandBuilder()
+        new SlashCommandBuilder()
         .setName('link')
-        .setDescription('Link your Discord using a 6-digit code generated in-game')
-        .addStringOption(opt => opt.setName('code').setDescription('The 6-digit link code (e.g. 294-617)').setRequired(true)),
+        .setDescription('Link your Discord account using Meta sign-in or an in-game 6-digit code'),
     new SlashCommandBuilder()
         .setName('is-linked')
         .setDescription('Check if a Discord account is linked to PlayFab')
@@ -349,6 +419,134 @@ function executeCloudScript(functionName, functionParameter = {}, playFabId = nu
             }
         });
     });
+}
+
+const pendingMetaAuthStates = new Map(); // state -> { discordId, discordUsername, guildId, channelId, expiresAt }
+
+function httpJsonRequest(method, urlString, bodyObj = null, extraHeaders = {}) {
+    return new Promise((resolve, reject) => {
+        const url = new URL(urlString);
+        const payload = bodyObj ? JSON.stringify(bodyObj) : null;
+        const req = https.request({
+            method,
+            hostname: url.hostname,
+            path: url.pathname + url.search,
+            headers: {
+                ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {}),
+                ...extraHeaders
+            }
+        }, (res) => {
+            let raw = '';
+            res.on('data', chunk => { raw += chunk; });
+            res.on('end', () => {
+                try {
+                    const parsed = raw ? JSON.parse(raw) : {};
+                    if (res.statusCode >= 400) {
+                        return reject(new Error(parsed.error?.message || parsed.errorMessage || `HTTP ${res.statusCode}`));
+                    }
+                    resolve(parsed);
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        });
+        req.on('error', reject);
+        if (payload) req.write(payload);
+        req.end();
+    });
+}
+
+function buildMetaAuthUrl(state) {
+    const params = new URLSearchParams({
+        client_id: process.env.META_APP_ID || '',
+        redirect_uri: process.env.META_REDIRECT_URI || '',
+        response_type: 'code',
+        scope: 'profile',
+        state
+    });
+    return `https://auth.meta.com/oauth/authorize?${params.toString()}`;
+}
+
+async function exchangeMetaCodeForUser(code) {
+    const tokenRes = await httpJsonRequest('POST', 'https://graph.meta.com/oauth/access_token', {
+        client_id: process.env.META_APP_ID,
+        client_secret: process.env.META_APP_SECRET,
+        redirect_uri: process.env.META_REDIRECT_URI,
+        grant_type: 'authorization_code',
+        code
+    });
+    if (!tokenRes.access_token) {
+        throw new Error('Meta OAuth did not return an access token.');
+    }
+
+    const meRes = await httpJsonRequest(
+        'GET',
+        `https://graph.meta.com/me?fields=id,name&access_token=${encodeURIComponent(tokenRes.access_token)}`
+    );
+    if (!meRes.id) {
+        throw new Error('Meta profile response did not contain a Meta ID.');
+    }
+    return { metaId: String(meRes.id), metaName: meRes.name || null };
+}
+
+function loginPlayFabWithMetaCustomId(metaId) {
+    const customId = `Meta_${metaId}`;
+    return new Promise((resolve) => {
+        httpJsonRequest(
+            'POST',
+            `https://${process.env.PLAYFAB_TITLE_ID}.playfabapi.com/Server/LoginWithServerCustomId`,
+            {
+                ServerCustomId: customId,
+                CreateAccount: false
+            },
+            { 'X-SecretKey': process.env.PLAYFAB_SECRET_KEY }
+        ).then((res) => {
+            const playFabId = res?.data?.PlayFabId;
+            if (!playFabId) {
+                return resolve({ success: false, customId, error: 'No matching PlayFab account found.' });
+            }
+            resolve({ success: true, customId, playFabId });
+        }).catch((err) => {
+            resolve({ success: false, customId, error: err.message || 'PlayFab Custom ID login failed.' });
+        });
+    });
+}
+
+async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) {
+    const cleanDiscordId = String(user.id);
+    await new Promise((resolve) => {
+        PlayFabServer.SetTitleInternalData({
+            Key: `DiscordUserMap_${cleanDiscordId}`,
+            Value: String(playFabId)
+        }, (err) => resolve(!err));
+    });
+
+    const config = await getGuildConfig(guild.id);
+    if (config.verifiedRoleId && member) {
+        await member.roles.add(config.verifiedRoleId).catch(() => {});
+        if (config.unverifiedRoleId) {
+            await member.roles.remove(config.unverifiedRoleId).catch(() => {});
+        }
+    }
+
+    let retroactiveNote = '';
+    const xpData = userXPCache.get(`${guild.id}_${user.id}`);
+    if (xpData?.level > 0) {
+        const playerData = await getPlayerData(playFabId);
+        const claimedLevel = parseInt(playerData.RetroactiveLevelClaimed?.Value || '0', 10);
+        if (xpData.level > claimedLevel) {
+            const coinsOwed = (xpData.level - claimedLevel) * 100;
+            if (await rewardAeroCoins(playFabId, coinsOwed)) {
+                retroactiveNote = `\n💰 **Retroactive Bonus:** +${coinsOwed} Aero-Coins granted.`;
+            }
+        }
+    }
+
+    return new EmbedBuilder()
+        .setTitle('🎉 Account Linked!')
+        .setDescription(`Linked **${user.username}** via **${sourceLabel}** to PlayFab ID \`${playFabId}\`.${retroactiveNote}`)
+        .setColor('#00FF7F')
+        .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
 }
 
 function rewardAeroCoins(playFabId, amount) {
@@ -894,6 +1092,89 @@ client.on('interactionCreate', async interaction => {
         }
         return;
     }
+
+    if (interaction.isStringSelectMenu() && interaction.customId === 'link_method_select') {
+        const method = interaction.values[0];
+
+        if (method === 'meta') {
+            if (!process.env.META_APP_ID || !process.env.META_REDIRECT_URI) {
+                return await interaction.reply({
+                    content: '❌ Meta OAuth is not configured (`META_APP_ID` / `META_REDIRECT_URI` missing).',
+                    flags: [MessageFlags.Ephemeral]
+                });
+            }
+
+            const state = `${interaction.user.id}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+            pendingMetaAuthStates.set(state, {
+                discordId: interaction.user.id,
+                discordUsername: interaction.user.username,
+                guildId: interaction.guild.id,
+                channelId: interaction.channelId,
+                expiresAt: Date.now() + 10 * 60 * 1000
+            });
+
+            const authUrl = buildMetaAuthUrl(state);
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setLabel('Sign in with Meta').setStyle(ButtonStyle.Link).setURL(authUrl)
+            );
+
+            return await interaction.update({
+                content: '🔐 Sign in with your Meta account using the button below. Once authorized, I will look up `Meta_<MetaId>` and DM you the result.',
+                components: [row]
+            });
+        }
+
+        if (method === 'code') {
+            const modal = new ModalBuilder()
+                .setCustomId('link_code_modal')
+                .setTitle('Link with 6-Digit Code');
+
+            const codeInput = new TextInputBuilder()
+                .setCustomId('link_code_input')
+                .setLabel('In-Game 6-Digit Code')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('e.g. 294-617')
+                .setRequired(true);
+
+            modal.addComponents(new ActionRowBuilder().addComponents(codeInput));
+            return await interaction.showModal(modal);
+        }
+    }
+
+    if (interaction.isModalSubmit() && interaction.customId === 'link_code_modal') {
+        await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
+        const rawCode = interaction.fields.getTextInputValue('link_code_input').trim();
+        const cleanCode = rawCode.replace(/\D/g, '');
+
+        if (cleanCode.length !== 6) {
+            console.warn(`[Link Code Invalid Format] user=${interaction.user.id} input="${rawCode}"`);
+            return await interaction.editReply({
+                content: `❌ Invalid code format (\`${rawCode}\`). Enter a 6-digit code (e.g. \`294-617\`).`
+            });
+        }
+
+        const result = await executeCloudScript('LinkDiscord', {
+            Code: cleanCode,
+            DiscordUserId: String(interaction.user.id),
+            DiscordUsername: String(interaction.user.username)
+        });
+
+        if (!result?.success || !result?.linkedPlayerId) {
+            const reason = result?.message || result?.error || 'Code is invalid, expired, or CloudScript failed.';
+            console.error(`[Link Code Failed] user=${interaction.user.id} code=${cleanCode}:`, reason);
+            return await interaction.editReply({
+                embeds: [
+                    new EmbedBuilder()
+                        .setTitle('❌ Link Failed')
+                        .setDescription(`Could not link code \`${cleanCode}\`.\n**Log:** \`${reason}\``)
+                        .setColor('#FF4B4B')
+                ]
+            });
+        }
+
+        const embed = await finalizeDiscordLink(interaction.guild, interaction.member, interaction.user, result.linkedPlayerId, 'In-Game Code');
+        return await interaction.editReply({ embeds: [embed] });
+    }
     
     if (interaction.isStringSelectMenu() && interaction.customId === 'settings_nav_select') {
         const selectedCat = interaction.values[0];
@@ -1167,48 +1448,25 @@ client.on('interactionCreate', async interaction => {
             return await interaction.editReply({ embeds: [rewardsEmbed] });
         }
 
-      else if (commandName === 'link') {
-             if (!checkPermission(interaction, 'verified')) {
+        else if (commandName === 'link') {
+            if (!checkPermission(interaction, 'verified')) {
                 return await interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
-            
-            const rawCode = interaction.options.getString('code');
-            const cleanCode = rawCode.replace(/\D/g, '');
 
-            if (cleanCode.length !== 6) {
-                return await interaction.editReply({
-                    content: '❌ Invalid format! Provide a 6-digit code (e.g. `294-617`).'
-                });
-            }
+            const row = new ActionRowBuilder().addComponents(
+                new StringSelectMenuBuilder()
+                    .setCustomId('link_method_select')
+                    .setPlaceholder('Choose how to link your account...')
+                    .addOptions([
+                        { label: 'Using Meta', value: 'meta', description: 'Sign in with Meta and log in via Meta_<MetaId>', emoji: '🥽' },
+                        { label: 'Using In-game Code', value: 'code', description: 'Enter the 6-digit code generated in-game', emoji: '🔢' }
+                    ])
+            );
 
-            const result = await executeCloudScript("LinkDiscord", {
-                Code: cleanCode,
-                DiscordUserId: String(interaction.user.id),
-                DiscordUsername: String(interaction.user.username)
+            return await interaction.editReply({
+                content: '🔗 Select a linking method below:',
+                components: [row]
             });
-
-            let retroactiveNote = "";
-            if (result.success) {
-                const coinsGranted = await checkAndGrantRetroactiveCoins(interaction.guild.id, interaction.user.id, result.linkedPlayerId);
-                if (coinsGranted > 0) {
-                    retroactiveNote = `\n💰 **Retroactive Bonus:** You received **+${coinsGranted} Aero-Coins** for your unlinked level progress!`;
-                }
-            }
-
-            const embed = new EmbedBuilder()
-                .setTitle(result.success ? '🎉 Account Linked!' : '❌ Link Failed')
-                .setDescription(result.success 
-                    ? `Linked **${interaction.user.username}** to PlayFab ID \`${result.linkedPlayerId}\`.${retroactiveNote}`
-                    : (result.message || 'The code is invalid or expired.'))
-                .setColor(result.success ? '#00FF7F' : '#FF4B4B')
-                .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
-
-            if (result.success && config.verifiedRoleId) {
-                await interaction.member.roles.add(config.verifiedRoleId).catch(() => {});
-                if (config.unverifiedRoleId) await interaction.member.roles.remove(config.unverifiedRoleId).catch(() => {});
-            }
-
-            await interaction.editReply({ embeds: [embed] });
         }
 
         else if (commandName === 'is-linked') {
