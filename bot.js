@@ -33,18 +33,89 @@ const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.GuildMessageReactions,
         GatewayIntentBits.GuildMembers,
         GatewayIntentBits.MessageContent,
         GatewayIntentBits.DirectMessages
     ]
 });
 
-const userMessageCount = new Map();
 const guildSettingsCache = new Map();
 const userXPCache = new Map();
 const pendingMetaAuthStates = new Map();
 const pendingMetaAuthByDiscord = new Map();
 const pendingCaptchas = new Map();
+const messageXpCooldowns = new Map();
+const reactionXpCooldowns = new Map();
+
+const XP_CONFIG = {
+    message: { min: 15, max: 40, cooldownMs: 60 * 1000 },
+    reaction: { min: 25, max: 25, cooldownMs: 300 * 1000 },
+    boosterMultiplier: 1.15
+};
+
+function isOnCooldown(map, key, cooldownMs) {
+    const now = Date.now();
+    const last = map.get(key) || 0;
+    if (now - last < cooldownMs) return true;
+    map.set(key, now);
+    return false;
+}
+
+function rollXp(min, max, member) {
+    const base = min === max
+        ? min
+        : Math.floor(Math.random() * (max - min + 1)) + min;
+    const isBooster = Boolean(member?.premiumSince);
+    const finalXp = isBooster ? Math.round(base * XP_CONFIG.boosterMultiplier) : base;
+    return { base, finalXp, isBooster };
+}
+
+async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
+    if (!guild || !user || user.bot) return;
+
+    const guildId = guild.id;
+    const userId = user.id;
+    const { finalXp, isBooster } = rollXp(baseMin, baseMax, member);
+
+    const userData = await getUserXP(guildId, userId);
+    userData.xp += finalXp;
+    const requiredXP = getXPForLevel(userData.level);
+
+    if (userData.xp >= requiredXP) {
+        userData.level += 1;
+        userData.xp = 0;
+
+        const config = await getGuildConfig(guildId);
+        const { user: pfUser } = await getPlayFabUserByDiscordId(userId);
+
+        let rewardNote = '';
+        if (pfUser && await rewardAeroCoins(pfUser.PlayFabId, 100)) {
+            rewardNote = '\n💰 **+100 Aero-Coins (AC)** added to your VBR PlayFab account!';
+        }
+        
+        const milestoneNotes = await applyLevelMilestoneRewards(member, guildId, userId, userData, pfUser);
+        if (milestoneNotes.length > 0) {
+            rewardNote += `\n${milestoneNotes.join('\n')}`;
+        }
+
+        if (config.levelsChannelId) {
+            const levelsChan = await guild.channels.fetch(config.levelsChannelId).catch(() => null);
+            if (levelsChan && levelsChan.isTextBased()) {
+                const levelUpEmbed = new EmbedBuilder()
+                    .setTitle('🎉 LEVEL UP!')
+                    .setDescription(`Congratulations ${user}! You reached **Level ${userData.level}** via ${sourceLabel}!${rewardNote}`)
+                    .setColor('#00FF7F')
+                    .setThumbnail(user.displayAvatarURL({ dynamic: true }))
+                    .setFooter({ text: 'Volleyball Revengers • Leveling System' });
+
+                await levelsChan.send({ content: `${user}`, embeds: [levelUpEmbed] }).catch(() => {});
+            }
+        }
+    } else {
+        await saveUserXP(guildId, userId, userData);
+    }
+}
 
 function getDefaultConfig() {
     return {
@@ -1455,49 +1526,16 @@ client.on('messageCreate', async (message) => {
     const userId = message.author.id;
     const key = `${guildId}_${userId}`;
 
-    const currentCount = (userMessageCount.get(key) || 0) + 1;
-    if (currentCount < 3) {
-        userMessageCount.set(key, currentCount);
-    } else {
-        userMessageCount.set(key, 0);
-
-        const userData = await getUserXP(guildId, userId);
-        userData.xp += Math.floor(Math.random() * 11) + 15;
-        const requiredXP = getXPForLevel(userData.level);
-
-        if (userData.xp >= requiredXP) {
-            userData.level += 1;
-            userData.xp = 0;
-
-            const config = await getGuildConfig(guildId);
-            const { user: pfUser } = await getPlayFabUserByDiscordId(userId);
-
-            let rewardNote = '';
-            if (pfUser && await rewardAeroCoins(pfUser.PlayFabId, 100)) {
-                rewardNote += '\n💰 **+100 Aero-Coins (AC)** added to your VBR PlayFab account!';
-            }
-
-            const milestoneNotes = await applyLevelMilestoneRewards(message.member, guildId, userId, userData, pfUser);
-            if (milestoneNotes.length > 0) {
-                rewardNote += `\n${milestoneNotes.join('\n')}`;
-            }
-
-            if (config.levelsChannelId) {
-                const levelsChan = await message.guild.channels.fetch(config.levelsChannelId).catch(() => null);
-                if (levelsChan && levelsChan.isTextBased()) {
-                    const levelUpEmbed = new EmbedBuilder()
-                        .setTitle('🎉 LEVEL UP!')
-                        .setDescription(`Congratulations ${message.author}! You reached **Level ${userData.level}**!${rewardNote}`)
-                        .setColor('#00FF7F')
-                        .setThumbnail(message.author.displayAvatarURL({ dynamic: true }))
-                        .setFooter({ text: 'Volleyball Revengers • Leveling System' });
-
-                    await levelsChan.send({ content: `${message.author}`, embeds: [levelUpEmbed] }).catch(() => {});
-                }
-            }
-        } else {
-            await saveUserXP(guildId, userId, userData);
-        }
+    if (!isOnCooldown(messageXpCooldowns, key, XP_CONFIG.message.cooldownMs)) {
+        const member = message.member || await message.guild.members.fetch(userId).catch(() => null);
+        await awardXP(
+            message.guild,
+            member,
+            message.author,
+            XP_CONFIG.message.min,
+            XP_CONFIG.message.max,
+            'chat'
+        );
     }
 
     const config = await getGuildConfig(guildId);
@@ -1519,6 +1557,35 @@ client.on('messageCreate', async (message) => {
             .setColor('#1E90D8');
 
         await message.reply({ embeds: [helpEmbed] }).catch(() => {});
+    }
+});
+
+client.on('messageReactionAdd', async (reaction, user) => {
+    if (user.bot) return;
+
+    if (reaction.partial) {
+        reaction = await reaction.fetch().catch(() => null);
+        if (!reaction) return;
+    }
+    if (reaction.message.partial) {
+        await reaction.message.fetch().catch(() => null);
+    }
+
+    const guild = reaction.message.guild;
+    const author = reaction.message.author;
+    if (!guild || !author || author.bot) return;
+    if (author.id === user.id) return; // Prevent self-reaction farming
+
+    const reactorKey = `${guild.id}_${user.id}`;
+    if (!isOnCooldown(reactionXpCooldowns, reactorKey, XP_CONFIG.reaction.cooldownMs)) {
+        const reactorMember = await guild.members.fetch(user.id).catch(() => null);
+        await awardXP(guild, reactorMember, user, XP_CONFIG.reaction.min, XP_CONFIG.reaction.max, 'reactions');
+    }
+
+    const authorKey = `${guild.id}_${author.id}`;
+    if (!isOnCooldown(reactionXpCooldowns, authorKey, XP_CONFIG.reaction.cooldownMs)) {
+        const authorMember = await guild.members.fetch(author.id).catch(() => null);
+        await awardXP(guild, authorMember, author, XP_CONFIG.reaction.min, XP_CONFIG.reaction.max, 'reactions');
     }
 });
 
