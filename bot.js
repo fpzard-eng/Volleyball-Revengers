@@ -1974,7 +1974,7 @@ client.on('interactionCreate', async (interaction) => {
     const existing = await getPlayFabUserByDiscordId(interaction.user.id);
     if (existing.user) {
         return interaction.editReply({
-            content: `✅ **Status:** Already linked to PlayFab ID \`${existing.user.PlayFabId}\` (${existing.user.TitleInfo?.DisplayName || 'Unknown'}).\nOnly **one Discord account** can be linked to **one VBR account**.`
+            content: `✅ **Status:** Already linked to PlayFab ID \`${existing.user.PlayFabId}\` (${existing.user.TitleInfo?.DisplayName || 'Unknown'}).`
         });
     }
 
