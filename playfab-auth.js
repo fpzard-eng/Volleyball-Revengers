@@ -4,13 +4,8 @@ const GUEST_ID_KEY = "vbr_guest_custom_id";
 const DISCORD_SESSION_KEY = "vbr_discord_session_user";
 const BOT_SERVER_URL = "https://vbr-assistant-coach.onrender.com";
 
-function getOrCreateGuestId() {
-    let id = localStorage.getItem(GUEST_ID_KEY);
-    if (!id) {
-        id = `WebGuest_${Math.random().toString(36).substring(2, 11)}`;
-        localStorage.setItem(GUEST_ID_KEY, id);
-    }
-    return id;
+function clearLegacyGuestId() {
+    localStorage.removeItem(GUEST_ID_KEY);
 }
 
 function redirectToDiscordLogin() {
@@ -19,9 +14,27 @@ function redirectToDiscordLogin() {
     window.location.href = discordAuthUrl;
 }
 
-function logoutDiscordUser() {
+function logoutDiscordUser(onSuccess) {
     localStorage.removeItem(DISCORD_SESSION_KEY);
-    window.location.reload();
+    clearLegacyGuestId();
+    enterGuestUiMode(onSuccess);
+}
+
+function enterGuestUiMode(onSuccess) {
+    clearLegacyGuestId();
+    if (typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
+        PlayFab._internalSettings.sessionTicket = null;
+    }
+
+    const guestSession = {
+        isGuest: true,
+        PlayFabId: null,
+        SessionTicket: null,
+        DisplayName: "Guest"
+    };
+
+    console.log("[PlayFab Auth] UI-only guest mode active (no PlayFab account created).");
+    if (onSuccess) onSuccess(guestSession, "guest", null);
 }
 
 function executePlayFabDiscordLogin(user, onSuccess, onError) {
@@ -32,12 +45,15 @@ function executePlayFabDiscordLogin(user, onSuccess, onError) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ discordId })
     })
-    .then(res => res.json())
-    .then(data => {
-        if (!data.success) {
-            console.warn(`[PlayFab Auth] ServerCustomID login failed for DISCORD_${discordId}. Falling back to Guest.`, data.error);
-            return loginAsGuest(onSuccess, onError);
+    .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            const message = data.error || data.message || `Discord login failed (HTTP ${res.status}).`;
+            throw new Error(message);
         }
+        return data;
+    })
+    .then((data) => {
         if (typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
             PlayFab._internalSettings.sessionTicket = data.sessionTicket;
         }
@@ -45,39 +61,33 @@ function executePlayFabDiscordLogin(user, onSuccess, onError) {
         console.log(`[PlayFab Auth] Successfully authenticated DISCORD_${discordId} via ServerCustomID!`);
         if (onSuccess) onSuccess(data, "discord", user);
     })
-    .catch(err => {
-        console.error('[PlayFab Auth] Network error contacting auth server:', err);
-        loginAsGuest(onSuccess, onError);
-    });
-}
-
-function loginAsGuest(onSuccess, onError) {
-    const loginRequest = {
-        TitleId: PLAYFAB_TITLE_ID,
-        CreateAccount: true,
-        CustomId: getOrCreateGuestId()
-    };
-
-    PlayFabClientSDK.LoginWithCustomID(loginRequest, (result, error) => {
-        if (error) {
-            console.error("[PlayFab Auth] Guest login failed:", error);
-            if (onError) onError(error);
-        } else {
-            console.log("[PlayFab Auth] Logged in with Guest account.");
-            if (onSuccess) onSuccess(result, "guest", null);
-        }
+    .catch((err) => {
+        const error = err instanceof Error ? err : new Error(String(err));
+        console.error(`[PlayFab Auth] Discord login failed for ${discordId}:`, error);
+        if (onError) onError(error, user);
     });
 }
 
 function initPlayFabSession(onSuccess, onError) {
-    if (typeof PlayFab === "undefined" || typeof PlayFabClientSDK === "undefined") {
-        if (onError) onError(new Error("PlayFab SDK not loaded."));
+    if (typeof PlayFab === "undefined") {
+        if (onError) onError(new Error("PlayFab SDK not loaded."), null);
         return;
     }
 
+    clearLegacyGuestId();
     PlayFab.settings.titleId = PLAYFAB_TITLE_ID;
+
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const accessToken = fragment.get('access_token');
+    const oauthError = fragment.get('error_description') || fragment.get('error');
+
+    if (oauthError) {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        const err = new Error(`Discord OAuth error: ${oauthError}`);
+        console.error("[PlayFab Auth]", err);
+        if (onError) onError(err, null);
+        return;
+    }
 
     if (accessToken) {
         history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -85,16 +95,21 @@ function initPlayFabSession(onSuccess, onError) {
         fetch('https://discord.com/api/users/@me', {
             headers: { authorization: `Bearer ${accessToken}` }
         })
-        .then(res => res.json())
-        .then(user => {
-            if (!user || !user.id) throw new Error("Invalid Discord user payload.");
-
+        .then(async (res) => {
+            const user = await res.json().catch(() => null);
+            if (!res.ok || !user || !user.id) {
+                throw new Error("Failed to fetch Discord profile.");
+            }
+            return user;
+        })
+        .then((user) => {
             localStorage.setItem(DISCORD_SESSION_KEY, JSON.stringify(user));
             executePlayFabDiscordLogin(user, onSuccess, onError);
         })
-        .catch(err => {
-            console.warn("[PlayFab Auth] Failed fetching Discord profile. Falling back to Guest.", err);
-            loginAsGuest(onSuccess, onError);
+        .catch((err) => {
+            const error = err instanceof Error ? err : new Error(String(err));
+            console.error("[PlayFab Auth] Discord profile fetch failed:", error);
+            if (onError) onError(error, null);
         });
         return;
     }
@@ -110,8 +125,10 @@ function initPlayFabSession(onSuccess, onError) {
         } catch (e) {
             console.error("[PlayFab Auth] Corrupted local session found. Clearing.");
             localStorage.removeItem(DISCORD_SESSION_KEY);
+            if (onError) onError(new Error("Saved Discord session was corrupted and cleared."), null);
+            return;
         }
     }
 
-    loginAsGuest(onSuccess, onError);
+    enterGuestUiMode(onSuccess);
 }
