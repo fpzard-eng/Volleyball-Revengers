@@ -182,26 +182,28 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-    async function completeMetaCallback({ code, orgScopedId, pending = null }) {
-    let metaId = orgScopedId ? String(orgScopedId).trim() : '';
+    async function completeMetaCallback({ code, orgScopedId, state = '' }) {
+    let metaOrgId = orgScopedId ? String(orgScopedId).trim() : '';
 
-    if (!metaId && code) {
+    if (!metaOrgId && code) {
         const exchanged = await exchangeMetaCodeForUser(code);
-        metaId = exchanged.metaId;
+        metaOrgId = exchanged.metaId;
     }
 
-    if (!metaId) {
+    if (!metaOrgId) {
         throw new Error('Missing org_scoped_id and authorization code from Meta SSO.');
     }
 
-    const loginRes = await loginPlayFabWithMetaCustomId(metaId);
-    if (!loginRes.success) {
+    const linkRes = await resolvePlayFabIdForMetaLink(metaOrgId);
+    if (!linkRes.success) {
         return {
             ok: false,
             status: 404,
-            error: `No matching account for ${loginRes.customId}: ${loginRes.error}`
+            error: `No matching account for ${linkRes.customId}: ${linkRes.error}`
         };
     }
+
+    const pending = resolvePendingMetaAuth(state);
 
     if (pending?.discordId) {
         const guild = pending.guildId ? await client.guilds.fetch(pending.guildId).catch(() => null) : null;
@@ -209,22 +211,21 @@ const server = http.createServer(async (req, res) => {
         const discordUser = member?.user || await client.users.fetch(pending.discordId).catch(() => null);
 
         if (discordUser) {
-            const successEmbed = await finalizeDiscordLink(
+            await finalizeDiscordLink(
                 guild,
                 member,
                 discordUser,
-                loginRes.playFabId,
-                `Meta (${loginRes.customId})`
+                linkRes.playFabId,
+                `Meta (${linkRes.customId})`
             );
-            await discordUser.send({ embeds: [successEmbed] }).catch(() => null);
         }
     }
 
     return {
         ok: true,
         status: 200,
-        playFabId: loginRes.playFabId,
-        customId: loginRes.customId,
+        playFabId: linkRes.playFabId,
+        customId: linkRes.customId,
         redirectUrl: 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta'
     };
 }
@@ -703,6 +704,72 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         .setDescription(`Linked **${user.username}** via **${sourceLabel}** to PlayFab ID \`${playFabId}\`.${retroactiveNote}`)
         .setColor('#00FF7F')
         .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
+}
+
+function getPlayFabIdFromTitleInternalMap(linkId) {
+    const cleanLinkId = String(linkId).trim();
+    const mapKey = `MetaLinkMap_${cleanLinkId}`;
+    return new Promise((resolve) => {
+        PlayFabServer.GetTitleInternalData({ Keys: [mapKey] }, (error, result) => {
+            if (error) return resolve(null);
+            const mappedId = result?.data?.Data?.[mapKey];
+            resolve(mappedId ? String(mappedId).trim() : null);
+        });
+    });
+}
+
+function getPlayFabIdFromGenericId(linkId) {
+    const cleanLinkId = String(linkId).trim();
+    return new Promise((resolve) => {
+        if (typeof PlayFabServer.GetPlayFabIDsFromGenericIDs !== 'function') {
+            return resolve(null);
+        }
+        PlayFabServer.GetPlayFabIDsFromGenericIDs({
+            GenericIDs: [{ ServiceName: 'MetaLink', UserId: cleanLinkId }]
+        }, (error, result) => {
+            if (error) return resolve(null);
+            const match = result?.data?.Data?.find(d => d.PlayFabId);
+            resolve(match?.PlayFabId || null);
+        });
+    });
+}
+
+async function resolvePlayFabIdForMetaLink(orgScopedId) {
+    const cleanOrgId = String(orgScopedId).trim();
+    const linkId = `Link_${cleanOrgId}`;
+
+    // 1. Check TitleInternalData index written when Unity saves MetaLinkCustomId
+    const mappedPlayFabId = await getPlayFabIdFromTitleInternalMap(linkId);
+    if (mappedPlayFabId) {
+        return { success: true, customId: linkId, playFabId: mappedPlayFabId };
+    }
+
+    // 2. Check GenericIDs if your CloudScript/Server registers Link_<OrgScopedId> there
+    const genericPlayFabId = await getPlayFabIdFromGenericId(linkId);
+    if (genericPlayFabId) {
+        return { success: true, customId: linkId, playFabId: genericPlayFabId };
+    }
+
+    // 3. Fallback: ServerCustomId lookup for Link_<OrgScopedId> (no account creation)
+    const linkCustomLogin = await new Promise((resolve) => {
+        httpJsonRequest(
+            'POST',
+            `https://${process.env.PLAYFAB_TITLE_ID}.playfabapi.com/Server/LoginWithServerCustomId`,
+            { ServerCustomId: linkId, CreateAccount: false },
+            { 'X-SecretKey': process.env.PLAYFAB_SECRET_KEY }
+        )
+            .then((res) => resolve(res?.data?.PlayFabId || null))
+            .catch(() => resolve(null));
+    });
+    if (linkCustomLogin) {
+        return { success: true, customId: linkId, playFabId: linkCustomLogin };
+    }
+
+    return {
+        success: false,
+        customId: linkId,
+        error: `No PlayFab account indexed for ${linkId}.`
+    };
 }
 
 function rewardAeroCoins(playFabId, amount) {
