@@ -375,13 +375,103 @@
 
         const LOGIN_ATTEMPT_KEY = "vbr_discord_login_attempted";
 
+        const CLIENT_LOG_ENDPOINT = `${AUTH_API_BASE}/api/client-logs`;
+        const CLIENT_SESSION_ID = (() => {
+            try {
+                const existing = sessionStorage.getItem("vbr_client_session_id");
+                if (existing) return existing;
+                const created = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+                sessionStorage.setItem("vbr_client_session_id", created);
+                return created;
+            } catch {
+                return `${Date.now().toString(36)}-anon`;
+            }
+        })();
+
+        const clientLogQueue = [];
+        let flushTimer = null;
+
+        function flushClientLogs(useBeacon = false) {
+            if (flushTimer) {
+                clearTimeout(flushTimer);
+                flushTimer = null;
+            }
+            if (clientLogQueue.length === 0) return;
+
+            const batch = clientLogQueue.splice(0, clientLogQueue.length);
+            const payload = JSON.stringify({
+                page: window.location.pathname || "home.html",
+                href: window.location.href,
+                sessionId: CLIENT_SESSION_ID,
+                entries: batch
+            });
+
+            if (useBeacon && typeof navigator.sendBeacon === "function") {
+                const blob = new Blob([payload], { type: "text/plain;charset=UTF-8" });
+                if (navigator.sendBeacon(CLIENT_LOG_ENDPOINT, blob)) return;
+            }
+
+            fetch(CLIENT_LOG_ENDPOINT, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=UTF-8" },
+                body: payload,
+                keepalive: true
+            }).catch(() => {});
+        }
+
+        function sendClientLog(level, step, details = null) {
+            clientLogQueue.push({
+                timestamp: new Date().toISOString(),
+                level,
+                step,
+                details
+            });
+            if (clientLogQueue.length >= 10 || level === "error") {
+                flushClientLogs(false);
+            } else if (!flushTimer) {
+                flushTimer = setTimeout(() => flushClientLogs(false), 400);
+            }
+        }
+
         function logAuthDebug(step, details = null) {
             if (details !== null) {
                 console.log(`[HomeAuthDebug] ${step}`, details);
             } else {
                 console.log(`[HomeAuthDebug] ${step}`);
             }
+            sendClientLog("log", step, details);
         }
+
+        // Capture uncaught errors, rejections, and reloads before they wipe browser state
+        window.addEventListener("error", (event) => {
+            sendClientLog("error", "window.error", {
+                message: event.message,
+                filename: event.filename,
+                lineno: event.lineno,
+                colno: event.colno
+            });
+            flushClientLogs(true);
+        });
+
+        window.addEventListener("unhandledrejection", (event) => {
+            const reason = event.reason instanceof Error
+                ? { message: event.reason.message, stack: event.reason.stack }
+                : event.reason;
+            sendClientLog("error", "unhandledrejection", reason);
+            flushClientLogs(true);
+        });
+
+        window.addEventListener("pagehide", () => flushClientLogs(true));
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") flushClientLogs(true);
+        });
+
+        const origReload = window.location.reload.bind(window.location);
+        window.location.reload = function (...args) {
+            sendClientLog("warn", "location.reload called", { href: window.location.href });
+            flushClientLogs(true);
+            return origReload(...args);
+        };
 
         function escapeHtml(value) {
             return String(value ?? "")
