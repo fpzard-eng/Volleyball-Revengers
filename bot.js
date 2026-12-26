@@ -181,54 +181,6 @@ const server = http.createServer(async (req, res) => {
         });
         return;
     }
-
-    async function completeMetaCallback({ code, orgScopedId, state = '' }) {
-    let metaOrgId = orgScopedId ? String(orgScopedId).trim() : '';
-
-    if (!metaOrgId && code) {
-        const exchanged = await exchangeMetaCodeForUser(code);
-        metaOrgId = exchanged.metaId;
-    }
-
-    if (!metaOrgId) {
-        throw new Error('Missing org_scoped_id and authorization code from Meta SSO.');
-    }
-
-    const linkRes = await resolvePlayFabIdForMetaLink(metaOrgId);
-    if (!linkRes.success) {
-        return {
-            ok: false,
-            status: 404,
-            error: `No matching account for ${linkRes.customId}: ${linkRes.error}`
-        };
-    }
-
-    const pending = resolvePendingMetaAuth(state);
-
-    if (pending?.discordId) {
-        const guild = pending.guildId ? await client.guilds.fetch(pending.guildId).catch(() => null) : null;
-        const member = guild ? await guild.members.fetch(pending.discordId).catch(() => null) : null;
-        const discordUser = member?.user || await client.users.fetch(pending.discordId).catch(() => null);
-
-        if (discordUser) {
-            await finalizeDiscordLink(
-                guild,
-                member,
-                discordUser,
-                linkRes.playFabId,
-                `Meta (${linkRes.customId})`
-            );
-        }
-    }
-
-    return {
-        ok: true,
-        status: 200,
-        playFabId: linkRes.playFabId,
-        customId: linkRes.customId,
-        redirectUrl: 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta'
-    };
-}
     
     if (req.method === 'GET' && req.url.startsWith('/auth/meta/callback')) {
         const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
@@ -534,23 +486,23 @@ function resolvePendingMetaAuth(state) {
 }
 
 async function completeMetaCallback({ code, orgScopedId, state = '' }) {
-    let metaId = orgScopedId ? String(orgScopedId).trim() : '';
+    let metaOrgId = orgScopedId ? String(orgScopedId).trim() : '';
 
-    if (!metaId && code) {
+    if (!metaOrgId && code) {
         const exchanged = await exchangeMetaCodeForUser(code);
-        metaId = exchanged.metaId;
+        metaOrgId = exchanged.metaId;
     }
 
-    if (!metaId) {
+    if (!metaOrgId) {
         throw new Error('Missing org_scoped_id and authorization code from Meta SSO.');
     }
 
-    const loginRes = await loginPlayFabWithMetaCustomId(metaId);
-    if (!loginRes.success) {
+    const linkRes = await resolvePlayFabIdForMetaLink(metaOrgId);
+    if (!linkRes.success) {
         return {
             ok: false,
             status: 404,
-            error: `No matching account for ${loginRes.customId}: ${loginRes.error}`
+            error: `No matching account for ${linkRes.customId}: ${linkRes.error}`
         };
     }
 
@@ -566,8 +518,8 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
                 guild,
                 member,
                 discordUser,
-                loginRes.playFabId,
-                `Meta (${loginRes.customId})`
+                linkRes.playFabId,
+                `Meta (${linkRes.customId})`
             );
         }
     }
@@ -575,8 +527,8 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
     return {
         ok: true,
         status: 200,
-        playFabId: loginRes.playFabId,
-        customId: loginRes.customId,
+        playFabId: linkRes.playFabId,
+        customId: linkRes.customId,
         redirectUrl: 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta'
     };
 }
@@ -644,29 +596,6 @@ async function exchangeMetaCodeForUser(code) {
         throw new Error('Meta profile response did not contain a Meta ID.');
     }
     return { metaId: String(meRes.id), metaName: meRes.name || null };
-}
-
-function loginPlayFabWithMetaCustomId(metaId) {
-    const customId = `MetaLink_${metaId}`;
-    return new Promise((resolve) => {
-        httpJsonRequest(
-            'POST',
-            `https://${process.env.PLAYFAB_TITLE_ID}.playfabapi.com/Server/LoginWithServerCustomId`,
-            {
-                ServerCustomId: customId,
-                CreateAccount: false
-            },
-            { 'X-SecretKey': process.env.PLAYFAB_SECRET_KEY }
-        ).then((res) => {
-            const playFabId = res?.data?.PlayFabId;
-            if (!playFabId) {
-                return resolve({ success: false, customId, error: 'No matching PlayFab account found.' });
-            }
-            resolve({ success: true, customId, playFabId });
-        }).catch((err) => {
-            resolve({ success: false, customId, error: err.message || 'PlayFab Custom ID login failed.' });
-        });
-    });
 }
 
 async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) {
