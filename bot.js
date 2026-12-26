@@ -826,38 +826,102 @@ function linkDiscordCustomIdToMasterAccount(playFabId, discordId) {
     });
 }
 
-async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) {
-    const cleanDiscordId = String(user.id);
-    await linkDiscordCustomIdToMasterAccount(playFabId, cleanDiscordId);
+async function getLinkedDiscordIdForPlayFab(playFabId) {
+    const playerData = await getPlayerData(playFabId);
+    if (playerData.DiscordUserId?.Value) {
+        return String(playerData.DiscordUserId.Value).trim();
+    }
 
-    await new Promise((resolve) => {
-        PlayFabServer.SetTitleInternalData({
-            Key: `DiscordUserMap_${cleanDiscordId}`,
-            Value: String(playFabId)
-        }, (err) => {
-            if (err) console.error('[MetaDebug] SetTitleInternalData failed:', err);
-            resolve(!err);
+    // Fallback: check reverse title internal map if stored
+    return new Promise((resolve) => {
+        PlayFabServer.GetTitleInternalData({
+            Keys: [`PlayFabDiscordMap_${playFabId}`]
+        }, (err, result) => {
+            if (err) return resolve(null);
+            const val = result?.data?.Data?.[`PlayFabDiscordMap_${playFabId}`];
+            resolve(val ? String(val).trim() : null);
         });
     });
+}
+
+async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) {
+    const cleanDiscordId = String(user.id).trim();
+    const cleanPlayFabId = String(playFabId).trim();
+
+    // 1. Check if this Discord account is already linked to a DIFFERENT PlayFab account
+    const existingForDiscord = await getPlayFabUserByDiscordId(cleanDiscordId);
+    if (existingForDiscord.user && existingForDiscord.user.PlayFabId !== cleanPlayFabId) {
+        return new EmbedBuilder()
+            .setTitle('❌ Discord Account Already Linked')
+            .setDescription(
+                `Your Discord account is already linked to VBR account \`${existingForDiscord.user.PlayFabId}\`.\n` +
+                `Only **one Discord account** can be linked to **one VBR account**.`
+            )
+            .setColor('#FF4B4B')
+            .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
+    }
+
+    // 2. Check if this VBR/PlayFab account is already linked to a DIFFERENT Discord account
+    const existingDiscordForPlayFab = await getLinkedDiscordIdForPlayFab(cleanPlayFabId);
+    if (existingDiscordForPlayFab && existingDiscordForPlayFab !== cleanDiscordId) {
+        return new EmbedBuilder()
+            .setTitle('❌ VBR Account Already Linked')
+            .setDescription(
+                `This VBR account (\`${cleanPlayFabId}\`) is already linked to another Discord account (<@${existingDiscordForPlayFab}>).\n` +
+                `Only **one Discord account** can be linked to **one VBR account**.`
+            )
+            .setColor('#FF4B4B')
+            .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
+    }
+
+    // 3. Link Discord Custom ID (ForceLink: false ensures PlayFab also rejects duplicates)
+    const discordLinked = await linkDiscordCustomIdToMasterAccount(cleanPlayFabId, cleanDiscordId);
+    if (!discordLinked) {
+        return new EmbedBuilder()
+            .setTitle('❌ Link Conflict')
+            .setDescription(
+                'Could not link this account because either this Discord account or this VBR account is already linked to another profile.'
+            )
+            .setColor('#FF4B4B')
+            .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
+    }
+
+    // 4. Save both forward and reverse mappings in TitleInternalData
+    await Promise.all([
+        new Promise((resolve) => {
+            PlayFabServer.SetTitleInternalData({
+                Key: `DiscordUserMap_${cleanDiscordId}`,
+                Value: cleanPlayFabId
+            }, () => resolve());
+        }),
+        new Promise((resolve) => {
+            PlayFabServer.SetTitleInternalData({
+                Key: `PlayFabDiscordMap_${cleanPlayFabId}`,
+                Value: cleanDiscordId
+            }, () => resolve());
+        }),
+        new Promise((resolve) => {
+            PlayFabServer.UpdateUserData({
+                PlayFabId: cleanPlayFabId,
+                Data: { DiscordUserId: cleanDiscordId }
+            }, () => resolve());
+        })
+    ]);
 
     if (guild && member) {
         const config = await getGuildConfig(guild.id);
-        if (config.verifiedRoleId) {
-            await member.roles.add(config.verifiedRoleId).catch(() => {});
-        }
-        if (config.unverifiedRoleId) {
-            await member.roles.remove(config.unverifiedRoleId).catch(() => {});
-        }
+        if (config.verifiedRoleId) await member.roles.add(config.verifiedRoleId).catch(() => {});
+        if (config.unverifiedRoleId) await member.roles.remove(config.unverifiedRoleId).catch(() => {});
     }
 
     let retroactiveNote = '';
     const xpData = guild ? userXPCache.get(`${guild.id}_${user.id}`) : null;
     if (xpData?.level > 0) {
-        const playerData = await getPlayerData(playFabId);
+        const playerData = await getPlayerData(cleanPlayFabId);
         const claimedLevel = parseInt(playerData.RetroactiveLevelClaimed?.Value || '0', 10);
         if (xpData.level > claimedLevel) {
             const coinsOwed = (xpData.level - claimedLevel) * 100;
-            if (await rewardAeroCoins(playFabId, coinsOwed)) {
+            if (await rewardAeroCoins(cleanPlayFabId, coinsOwed)) {
                 retroactiveNote = `\n💰 **Retroactive Bonus:** +${coinsOwed} Aero-Coins granted.`;
             }
         }
@@ -865,7 +929,7 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
 
     return new EmbedBuilder()
         .setTitle('🎉 Account Linked!')
-        .setDescription(`Linked **${user.username}** via **${sourceLabel}** to PlayFab ID \`${playFabId}\`.${retroactiveNote}`)
+        .setDescription(`Linked **${user.username}** via **${sourceLabel}** to PlayFab ID \`${cleanPlayFabId}\`.${retroactiveNote}`)
         .setColor('#00FF7F')
         .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
 }
