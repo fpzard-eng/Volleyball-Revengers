@@ -362,23 +362,25 @@
 
     <div id="lizard-container">🦎</div>
 
-    <script>
+        <script>
         const AUTH_API_BASE = (typeof BOT_SERVER_URL !== "undefined" && BOT_SERVER_URL)
             ? BOT_SERVER_URL.replace(/\/+$/, "")
             : "https://vbr-assistant-coach.onrender.com";
 
+        const LOGIN_ATTEMPT_KEY = "vbr_discord_login_attempted";
+
         const menuBtn = document.getElementById('menuToggleBtn');
         const navMenu = document.getElementById('navMenu');
-        
-        menuBtn.addEventListener('click', (e) => { 
-            e.stopPropagation(); 
-            navMenu.classList.toggle('active'); 
+
+        menuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            navMenu.classList.toggle('active');
         });
-        
-        document.addEventListener('click', (e) => { 
-            if (!navMenu.contains(e.target) && !menuBtn.contains(e.target)) { 
-                navMenu.classList.remove('active'); 
-            } 
+
+        document.addEventListener('click', (e) => {
+            if (!navMenu.contains(e.target) && !menuBtn.contains(e.target)) {
+                navMenu.classList.remove('active');
+            }
         });
 
         const themeBtn = document.getElementById('themeToggleBtn');
@@ -394,6 +396,34 @@
         let currentStatistic = "Kills";
         let hasClientPlayFabSession = false;
 
+        function wasLoginAttempted() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get("auth_error") || params.get("login_failed") === "1") {
+                return true;
+            }
+            try {
+                return sessionStorage.getItem(LOGIN_ATTEMPT_KEY) === "1";
+            } catch {
+                return false;
+            }
+        }
+
+        function clearLoginAttemptFlag() {
+            try {
+                sessionStorage.removeItem(LOGIN_ATTEMPT_KEY);
+            } catch {}
+        }
+
+        const originalRedirectToDiscordLogin = window.redirectToDiscordLogin;
+        window.redirectToDiscordLogin = function (...args) {
+            try {
+                sessionStorage.setItem(LOGIN_ATTEMPT_KEY, "1");
+            } catch {}
+            if (typeof originalRedirectToDiscordLogin === "function") {
+                return originalRedirectToDiscordLogin.apply(this, args);
+            }
+        };
+
         function renderAuthButton(isLinkedAndLoggedIn) {
             const authContainer = document.getElementById("auth-status-container");
             const linkDiscordNavItem = document.getElementById("linkDiscordNavItem");
@@ -408,7 +438,7 @@
                 } else {
                     authContainer.innerHTML = `
                         <button class="discord-login-btn" id="discordLoginBtn" onclick="redirectToDiscordLogin()">
-                            <span>👾</span> Login with Discord
+                            <span>👾</span> Login
                         </button>
                     `;
                 }
@@ -442,7 +472,10 @@
             const loginData = await loginRes.json().catch(() => ({}));
 
             if (!loginRes.ok || !loginData.success) {
-                return { linked: false, reason: loginData.error || `No PlayFab account found for ${customId}.` };
+                return {
+                    linked: false,
+                    reason: loginData.error || `No PlayFab account found for ${customId}.`
+                };
             }
 
             if (loginData.sessionTicket && typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
@@ -466,6 +499,7 @@
         function initializeHomePageSession() {
             hasClientPlayFabSession = false;
             setLinkNotice("");
+            const loginAttempted = wasLoginAttempted();
 
             initPlayFabSession(
                 async (result, authType, discordUser) => {
@@ -474,22 +508,27 @@
                             const check = await verifyDiscordCustomAccount(discordUser);
                             if (check.linked) {
                                 hasClientPlayFabSession = hasClientPlayFabSession || Boolean(result?.SessionTicket || result?.sessionTicket);
+                                clearLoginAttemptFlag();
                                 renderAuthButton(true);
                                 setLinkNotice("");
                             } else {
                                 hasClientPlayFabSession = false;
                                 renderAuthButton(false);
-                                setLinkNotice(
-                                    `⚠️ No <strong>DISCORD_${discordUser.id}</strong> account was found for your Discord login. Please go to <a href="link-discord">link-discord</a> to link your Discord to Volleyball Revengers.`
-                                );
+                                if (loginAttempted) {
+                                    setLinkNotice(
+                                        `⚠️ Discord login failed: no linked account was found for your Discord profile. Go to <a href="link-discord">link-discord</a> to link your Discord account to Volleyball Revengers.`
+                                    );
+                                }
                             }
                         } catch (err) {
                             console.error("Discord custom account check failed:", err);
                             hasClientPlayFabSession = false;
                             renderAuthButton(false);
-                            setLinkNotice(
-                                `⚠️ Could not verify <strong>DISCORD_${discordUser.id}</strong> right now. Please go to <a href="link-discord">link-discord</a> to link your Discord to Volleyball Revengers.`
-                            );
+                            if (loginAttempted) {
+                                setLinkNotice(
+                                    `⚠️ Discord login failed while verifying your account. Please try again or go to <a href="link-discord">link-discord</a>.`
+                                );
+                            }
                         }
                     } else {
                         hasClientPlayFabSession = false;
@@ -503,14 +542,16 @@
                     console.warn("[Home Auth Error]:", error);
                     hasClientPlayFabSession = false;
                     renderAuthButton(false);
-                    setLinkNotice(
-                        `⚠️ Discord sign-in could not be verified. If you haven't linked yet, go to <a href="link-discord">link-discord</a> to link your Discord to Volleyball Revengers.`
-                    );
+                    if (loginAttempted) {
+                        setLinkNotice(
+                            `⚠️ Discord login failed. If you haven't linked yet, go to <a href="link-discord">link-discord</a> to link your Discord account to Volleyball Revengers.`
+                        );
+                    }
                     fetchPlayFabLeaderboard(currentStatistic);
                 }
             );
         }
-        
+
         function switchLeaderboard(statName, btnElement) {
             currentStatistic = statName;
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
@@ -587,7 +628,7 @@
 
                 const displayName = entry.DisplayName || entry.PlayFabId;
                 const value = Number(entry.StatValue ?? 0).toLocaleString();
-                
+
                 const tr = document.createElement("tr");
                 tr.innerHTML = `
                     <td class="${rankClass}">#${rank}</td>
@@ -607,7 +648,7 @@
             setTimeout(() => {
                 lizardContainer.classList.remove('crawl-active');
             }, 12000);
-            
+
             const nextCrawlTime = Math.random() * 45000 + 45000;
             setTimeout(triggerLizardCrawl, nextCrawlTime);
         }
