@@ -181,7 +181,37 @@ const server = http.createServer(async (req, res) => {
         });
         return;
     }
-    
+
+        if (req.method === 'GET' && req.url.startsWith('/api/leaderboard')) {
+        try {
+            const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+            const stat = (parsedUrl.searchParams.get('stat') || 'Kills').trim();
+            const allowedStats = new Set([
+                'Kills',
+                'PlayerElo',
+                'MVP',
+                'Wins',
+                'Assists',
+                'Blocks',
+                'AeroCoins_Stat',
+                'Aero-Coins'
+            ]);
+
+            if (!allowedStats.has(stat)) {
+                res.writeHead(400, { ...headers, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ success: false, error: 'Unsupported leaderboard stat.' }));
+            }
+
+            const entries = await fetchPlayFabLeaderboard(stat);
+            res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true, entries }));
+        } catch (err) {
+            console.error('[API Leaderboard Error]:', err);
+            res.writeHead(500, { ...headers, 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: false, error: 'Failed to load leaderboard.' }));
+        }
+    }
+
     if (req.method === 'GET' && req.url.startsWith('/auth/meta/callback')) {
         const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
         const params = Object.fromEntries(parsedUrl.searchParams.entries());
