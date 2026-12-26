@@ -578,6 +578,16 @@
                 fetchPlayFabLeaderboard(currentStatistic);
                 return;
             }
+            
+            const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+            const hashError = hashParams.get("error_description") || hashParams.get("error") || "";
+            if (hashError) {
+                renderAuthButton(false);
+                showLoginFailedNotice("Discord_<Discord ID>", hashError);
+                fetchPlayFabLeaderboard(currentStatistic);
+                return;
+            }
+            
 
             initPlayFabSession(
                 async (result, authType, discordUser) => {
