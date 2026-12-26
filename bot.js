@@ -182,38 +182,133 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-    if (req.method === 'GET' && req.url.startsWith('/auth/meta/callback')) {
+    async function completeMetaCallback({ code, orgScopedId, pending = null }) {
+    let metaId = orgScopedId ? String(orgScopedId).trim() : '';
+
+    if (!metaId && code) {
+        const exchanged = await exchangeMetaCodeForUser(code);
+        metaId = exchanged.metaId;
+    }
+
+    if (!metaId) {
+        throw new Error('Missing org_scoped_id and authorization code from Meta SSO.');
+    }
+
+    const loginRes = await loginPlayFabWithMetaCustomId(metaId);
+    if (!loginRes.success) {
+        return {
+            ok: false,
+            status: 404,
+            error: `No matching account for ${loginRes.customId}: ${loginRes.error}`
+        };
+    }
+
+    if (pending?.discordId) {
+        const guild = pending.guildId ? await client.guilds.fetch(pending.guildId).catch(() => null) : null;
+        const member = guild ? await guild.members.fetch(pending.discordId).catch(() => null) : null;
+        const discordUser = member?.user || await client.users.fetch(pending.discordId).catch(() => null);
+
+        if (discordUser) {
+            const successEmbed = await finalizeDiscordLink(
+                guild,
+                member,
+                discordUser,
+                loginRes.playFabId,
+                `Meta (${loginRes.customId})`
+            );
+            await discordUser.send({ embeds: [successEmbed] }).catch(() => null);
+        }
+    }
+
+    return {
+        ok: true,
+        status: 200,
+        playFabId: loginRes.playFabId,
+        customId: loginRes.customId,
+        redirectUrl: 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta'
+    };
+}
+
+if (req.method === 'GET' && req.url.startsWith('/auth/meta/callback')) {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const params = Object.fromEntries(parsedUrl.searchParams.entries());
     console.log('[Meta Callback Query]:', params);
 
-    if (Object.keys(params).length === 0) {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    const code = parsedUrl.searchParams.get('code') || '';
+    const state = parsedUrl.searchParams.get('state') || '';
+    const oauthError = parsedUrl.searchParams.get('error_description') || parsedUrl.searchParams.get('error');
+
+    if (!code && !oauthError) {
+        res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' });
         return res.end(`<!doctype html>
-<html><body><script>
-  const hash = window.location.hash ? window.location.hash.slice(1) : '';
-  if (hash) {
-    fetch('/auth/meta/callback/fragment', {
+<html><body style="background:#060709;color:#fff;font-family:sans-serif;padding:24px;">
+<p id="msg">Completing Meta sign-in...</p>
+<script>
+  (async () => {
+    const rawHash = window.location.hash ? window.location.hash.slice(1) : '';
+    if (!rawHash) {
+      document.getElementById('msg').textContent = 'Meta sign-in session expired or is invalid. Run /link again in Discord.';
+      return;
+    }
+    const res = await fetch('/auth/meta/callback/fragment', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ hash, href: window.location.href })
-    }).finally(() => {
-      document.body.textContent = 'Captured SSO fragment. Check Render logs.';
+      body: JSON.stringify({ hash: rawHash })
     });
-  } else {
-    document.body.textContent = 'Meta sign-in session expired or is invalid. Run /link again in Discord.';
-  }
-</script></body></html>`);
+    const data = await res.json().catch(() => ({}));
+    if (data.ok && data.redirectUrl) {
+      window.location.href = data.redirectUrl;
+    } else {
+      document.getElementById('msg').textContent = data.error || 'Meta linking failed.';
+    }
+  })();
+</script>
+</body></html>`);
+    }
+
+    const pending = state ? pendingMetaAuthStates.get(state) : null;
+    if (state) pendingMetaAuthStates.delete(state);
+
+    if (oauthError) {
+        res.writeHead(400, { ...headers, 'Content-Type': 'text/plain' });
+        return res.end(`Meta sign-in failed: ${oauthError}`);
+    }
+
+    try {
+        const result = await completeMetaCallback({ code, pending });
+        if (!result.ok) {
+            res.writeHead(result.status, { ...headers, 'Content-Type': 'text/plain' });
+            return res.end(result.error);
+        }
+        res.writeHead(302, { ...headers, Location: result.redirectUrl });
+        return res.end();
+    } catch (err) {
+        res.writeHead(500, { ...headers, 'Content-Type': 'text/plain' });
+        return res.end(`Linking error: ${err.message}`);
     }
 }
 
 if (req.method === 'POST' && req.url === '/auth/meta/callback/fragment') {
     let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
-        console.log('[Meta Fragment]', body);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end('{"ok":true}');
+    req.on('data', chunk => { body += chunk.toString(); });
+    req.on('end', async () => {
+        try {
+            const { hash } = JSON.parse(body || '{}');
+            const decoded = JSON.parse(Buffer.from(String(hash || ''), 'base64').toString('utf8'));
+            console.log('[Meta Fragment Parsed]:', decoded);
+
+            const result = await completeMetaCallback({
+                code: decoded.code || '',
+                orgScopedId: decoded.org_scoped_id || ''
+            });
+
+            res.writeHead(result.ok ? 200 : result.status, { ...headers, 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify(result));
+        } catch (err) {
+            console.error('[Meta Fragment Error]:', err);
+            res.writeHead(400, { ...headers, 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
     });
     return;
 }
