@@ -394,6 +394,16 @@
         const menuBtn = document.getElementById('menuToggleBtn');
         const navMenu = document.getElementById('navMenu');
 
+        document.addEventListener("click", (e) => {
+    const btn = e.target.closest("#discordLoginBtn");
+    if (btn) {
+        try {
+            sessionStorage.setItem(LOGIN_ATTEMPT_KEY, "1");
+            logAuthDebug("Click listener set login attempt flag");
+        } catch {}
+    }
+});
+        
         menuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             navMenu.classList.toggle('active');
