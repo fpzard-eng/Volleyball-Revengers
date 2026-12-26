@@ -457,14 +457,13 @@ function httpJsonRequest(method, urlString, bodyObj = null, extraHeaders = {}) {
 }
 
 function buildMetaAuthUrl(state) {
+    const redirectUri = (process.env.META_REDIRECT_URI || '').trim();
     const params = new URLSearchParams({
-        client_id: process.env.META_APP_ID || '',
-        redirect_uri: process.env.META_REDIRECT_URI || '',
-        response_type: 'code',
-        scope: 'profile',
+        redirect_uri: redirectUri,
+        organization_id: process.env.META_ORG_ID || process.env.META_APP_ID || '',
         state
     });
-    return `https://auth.meta.com/oauth/authorize?${params.toString()}`;
+    return `https://auth.oculus.com/sso/?${params.toString()}`;
 }
 
 async function exchangeMetaCodeForUser(code) {
