@@ -461,7 +461,7 @@
             notice.style.display = "block";
         }
 
-        async function verifyDiscordCustomAccount(discordUser) {
+        async function loginWithDiscordCustomId(discordUser) {
             const customId = `Discord_${discordUser.id}`;
 
             const loginRes = await fetch(`${AUTH_API_BASE}/api/login-server-custom-id`, {
@@ -473,8 +473,8 @@
 
             if (!loginRes.ok || !loginData.success) {
                 return {
-                    linked: false,
-                    reason: loginData.error || `No PlayFab account found for ${customId}.`
+                    loggedIn: false,
+                    reason: loginData.error || `Login failed for ${customId}.`
                 };
             }
 
@@ -487,13 +487,13 @@
                 const infoRes = await fetch(`${AUTH_API_BASE}/api/user-info?discordId=${encodeURIComponent(discordUser.id)}`);
                 const infoData = await infoRes.json().catch(() => ({}));
                 if (infoRes.ok && infoData && (infoData.linked === false || infoData.success === false)) {
-                    return { linked: false, reason: infoData.error || "Discord account is not linked." };
+                    return { loggedIn: false, reason: infoData.error || `Login failed for ${customId}.` };
                 }
             } catch (err) {
-                console.warn("Could not confirm /api/user-info, relying on custom-id login:", err);
+                console.warn("Could not confirm /api/user-info, relying on Discord custom-id login:", err);
             }
 
-            return { linked: true, data: loginData };
+            return { loggedIn: true, data: loginData };
         }
 
         function initializeHomePageSession() {
@@ -505,8 +505,8 @@
                 async (result, authType, discordUser) => {
                     if (authType === "discord" && discordUser?.id) {
                         try {
-                            const check = await verifyDiscordCustomAccount(discordUser);
-                            if (check.linked) {
+                            const check = await loginWithDiscordCustomId(discordUser);
+                            if (check.loggedIn) {
                                 hasClientPlayFabSession = hasClientPlayFabSession || Boolean(result?.SessionTicket || result?.sessionTicket);
                                 clearLoginAttemptFlag();
                                 renderAuthButton(true);
@@ -516,17 +516,17 @@
                                 renderAuthButton(false);
                                 if (loginAttempted) {
                                     setLinkNotice(
-                                        `⚠️ Discord login failed: no linked account was found for your Discord profile. Go to <a href="link-discord">link-discord</a> to link your Discord account to Volleyball Revengers.`
+                                        `⚠️ Login failed for <strong>Discord_${discordUser.id}</strong>. Go to <a href="link-discord">link-discord</a> to link your Discord account to Volleyball Revengers.`
                                     );
                                 }
                             }
                         } catch (err) {
-                            console.error("Discord custom account check failed:", err);
+                            console.error("Discord custom ID login failed:", err);
                             hasClientPlayFabSession = false;
                             renderAuthButton(false);
                             if (loginAttempted) {
                                 setLinkNotice(
-                                    `⚠️ Discord login failed while verifying your account. Please try again or go to <a href="link-discord">link-discord</a>.`
+                                    `⚠️ Login failed for <strong>Discord_${discordUser.id}</strong>. Please try again or go to <a href="link-discord">link-discord</a>.`
                                 );
                             }
                         }
@@ -544,7 +544,7 @@
                     renderAuthButton(false);
                     if (loginAttempted) {
                         setLinkNotice(
-                            `⚠️ Discord login failed. If you haven't linked yet, go to <a href="link-discord">link-discord</a> to link your Discord account to Volleyball Revengers.`
+                            `⚠️ Login failed. If you haven't linked yet, go to <a href="link-discord">link-discord</a> to link your Discord account to Volleyball Revengers.`
                         );
                     }
                     fetchPlayFabLeaderboard(currentStatistic);
