@@ -307,6 +307,7 @@ const server = http.createServer(async (req, res) => {
                 res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
                 return res.end(JSON.stringify({
                     success: true,
+                    discordId: cleanId,
                     playFabId: user.PlayFabId,
                     customId: expectedCustomId,
                     displayName: user.TitleInfo?.DisplayName || null
