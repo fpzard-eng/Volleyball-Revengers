@@ -517,54 +517,67 @@
         }
 
         async function loginWithDiscordCustomId(discordUser) {
-            const discordId = String(discordUser.id).trim();
-            const customId = `Discord_${discordId}`;
-            logAuthDebug("loginWithDiscordCustomId start", {
-                discordId,
-                customId,
-                endpoint: `${AUTH_API_BASE}/api/login-server-custom-id`
-            });
+    const discordId = String(discordUser.id).trim();
+    const customId = `Discord_${discordId}`;
+    const endpoint = `${AUTH_API_BASE}/api/login-server-custom-id`;
 
-            let loginRes;
-            try {
-                loginRes = await fetch(`${AUTH_API_BASE}/api/login-server-custom-id`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ discordId, customId })
-                });
-            } catch (networkErr) {
-                return {
-                    loggedIn: false,
-                    customId,
-                    reason: networkErr?.message || "Network error reaching the login server."
-                };
-            }
+    logAuthDebug("loginWithDiscordCustomId start", {
+        discordId,
+        customId,
+        endpoint
+    });
 
-            const loginData = await loginRes.json().catch(() => ({}));
-            logAuthDebug("login-server-custom-id response", {
-                status: loginRes.status,
-                ok: loginRes.ok,
-                success: Boolean(loginData?.success),
-                hasSessionTicket: Boolean(loginData?.sessionTicket),
-                error: loginData?.error || null
-            });
+    let loginRes;
+    try {
+        loginRes = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ discordId, customId })
+        });
+    } catch (networkErr) {
+        return {
+            loggedIn: false,
+            customId,
+            reason: networkErr?.message || "Network error reaching the login server."
+        };
+    }
 
-            if (!loginRes.ok || !loginData?.success) {
-                return {
-                    loggedIn: false,
-                    customId,
-                    reason: loginData?.error || `HTTP ${loginRes.status} from /api/login-server-custom-id.`
-                };
-            }
+    const rawText = await loginRes.text();
+    let loginData = {};
+    try {
+        loginData = rawText ? JSON.parse(rawText) : {};
+    } catch {
+        return {
+            loggedIn: false,
+            customId,
+            reason: `Server returned non-JSON response (HTTP ${loginRes.status}): ${rawText.slice(0, 120)}`
+        };
+    }
 
-            if (loginData.sessionTicket && typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
-                PlayFab._internalSettings.sessionTicket = loginData.sessionTicket;
-                hasClientPlayFabSession = true;
-                logAuthDebug("Applied PlayFab session ticket from Server Custom ID login");
-            }
+    logAuthDebug("login-server-custom-id response", {
+        status: loginRes.status,
+        ok: loginRes.ok,
+        success: Boolean(loginData?.success),
+        hasSessionTicket: Boolean(loginData?.sessionTicket),
+        error: loginData?.error || null
+    });
 
-            return { loggedIn: true, customId, data: loginData };
-        }
+    if (!loginRes.ok || !loginData?.success) {
+        return {
+            loggedIn: false,
+            customId,
+            reason: loginData?.error || `HTTP ${loginRes.status} from /api/login-server-custom-id.`
+        };
+    }
+
+    if (loginData.sessionTicket && typeof PlayFab !== "undefined" && PlayFab._internalSettings) {
+        PlayFab._internalSettings.sessionTicket = loginData.sessionTicket;
+        hasClientPlayFabSession = true;
+        logAuthDebug("Applied PlayFab session ticket from Server Custom ID login");
+    }
+
+    return { loggedIn: true, customId, data: loginData };
+}
 
         function initializeHomePageSession() {
             hasClientPlayFabSession = false;
