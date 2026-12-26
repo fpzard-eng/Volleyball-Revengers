@@ -214,7 +214,7 @@
     setStatus("Authenticating session with PlayFab...");
 
     try {
-        const customId = "WEB_LINK_SESSION_" + discordUserData.id;
+        const customId = "DISCORD_" + discordUserData.id;
         console.log(`[DEBUG] Step 1: Logging into PlayFab via LoginWithCustomID using CustomId: ${customId}`);
 
         const loginResponse = await fetch(`https://${PLAYFAB_TITLE_ID}.playfabapi.com/Client/LoginWithCustomID`, {
