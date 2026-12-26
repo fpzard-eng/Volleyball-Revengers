@@ -554,7 +554,6 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
     }
 
     const pending = resolvePendingMetaAuth(state);
-    let dmSent = false;
 
     if (pending?.discordId) {
         const guild = pending.guildId ? await client.guilds.fetch(pending.guildId).catch(() => null) : null;
@@ -562,14 +561,13 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
         const discordUser = member?.user || await client.users.fetch(pending.discordId).catch(() => null);
 
         if (discordUser) {
-            const successEmbed = await finalizeDiscordLink(
+            await finalizeDiscordLink(
                 guild,
                 member,
                 discordUser,
                 loginRes.playFabId,
                 `Meta (${loginRes.customId})`
             );
-            await discordUser.send({ embeds: [successEmbed] }).then(() => { dmSent = true; }).catch(() => {});
         }
     }
 
@@ -578,7 +576,6 @@ async function completeMetaCallback({ code, orgScopedId, state = '' }) {
         status: 200,
         playFabId: loginRes.playFabId,
         customId: loginRes.customId,
-        dmSent,
         redirectUrl: 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta'
     };
 }
