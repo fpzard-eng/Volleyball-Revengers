@@ -353,6 +353,41 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
+        if (req.method === 'POST' && req.url === '/api/client-logs') {
+        let body = '';
+        req.on('data', chunk => {
+            body += chunk.toString();
+            if (body.length > 256 * 1024) req.destroy();
+        });
+        req.on('end', () => {
+            try {
+                const payload = JSON.parse(body || '{}');
+                const entries = Array.isArray(payload.entries) ? payload.entries : [payload];
+                const page = String(payload.page || 'home.html').slice(0, 120);
+                const sessionId = String(payload.sessionId || 'unknown').slice(0, 64);
+
+                for (const entry of entries.slice(0, 50)) {
+                    const level = String(entry?.level || 'log').toLowerCase();
+                    const step = String(entry?.step || '').slice(0, 200);
+                    const details = entry?.details !== undefined ? JSON.stringify(entry.details).slice(0, 1500) : '';
+                    const ts = entry?.timestamp || new Date().toISOString();
+                    const line = `[WebLog][${ts}][${page}][${sessionId}] ${step}${details ? ` ${details}` : ''}`;
+
+                    if (level === 'error') console.error(line);
+                    else if (level === 'warn') console.warn(line);
+                    else console.log(line);
+                }
+
+                res.writeHead(204, headers);
+                return res.end();
+            } catch (err) {
+                res.writeHead(400, { ...headers, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ ok: false, error: err.message }));
+            }
+        });
+        return;
+    }
+
     if (req.method === 'POST' && req.url === '/auth/meta/callback/fragment') {
         let body = '';
         req.on('data', chunk => { body += chunk.toString(); });
