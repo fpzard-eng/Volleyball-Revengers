@@ -718,11 +718,16 @@
                         if (check.loggedIn) {
                             hasClientPlayFabSession = hasClientPlayFabSession || Boolean(result?.SessionTicket || result?.sessionTicket);
                             clearLoginAttemptFlag();
-                            renderAuthButton(true);
-                            setLinkNotice("");
-                            logAuthDebug("Discord Server Custom ID login succeeded", {
+                            logAuthDebug("about to renderAuthButton true", {
                                 customId: check.customId,
                                 playFabId: check.data?.playFabId || null
+                            });
+                            renderAuthButton(true);
+                            setLinkNotice("");
+                            const accountBtn = document.getElementById("accountBtn");
+                            logAuthDebug("Discord Server Custom ID login succeeded", {
+                                customId: check.customId,
+                                accountBtnPresent: Boolean(accountBtn)
                             });
                             flushClientLogs(false);
                         } else {
