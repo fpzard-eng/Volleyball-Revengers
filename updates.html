@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Update Log - Volleyball Revengers</title>
-    <script src="https://download.playfab.com/PlayFabClientApi.js"></script>
-    <script src="playfab-auth.js"></script>
     <style>
         :root {
             --bg-main: #060709;
@@ -26,8 +24,6 @@
             --btn-hover: linear-gradient(135deg, #24a0f0 0%, #1a82c4 100%);
             --badge-bg: rgba(30, 144, 216, 0.15);
             --badge-border: rgba(30, 144, 216, 0.4);
-            --discord-btn: #5865F2;
-            --discord-btn-hover: #4752C4;
         }
         [data-theme="light"] {
             --bg-main: #f9f3f3;
@@ -113,46 +109,6 @@
 
         [data-theme="light"] .theme-toggle-slider { 
             transform: translateX(36px); 
-        }
-
-        .discord-login-btn {
-            background-color: var(--discord-btn);
-            color: #ffffff;
-            border: none;
-            padding: 8px 16px;
-            font-size: 0.85rem;
-            font-weight: 800;
-            border-radius: 10px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 4px 12px rgba(88, 101, 242, 0.4);
-            transition: all 0.2s ease;
-        }
-
-        .discord-login-btn:hover {
-            background-color: var(--discord-btn-hover);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(88, 101, 242, 0.6);
-        }
-
-        .user-badge {
-            background: var(--bg-card);
-            border: 1px solid var(--border-glow);
-            padding: 6px 14px;
-            border-radius: 10px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .user-badge img {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
         }
 
         .menu-btn { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); padding: 8px 16px; font-size: 0.95rem; font-weight: 800; border-radius: 10px; outline: none; box-shadow: var(--shadow-card); z-index: 10000; display: flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -336,11 +292,6 @@
             <span class="logo-text holo-text">Volleyball Revengers</span>
         </a>
         <div class="nav-actions">
-            <div id="auth-status-container">
-                <button class="discord-login-btn" id="discordLoginBtn" onclick="redirectToDiscordLogin()">
-                    <span>👾</span> Login with Discord
-                </button>
-            </div>
             <div class="theme-toggle-container" id="themeToggleBtn" title="Toggle Dark/Light Mode">
                 <div class="theme-toggle-slider"></div>
                 <span class="theme-toggle-option">🌙</span>
@@ -440,8 +391,8 @@
         </div>
 
         <div class="contact-box">
-            Need to report a bug or give feedback? Reach out to <strong>Mugen Revolution Studios</strong> at 
-            <a href="mailto:mugenrevolutionstudios@gmail.com">mugenrevolutionstudios@gmail.com</a>.
+            Need to report a bug or give feedback? Reach out to <strong>Lizard Society</strong> at 
+            <a href="mailto:lizardyness@gmail.com">lizardyness@gmail.com</a>.
         </div>
     </div>
 
@@ -452,7 +403,7 @@
             <a href="https://discord.gg/xG6QcTbfp2">Discord</a>
             <a href="mailto:mugenrevolutionstudios@gmail.com">Contact</a>
         </div>
-        <div class="copyright">&copy; 2026 Mugen Revolution Studios. All rights reserved.</div>
+        <div class="copyright">&copy; 2026 Lizard Society. All rights reserved.</div>
     </footer>
 
     <script>
@@ -479,24 +430,6 @@
         }
         themeBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleTheme(); });
         document.documentElement.setAttribute('data-theme', localStorage.getItem('preferred-theme') || 'dark');
-
-        window.onload = function() {
-            initPlayFabSession(
-                (result, authType, discordUser) => {
-                    const authContainer = document.getElementById("auth-status-container");
-                    if (authType === "discord" && discordUser) {
-                        const avatarUrl = `https://cdn.discordapp.com/avatars/${discordUser.id}/${discordUser.avatar}.png`;
-                        authContainer.innerHTML = `
-                            <div class="user-badge" title="Logged in via linked Discord Account">
-                                <img src="${avatarUrl}" alt="Avatar">
-                                <span>${discordUser.username}</span>
-                            </div>
-                        `;
-                    }
-                },
-                (error) => { console.log("PlayFab Auth error:", error); }
-            );
-        };
     </script>
 </body>
 </html>
