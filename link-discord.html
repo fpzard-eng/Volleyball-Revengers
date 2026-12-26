@@ -3,194 +3,346 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Link Discord - Volleyball Revengers</title>
+    <title>Link Account - Volleyball Revengers</title>
     <script src="https://download.playfab.com/PlayFabClientApi.js"></script>
     <style>
         :root {
             --bg-main: #060709;
-            --bg-card: rgba(18, 22, 31, 0.85);
+            --bg-card: rgba(18, 22, 31, 0.9);
+            --bg-nav: rgba(10, 12, 16, 0.92);
             --text-main: #ffffff;
             --text-muted: #9ba3b4;
             --border-color: rgba(255, 255, 255, 0.15);
-            --border-glow: rgba(30, 144, 216, 0.6);
-            --accent-glow: rgba(30, 144, 216, 0.4);
+            --border-glow: rgba(30, 144, 216, 0.65);
+            --accent-glow: rgba(30, 144, 216, 0.35);
+            --holo-gradient: linear-gradient(135deg, #1E90D8 0%, #ffffff 50%, #1E90D8 100%);
+            --btn-gradient: linear-gradient(135deg, #1E90D8 0%, #1572a8 100%);
             --discord-btn: #5865F2;
             --discord-btn-hover: #4752C4;
             --meta-btn: #0668E1;
             --meta-btn-hover: #0555B8;
+            --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.85);
         }
 
+        [data-theme="light"] {
+            --bg-main: #f9f3f3;
+            --bg-card: rgba(255, 255, 255, 0.96);
+            --bg-nav: rgba(250, 245, 245, 0.95);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: rgba(0, 0, 0, 0.14);
+            --border-glow: rgba(220, 38, 38, 0.6);
+            --accent-glow: rgba(220, 38, 38, 0.25);
+            --holo-gradient: linear-gradient(135deg, #dc2626 0%, #000000 50%, #dc2626 100%);
+            --btn-gradient: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.12);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            font-family: 'Inter', system-ui, sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
             background-color: var(--bg-main);
             color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85vw;
+            height: 500px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, rgba(0,0,0,0) 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 28px;
+            background: var(--bg-nav);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            background: var(--holo-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+
+        .ghost-link {
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+        }
+
+        .ghost-link:hover { border-color: var(--border-glow); }
+
+        .theme-btn {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        main {
+            flex: 1;
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
+            padding: 32px 20px;
+            position: relative;
+            z-index: 1;
         }
 
         .link-card {
+            position: relative;
             background: var(--bg-card);
+            backdrop-filter: blur(18px);
             border: 1px solid var(--border-color);
-            border-radius: 20px;
-            padding: 40px;
-            max-width: 440px;
+            border-radius: 22px;
+            padding: 36px 32px;
+            max-width: 460px;
             width: 100%;
             text-align: center;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
         }
 
-        h2 { margin-bottom: 10px; font-size: 1.8rem; }
-        p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px; }
-
-        .btn-stack, .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
+        .link-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--holo-gradient);
         }
 
-        .discord-btn {
-            background-color: var(--discord-btn);
-            color: #fff;
+        .stepper {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .step-pill {
+            padding: 8px 6px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .step-pill.active {
+            color: var(--text-main);
+            border-color: var(--border-glow);
+            box-shadow: 0 0 16px var(--accent-glow);
+        }
+
+        .step-pill.done {
+            color: #22c55e;
+            border-color: rgba(34, 197, 94, 0.5);
+        }
+
+        h2 { font-size: 1.75rem; font-weight: 900; margin-bottom: 8px; }
+        .subtitle { color: var(--text-muted); font-size: 0.94rem; margin-bottom: 24px; line-height: 1.5; }
+
+        .btn-stack, .input-group { display: flex; flex-direction: column; gap: 12px; }
+
+        .discord-btn, .meta-btn, .submit-btn, .secondary-btn {
             border: none;
-            padding: 14px 24px;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 1rem;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 0.98rem;
             cursor: pointer;
             width: 100%;
-            transition: background 0.2s;
+            transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
         }
 
-        .discord-btn:hover { background-color: var(--discord-btn-hover); }
-
-        .meta-btn {
-            background-color: var(--meta-btn);
-            color: #fff;
-            border: none;
-            padding: 14px 24px;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 1rem;
-            cursor: pointer;
-            width: 100%;
-            transition: background 0.2s;
+        .discord-btn:hover, .meta-btn:hover:not(:disabled), .submit-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
         }
 
-        .meta-btn:hover:not(:disabled) { background-color: var(--meta-btn-hover); }
-        .meta-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .discord-btn { background: var(--discord-btn); color: #fff; }
+        .discord-btn:hover { background: var(--discord-btn-hover); }
+
+        .meta-btn { background: var(--meta-btn); color: #fff; }
+        .meta-btn:hover:not(:disabled) { background: var(--meta-btn-hover); }
+        .meta-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .submit-btn { background: var(--btn-gradient); color: #fff; }
 
         .secondary-btn {
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.07);
             color: var(--text-main);
             border: 1px solid var(--border-color);
-            padding: 12px 18px;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 0.95rem;
-            cursor: pointer;
-            width: 100%;
+            padding: 12px 16px;
+            font-size: 0.92rem;
         }
 
         .secondary-btn:hover { border-color: var(--border-glow); }
 
-        .meta-note {
-            font-size: 0.8rem;
-            color: var(--text-muted);
+        .option-card {
+            text-align: left;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.03);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
         }
 
+        .option-title { font-size: 0.95rem; font-weight: 800; }
+        .option-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+
         .code-panel {
-            margin-top: 16px;
+            margin-top: 6px;
             display: none;
             flex-direction: column;
-            gap: 14px;
+            gap: 12px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-color);
         }
 
         .code-input {
-            background: rgba(31, 40, 51, 0.6);
+            background: rgba(31, 40, 51, 0.65);
             border: 1px solid var(--border-color);
             color: #fff;
             padding: 14px;
-            border-radius: 10px;
+            border-radius: 12px;
             font-size: 1.5rem;
             text-align: center;
-            letter-spacing: 4px;
-            font-weight: 800;
+            letter-spacing: 5px;
+            font-weight: 900;
             outline: none;
         }
 
         .code-input:focus {
             border-color: var(--border-glow);
-            box-shadow: 0 0 15px var(--accent-glow);
+            box-shadow: 0 0 18px var(--accent-glow);
         }
-
-        .submit-btn {
-            background: linear-gradient(135deg, #1E90D8 0%, #1572a8 100%);
-            color: #fff;
-            border: none;
-            padding: 12px;
-            border-radius: 10px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
         .user-profile {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 12px;
-            margin-bottom: 12px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.03);
+            margin-bottom: 4px;
         }
 
-        .user-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
+        .user-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
+
+        .status-box {
+            margin-top: 18px;
+            min-height: 22px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            line-height: 1.45;
         }
+
+        button:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }
     </style>
 </head>
 <body>
 
-<div class="link-card">
-    <h2>Link Your VBR Account</h2>
-    <p>Sign in with Discord first, then choose how to link your Volleyball Revengers profile.</p>
-
-    <!-- Step 1: Discord Login -->
-    <div id="step-discord" class="btn-stack">
-        <button class="discord-btn" type="button" onclick="loginWithDiscord()">
-            Link your VBR Account to Discord
-        </button>
+<header>
+    <a class="brand" href="home">Volleyball Revengers</a>
+    <div class="header-actions">
+        <a class="ghost-link" href="home">Back to Home</a>
+        <button class="theme-btn" id="themeBtn" type="button" title="Toggle theme">🌗</button>
     </div>
+</header>
 
-    <!-- Step 2: Choose Link Method -->
-    <div id="step-method" class="input-group" style="display: none;">
-        <div class="user-profile">
-            <img id="avatar" class="user-avatar" src="" alt="Avatar">
-            <span id="username" style="font-weight: 700;"></span>
+<main>
+    <div class="link-card">
+        <div class="stepper">
+            <div class="step-pill active" id="pill-1">1. Discord</div>
+            <div class="step-pill" id="pill-2">2. Method</div>
+            <div class="step-pill" id="pill-3">3. Linked</div>
         </div>
 
-        <button class="submit-btn" type="button" onclick="showCodePanel()">
-            Link via In-game Code
-        </button>
+        <h2>Link Your VBR Account</h2>
+        <p class="subtitle">Sign in with Discord first, then connect your Volleyball Revengers profile using Meta SSO or a 6-digit code.</p>
 
-        <button class="meta-btn" id="metaSignInBtn" type="button" onclick="linkViaMeta()">
-            Link via Meta
-        </button>
-        <div class="meta-note" id="metaStatusNote">Meta SSO is gated behind Meta Data Use Checkup (DUC).</div>
-
-        <div id="code-panel" class="code-panel">
-            <input type="text" id="link-code" class="code-input" maxlength="7" placeholder="123-456" oninput="formatCodeInput(this)">
-            <button class="secondary-btn" type="button" onclick="verifyAndLinkCode()">Confirm 6-Digit Code</button>
+        <!-- Step 1: Discord Login -->
+        <div id="step-discord" class="btn-stack">
+            <button class="discord-btn" type="button" onclick="loginWithDiscord()">
+                Link your VBR Account to Discord
+            </button>
         </div>
-    </div>
 
-    <div id="status-msg" style="margin-top: 16px; font-size: 0.9rem; font-weight: 600;"></div>
-</div>
+        <!-- Step 2: Choose Link Method -->
+        <div id="step-method" class="input-group" style="display: none;">
+            <div class="user-profile">
+                <img id="avatar" class="user-avatar" src="" alt="Avatar">
+                <div style="text-align: left;">
+                    <div id="username" style="font-weight: 800; font-size: 0.95rem;"></div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Discord authenticated</div>
+                </div>
+            </div>
+
+            <div class="option-card">
+                <button class="meta-btn" id="metaSignInBtn" type="button" onclick="linkViaMeta()">
+                    Link via Meta SSO
+                </button>
+                <span class="option-desc" id="metaStatusNote">Signs into Meta Horizon SSO and matches Meta_&lt;MetaId&gt; on the server.</span>
+            </div>
+
+            <div class="option-card">
+                <button class="submit-btn" type="button" onclick="showCodePanel()">
+                    Link via In-game Code
+                </button>
+                <span class="option-desc">Enter the 6-digit code shown inside Volleyball Revengers.</span>
+
+                <div id="code-panel" class="code-panel">
+                    <input type="text" id="link-code" class="code-input" maxlength="7" placeholder="123-456" oninput="formatCodeInput(this)">
+                    <button class="secondary-btn" type="button" onclick="verifyAndLinkCode()">Confirm 6-Digit Code</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="status-msg" class="status-box"></div>
+    </div>
+</main>
 
 <script>
     const DISCORD_CLIENT_ID = "1547808053078925332";
@@ -206,13 +358,41 @@
         PlayFab.settings.titleId = PLAYFAB_TITLE_ID;
     }
 
+    (function initTheme() {
+        const saved = localStorage.getItem("preferred-theme") || "dark";
+        document.documentElement.setAttribute("data-theme", saved);
+        document.getElementById("themeBtn").addEventListener("click", () => {
+            const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", next);
+            localStorage.setItem("preferred-theme", next);
+        });
+    })();
+
+    function setStep(activeStep) {
+        const pills = [
+            document.getElementById("pill-1"),
+            document.getElementById("pill-2"),
+            document.getElementById("pill-3")
+        ];
+        pills.forEach((pill, idx) => {
+            const stepNum = idx + 1;
+            pill.classList.remove("active", "done");
+            if (stepNum < activeStep) pill.classList.add("done");
+            else if (stepNum === activeStep) pill.classList.add("active");
+        });
+    }
+
     window.onload = function() {
         configureMetaButton();
 
         const params = new URLSearchParams(window.location.search);
         if (params.get("linked") === "meta") {
-            handleSuccessState("Meta account linked! Redirecting to home in 3 seconds...");
+            setStep(3);
+            handleSuccessState("Meta account linked!");
             return;
+        }
+        if (params.get("error")) {
+            showError(decodeURIComponent(params.get("error")));
         }
 
         const fragment = new URLSearchParams(window.location.hash.slice(1));
@@ -228,16 +408,16 @@
         const metaNote = document.getElementById("metaStatusNote");
         if (!META_SSO_ENABLED || !META_ORG_ID) {
             metaBtn.disabled = true;
-            metaNote.innerText = "Meta sign-in is disabled pending Meta Data Use Checkup.";
+            metaNote.innerText = "Meta SSO is currently unavailable.";
         } else {
-            metaNote.innerText = "Signs into Meta SSO and matches Meta_<MetaId> on the server.";
+            metaBtn.disabled = false;
+            metaNote.innerText = "Signs into Meta Horizon SSO and matches Meta_<MetaId> on the server.";
         }
     }
 
     function loginWithDiscord() {
         const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
-        const discordAuthUrl = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&redirect_uri=${redirectUri}&response_type=token&scope=identify`;
-        window.location.href = discordAuthUrl;
+        window.location.href = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&redirect_uri=${redirectUri}&response_type=token&scope=identify`;
     }
 
     function fetchDiscordUser(token) {
@@ -249,18 +429,16 @@
         .then(user => {
             if (!user || !user.id) throw new Error("Invalid Discord user response.");
             discordUserData = user;
+            setStep(2);
             document.getElementById("step-discord").style.display = "none";
             document.getElementById("step-method").style.display = "flex";
             document.getElementById("username").innerText = user.username;
-            const avatarHash = user.avatar ? `${user.id}/${user.avatar}.png` : `embed/avatars/0.png`;
             document.getElementById("avatar").src = user.avatar
-                ? `https://cdn.discordapp.com/avatars/${avatarHash}`
-                : `https://cdn.discordapp.com/${avatarHash}`;
+                ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`
+                : "https://cdn.discordapp.com/embed/avatars/0.png";
             setStatus("");
         })
-        .catch(() => {
-            showError("Failed to fetch your Discord profile. Please try again.");
-        });
+        .catch(() => showError("Failed to fetch your Discord profile. Please try again."));
     }
 
     function showCodePanel() {
@@ -274,8 +452,8 @@
             showError("Please sign in with Discord first.");
             return;
         }
-        if (!META_SSO_ENABLED) {
-            showError("Meta sign-in is not available yet. Use Link via In-game Code.");
+        if (!META_SSO_ENABLED || !META_ORG_ID) {
+            showError("Meta SSO is not configured.");
             return;
         }
 
@@ -285,7 +463,7 @@
             redirect_uri: `${BOT_SERVER_URL}/auth/meta/callback`,
             state
         });
-        setStatus("Redirecting to Meta login...");
+        setStatus("Redirecting to Meta Horizon SSO...");
         window.location.href = `https://auth.oculus.com/sso/?${params.toString()}`;
     }
 
@@ -300,9 +478,7 @@
             return;
         }
 
-        const rawInputValue = document.getElementById("link-code").value;
-        const digitsOnly = rawInputValue.replace(/\D/g, "");
-
+        const digitsOnly = document.getElementById("link-code").value.replace(/\D/g, "");
         if (digitsOnly.length !== 6) {
             showError("Enter a valid 6-digit code (e.g. 123-456).");
             return;
@@ -350,11 +526,8 @@
             const resData = data.data?.FunctionResult;
 
             if (data.code === 200 && (resData?.success || resData?.alreadyLinked)) {
-                handleSuccessState(
-                    resData?.alreadyLinked
-                        ? "Account already linked! Redirecting to home in 3 seconds..."
-                        : "Successfully linked! Redirecting to home in 3 seconds..."
-                );
+                setStep(3);
+                handleSuccessState(resData?.alreadyLinked ? "Account already linked!" : "Successfully linked!");
             } else {
                 showError(resData?.message || data.errorMessage || "Invalid or expired 6-digit code.");
             }
@@ -371,27 +544,30 @@
 
     function showError(msg) {
         const el = document.getElementById("status-msg");
-        el.style.color = "#ff4500";
+        el.style.color = "#ef4444";
         el.innerText = msg;
     }
 
     function handleSuccessState(message) {
         const el = document.getElementById("status-msg");
         el.style.color = "#22c55e";
-        el.innerText = message;
 
-        const codeInput = document.getElementById("link-code");
-        const submitBtn = document.querySelector(".submit-btn");
-        const secondaryBtn = document.querySelector(".secondary-btn");
-        const metaBtn = document.getElementById("metaSignInBtn");
-        if (codeInput) codeInput.disabled = true;
-        if (submitBtn) submitBtn.disabled = true;
-        if (secondaryBtn) secondaryBtn.disabled = true;
-        if (metaBtn) metaBtn.disabled = true;
+        document.querySelectorAll("button, input").forEach(node => {
+            if (node.id !== "themeBtn") node.disabled = true;
+        });
 
-        setTimeout(() => {
-            window.location.href = HOME_REDIRECT_URL;
-        }, 3000);
+        let remaining = 3;
+        el.innerText = `${message} Redirecting to home in ${remaining}s...`;
+
+        const timer = setInterval(() => {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(timer);
+                window.location.href = HOME_REDIRECT_URL;
+            } else {
+                el.innerText = `${message} Redirecting to home in ${remaining}s...`;
+            }
+        }, 1000);
     }
 </script>
 </body>
