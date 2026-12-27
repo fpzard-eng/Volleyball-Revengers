@@ -480,6 +480,15 @@ async function drawCircularAvatar(ctx, user, x, y, size, ringColor = LEVEL_CARD_
     ctx.restore();
 }
 
+function formatCompactXP(value) {
+    const num = Number(value) || 0;
+    if (num >= 1000) {
+        const k = (num / 1000).toFixed(1).replace(/\.0$/, '');
+        return `${k}K`;
+    }
+    return `${Math.floor(num)}`;
+}
+
 async function renderLevelRankCard({
     user,
     level,
@@ -487,89 +496,104 @@ async function renderLevelRankCard({
     neededXP,
     rankText
 }) {
-    const width = 1200;
-    const height = 420;
+    const width = 1000;
+    const height = 240;
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
-    drawBackdrop(ctx, width, height, 'rgba(0, 212, 255, 0.28)');
+    // Base dark slate background
+    ctx.fillStyle = '#1E2227';
+    ctx.fillRect(0, 0, width, height);
 
-    const avatarSize = 216;
-    const avatarX = 64;
-    const avatarY = (height - avatarSize) / 2;
-    await drawCircularAvatar(ctx, user, avatarX, avatarY, avatarSize, LEVEL_CARD_PALETTE.electricBlue);
+    // Diagonal right-edge electric-blue / teal accent panel
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(740, 0);
+    ctx.lineTo(width, 0);
+    ctx.lineTo(width, height);
+    ctx.lineTo(620, height);
+    ctx.closePath();
+    const diagGrad = ctx.createLinearGradient(620, 0, width, height);
+    diagGrad.addColorStop(0, '#00D4FF');
+    diagGrad.addColorStop(1, '#1E90D8');
+    ctx.fillStyle = diagGrad;
+    ctx.fill();
+    ctx.restore();
 
-    const leftX = 324;
-    const rightEdge = width - 64;
+    // Subtle gold edge divider along the diagonal
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(740, 0);
+    ctx.lineTo(620, height);
+    ctx.stroke();
+    ctx.restore();
 
-    // Member Name
+    // Circular avatar
+    const avatarSize = 148;
+    const avatarX = 36;
+    const avatarY = 30;
+    await drawCircularAvatar(ctx, user, avatarX, avatarY, avatarSize, '#00D4FF');
+
+    // Name + gold underline
+    const textX = 214;
+    const handle = `@${String(user.username || 'player').slice(0, 22)}`;
+
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = 'bold 54px Sans';
-    ctx.fillText(String(user.username || 'Player').slice(0, 22), leftX, 108);
+    ctx.font = 'bold 46px Sans';
+    ctx.fillText(handle, textX, 82);
 
-    // Rank
-    ctx.fillStyle = LEVEL_CARD_PALETTE.electricBlue;
-    ctx.font = 'bold 28px Sans';
-    ctx.fillText(`RANK  ${rankText}`, leftX, 154);
+    const handleWidth = Math.min(460, Math.max(180, ctx.measureText(handle).width));
+    ctx.fillStyle = '#FFD700';
+    ctx.fillRect(textX, 98, handleWidth, 4);
 
-    // Current Level (top-right)
-    ctx.textAlign = 'right';
-    ctx.fillStyle = LEVEL_CARD_PALETTE.gold;
-    ctx.font = 'bold 22px Sans';
-    ctx.fillText('LEVEL', rightEdge, 76);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 68px Sans';
-    ctx.fillText(`${level}`, rightEdge, 144);
-
-    // Current XP / Level Up XP
-    const safeNeeded = Math.max(1, Number(neededXP) || 1);
+    // Compact single-line stats row
     const safeXp = Math.max(0, Number(xp) || 0);
-    const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
+    const safeNeeded = Math.max(1, Number(neededXP) || 1);
+    const cleanRank = String(rankText || 'Unranked').replace(/^#/, '');
+    const statsLine = `Level: ${level}   XP: ${formatCompactXP(safeXp)} / ${formatCompactXP(safeNeeded)}   Rank: ${cleanRank}`;
 
-    ctx.textAlign = 'left';
     ctx.fillStyle = '#E2E8F0';
     ctx.font = 'bold 28px Sans';
-    ctx.fillText(`${safeXp} / ${safeNeeded} XP`, leftX, 226);
+    ctx.fillText(statsLine, textX, 152);
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = 'bold 26px Sans';
-    ctx.fillText(`${Math.round(pct * 100)}%`, rightEdge, 226);
-
-    // XP Bar
-    const barX = leftX;
-    const barY = 246;
-    const barW = rightEdge - leftX;
-    const barH = 34;
+    // Slim bottom pill XP bar
+    const barX = 28;
+    const barY = 192;
+    const barW = 636;
+    const barH = 26;
+    const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
 
     ctx.save();
-    drawRoundedRectPath(ctx, barX, barY, barW, barH, 17);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+    drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
+    ctx.fillStyle = '#F1F5F9';
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-    ctx.stroke();
 
     if (pct > 0) {
         const fillW = Math.max(barH, Math.round(barW * pct));
-        drawRoundedRectPath(ctx, barX, barY, fillW, barH, 17);
+        ctx.save();
+        drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
+        ctx.clip();
+
+        drawRoundedRectPath(ctx, barX, barY, fillW, barH, barH / 2);
         const barGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
-        barGrad.addColorStop(0, LEVEL_CARD_PALETTE.courtBlue);
-        barGrad.addColorStop(0.65, LEVEL_CARD_PALETTE.electricBlue);
-        barGrad.addColorStop(1, LEVEL_CARD_PALETTE.gold);
+        barGrad.addColorStop(0, '#D99B00');
+        barGrad.addColorStop(1, '#FFD700');
         ctx.fillStyle = barGrad;
         ctx.fill();
+        ctx.restore();
     }
     ctx.restore();
-    
+
     return canvas.toBuffer('image/png');
 }
 
 async function renderLevelUpImage({ user, isMilestone }) {
-    const width = 1080;
-    const height = 360;
+    const width = 1200;
+    const height = 420;
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
