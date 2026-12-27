@@ -510,18 +510,18 @@ async function renderLevelRankCard({
     ctx.fillRect(0, 0, width, height);
 
     // Subtle island/horizon radial glow behind the avatar & stats
-    const horizonGlow = ctx.createRadialGradient(260, 220, 12, 260, 220, 420);
+    const horizonGlow = ctx.createRadialGradient(250, 210, 12, 250, 210, 420);
     horizonGlow.addColorStop(0, 'rgba(0, 212, 255, 0.22)');
     horizonGlow.addColorStop(0.6, 'rgba(30, 144, 216, 0.08)');
     horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = horizonGlow;
     ctx.fillRect(0, 0, width, height);
 
-    // Faint volleyball net mesh on the right side of the dark zone
+    // Faint volleyball net mesh in the dark zone
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
     ctx.lineWidth = 1;
-    for (let x = 440; x < 760; x += 22) {
+    for (let x = 440; x < 840; x += 22) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x - 24, height);
@@ -530,20 +530,23 @@ async function renderLevelRankCard({
     for (let y = 26; y < height; y += 26) {
         ctx.beginPath();
         ctx.moveTo(420, y);
-        ctx.lineTo(780, y);
+        ctx.lineTo(860, y);
         ctx.stroke();
     }
     ctx.restore();
 
-    // Flipped diagonal right-edge wing (\: top-left -> bottom-right)
+    // Pushed-right flipped diagonal wing (\: top 730 -> bottom 845)
+    const wingTopX = 730;
+    const wingBotX = 845;
+
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(632, 0);
+    ctx.moveTo(wingTopX, 0);
     ctx.lineTo(width, 0);
     ctx.lineTo(width, height);
-    ctx.lineTo(756, height);
+    ctx.lineTo(wingBotX, height);
     ctx.closePath();
-    const wingGrad = ctx.createLinearGradient(632, 0, width, height);
+    const wingGrad = ctx.createLinearGradient(wingTopX, 0, width, height);
     wingGrad.addColorStop(0, '#00D4FF');
     wingGrad.addColorStop(0.6, '#1E90D8');
     wingGrad.addColorStop(1, '#0EA5E9');
@@ -554,26 +557,26 @@ async function renderLevelRankCard({
     ctx.strokeStyle = '#FFD700';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(632, 0);
-    ctx.lineTo(756, height);
+    ctx.moveTo(wingTopX, 0);
+    ctx.lineTo(wingBotX, height);
     ctx.stroke();
 
     // Secondary thin electric-blue accent stripe
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(648, 0);
-    ctx.lineTo(772, height);
+    ctx.moveTo(wingTopX + 16, 0);
+    ctx.lineTo(wingBotX + 16, height);
     ctx.stroke();
     ctx.restore();
 
-    // Subtle VBR watermark on the right wing
+    // Compact VBR badge on the right wing
     ctx.save();
-    ctx.fillStyle = 'rgba(7, 19, 36, 0.32)';
-    ctx.font = 'bold 54px Sans';
+    ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
+    ctx.font = 'bold 42px Sans';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText('VBR', width - 34, height / 2);
+    ctx.fillText('VBR', width - 22, height / 2);
     ctx.restore();
 
     // Outer rounded frame stroke
@@ -584,41 +587,43 @@ async function renderLevelRankCard({
     ctx.stroke();
     ctx.restore();
 
-    // 2. Circular avatar
-    const avatarSize = 148;
-    const avatarX = 36;
+    // 2. Shrunk circular avatar
+    const avatarSize = 128;
+    const avatarX = 38;
     const avatarY = (height - avatarSize) / 2;
     await drawCircularAvatar(ctx, user, avatarX, avatarY, avatarSize, '#00D4FF');
 
-    // 3. Name + gold underline
-    const textX = 214;
+    // 3. Name + gold underline (scaled to fit cleanly inside the dark zone)
+    const textX = 196;
+    const maxDarkRight = wingTopX - 36; // ~694px safe clearance
     const handle = `@${String(user.username || 'player').slice(0, 22)}`;
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = 'bold 46px Sans';
-    ctx.fillText(handle, textX, 74);
+    ctx.font = 'bold 38px Sans';
+    const fittedHandle = handle.length > 18 ? `${handle.slice(0, 17)}…` : handle;
+    ctx.fillText(fittedHandle, textX, 76);
 
-    const handleWidth = Math.min(430, Math.max(170, ctx.measureText(handle).width));
+    const handleWidth = Math.min(maxDarkRight - textX, Math.max(150, ctx.measureText(fittedHandle).width));
     ctx.fillStyle = '#FFD700';
-    ctx.fillRect(textX, 88, handleWidth, 4);
+    ctx.fillRect(textX, 90, handleWidth, 3.5);
 
-    // 4. Compact single-line stats row
+    // 4. Scaled single-line stats row
     const safeXp = Math.max(0, Number(xp) || 0);
     const safeNeeded = Math.max(1, Number(neededXP) || 1);
     const cleanRank = String(rankText || 'Unranked').replace(/^#/, '');
     const statsLine = `Level: ${level}   XP: ${formatCompactXP(safeXp)} / ${formatCompactXP(safeNeeded)}   Rank: ${cleanRank}`;
 
     ctx.fillStyle = '#E2E8F0';
-    ctx.font = 'bold 27px Sans';
-    ctx.fillText(statsLine, textX, 138);
+    ctx.font = 'bold 23px Sans';
+    ctx.fillText(statsLine, textX, 136);
 
-    // 5. Longer XP bar (spans across the wider top of the flipped \ cut)
+    // 5. Scaled XP bar (clear of the gold strike line at every Y)
     const barX = textX;
-    const barY = 166;
-    const barW = 544;
-    const barH = 26;
+    const barY = 164;
+    const barW = maxDarkRight - textX; // 498px
+    const barH = 24;
     const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
 
     ctx.save();
@@ -646,7 +651,7 @@ async function renderLevelRankCard({
     }
 
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = 'bold 15px Sans';
+    ctx.font = 'bold 14px Sans';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
