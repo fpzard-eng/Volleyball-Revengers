@@ -386,6 +386,15 @@ const LEVEL_CARD_PALETTE = {
     cardFill: 'rgba(9, 16, 30, 0.80)'
 };
 
+async function fetchAvatarSafe(url) {
+    if (!url) return null;
+    try {
+        return await loadImage(url);
+    } catch (_) {
+        return null;
+    }
+}
+
 function drawRoundedRectPath(ctx, x, y, width, height, radius) {
     const r = Math.min(radius, width / 2, height / 2);
     ctx.beginPath();
