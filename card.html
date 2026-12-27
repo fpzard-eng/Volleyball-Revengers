@@ -434,7 +434,6 @@
             </svg>
             Login with Discord
           </button>
-          <a class="btn-secondary" id="linkDiscordNavBtn" href="link-discord" hidden>Link VBR Account</a>
           <button class="btn-secondary" id="logoutBtn" type="button" hidden>Sign Out</button>
         </div>
         <div class="hint">Discord OAuth verifies your account and loads your saved rank card automatically.</div>
@@ -1169,7 +1168,6 @@
       stepStyle: document.getElementById("stepStyle"),
       stepPreview: document.getElementById("stepPreview"),
       discordLoginBtn: document.getElementById("discordLoginBtn"),
-      linkDiscordNavBtn: document.getElementById("linkDiscordNavBtn"),
       logoutBtn: document.getElementById("logoutBtn"),
       linkBanner: document.getElementById("linkBanner"),
       authAvatar: document.getElementById("authAvatar"),
@@ -1250,14 +1248,11 @@
       if (meta.authenticated && !meta.linked) {
         els.linkBanner.hidden = false;
         els.linkBanner.innerHTML = `Your Discord account is not linked to a VBR account yet. <a href="link-discord">Link your account</a> or continue customizing your draft.`;
-        els.linkDiscordNavBtn.hidden = false;
       } else if (meta.authenticated && meta.inGuild === false) {
         els.linkBanner.hidden = false;
         els.linkBanner.innerHTML = `Linked${meta.linkedPlayFabId ? ` (<code>${meta.linkedPlayFabId}</code>)` : ""}, but not currently in the Discord server. <a href="${DISCORD_INVITE_URL}" target="_blank" rel="noopener noreferrer">Join Discord</a>.`;
-        els.linkDiscordNavBtn.hidden = true;
       } else {
         els.linkBanner.hidden = true;
-        els.linkDiscordNavBtn.hidden = true;
       }
 
       Object.values(cfsControls).forEach((ctl) => ctl.sync(cfg));
