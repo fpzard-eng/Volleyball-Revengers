@@ -3,62 +3,96 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Link Account - Volleyball Revengers</title>
+    <title>Link Account — Volleyball Revengers | Lizard Society</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
     <script src="https://download.playfab.com/PlayFabClientApi.js"></script>
     <style>
         :root {
-            --bg-main: #060709;
-            --bg-card: rgba(18, 22, 31, 0.9);
-            --bg-nav: rgba(10, 12, 16, 0.92);
-            --text-main: #ffffff;
-            --text-muted: #9ba3b4;
-            --border-color: rgba(255, 255, 255, 0.15);
-            --border-glow: rgba(30, 144, 216, 0.65);
-            --accent-glow: rgba(30, 144, 216, 0.35);
-            --holo-gradient: linear-gradient(135deg, #1E90D8 0%, #ffffff 50%, #1E90D8 100%);
-            --btn-gradient: linear-gradient(135deg, #1E90D8 0%, #1572a8 100%);
-            --discord-btn: #5865F2;
-            --discord-btn-hover: #4752C4;
-            --meta-btn: #0668E1;
-            --meta-btn-hover: #0555B8;
-            --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.85);
+            --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+            --bg-main: #06080d;
+            --bg-card: rgba(16, 21, 31, 0.9);
+            --bg-card-hover: rgba(24, 31, 46, 0.96);
+            --bg-nav: rgba(9, 12, 19, 0.88);
+            --bg-subtle: rgba(255, 255, 255, 0.04);
+            --text-main: #f4f7fb;
+            --text-muted: #98a3b8;
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-glow: rgba(56, 189, 248, 0.55);
+            --accent: #1e90d8;
+            --accent-glow: rgba(30, 144, 216, 0.25);
+            --holo-gradient: linear-gradient(125deg, #38bdf8 0%, #ffffff 48%, #1e90d8 100%);
+            --btn-gradient: linear-gradient(135deg, #259ae6 0%, #136ba3 100%);
+            --btn-hover: linear-gradient(135deg, #38bdf8 0%, #1982c4 100%);
+            --discord-btn: linear-gradient(135deg, #5865f2 0%, #434ed1 100%);
+            --discord-btn-hover: linear-gradient(135deg, #6875ff 0%, #4d58df 100%);
+            --meta-btn: linear-gradient(135deg, #0b73f5 0%, #0555b8 100%);
+            --meta-btn-hover: linear-gradient(135deg, #1d82ff 0%, #0763d4 100%);
+
+            --shadow-nav: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px -12px rgba(0, 0, 0, 0.72);
+            --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 6px 16px -6px rgba(0, 0, 0, 0.65);
+            --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 56px -18px rgba(0, 0, 0, 0.86), 0 6px 16px -6px rgba(0, 0, 0, 0.55);
+            --shadow-btn: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 12px 24px -10px rgba(0, 0, 0, 0.65);
         }
 
         [data-theme="light"] {
-            --bg-main: #f9f3f3;
-            --bg-card: rgba(255, 255, 255, 0.96);
-            --bg-nav: rgba(250, 245, 245, 0.95);
+            --bg-main: #f8f4f4;
+            --bg-card: rgba(255, 255, 255, 0.95);
+            --bg-card-hover: #ffffff;
+            --bg-nav: rgba(252, 247, 247, 0.92);
+            --bg-subtle: rgba(15, 23, 42, 0.04);
             --text-main: #0f172a;
-            --text-muted: #64748b;
-            --border-color: rgba(0, 0, 0, 0.14);
-            --border-glow: rgba(220, 38, 38, 0.6);
-            --accent-glow: rgba(220, 38, 38, 0.25);
-            --holo-gradient: linear-gradient(135deg, #dc2626 0%, #000000 50%, #dc2626 100%);
+            --text-muted: #5b667a;
+            --border-color: rgba(15, 23, 42, 0.12);
+            --border-glow: rgba(220, 38, 38, 0.5);
+            --accent: #dc2626;
+            --accent-glow: rgba(220, 38, 38, 0.18);
+            --holo-gradient: linear-gradient(125deg, #dc2626 0%, #111827 50%, #b91c1c 100%);
             --btn-gradient: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
-            --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.12);
+            --btn-hover: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+
+            --shadow-nav: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+            --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 14px -8px rgba(15, 23, 42, 0.18);
+            --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 22px 48px -18px rgba(15, 23, 42, 0.2), 0 6px 14px -6px rgba(15, 23, 42, 0.08);
+            --shadow-btn: 0 1px 0 rgba(255, 255, 255, 0.24) inset, 0 12px 22px -10px rgba(15, 23, 42, 0.28);
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--border-glow);
+            outline-offset: 2px;
+        }
 
         body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-family: var(--font-sans);
             background-color: var(--bg-main);
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
         body::before {
             content: '';
             position: fixed;
-            top: -15%;
+            top: -18%;
             left: 50%;
             transform: translateX(-50%);
-            width: 85vw;
-            height: 500px;
-            background: radial-gradient(circle, var(--accent-glow) 0%, rgba(0,0,0,0) 70%);
+            width: 88vw;
+            height: 520px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
             pointer-events: none;
             z-index: 0;
         }
@@ -67,46 +101,128 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 14px 28px;
+            padding: 14px 32px;
             background: var(--bg-nav);
-            backdrop-filter: blur(16px);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
             border-bottom: 1px solid var(--border-color);
             position: sticky;
             top: 0;
-            z-index: 10;
+            z-index: 100;
+            box-shadow: var(--shadow-nav);
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             text-decoration: none;
-            font-weight: 900;
-            letter-spacing: 1px;
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1rem;
+            letter-spacing: 0.12em;
             text-transform: uppercase;
             background: var(--holo-gradient);
+            background-size: 200% auto;
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
+            animation: holoGlow 5s linear infinite;
         }
 
-        .header-actions { display: flex; align-items: center; gap: 10px; }
+        @keyframes holoGlow {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
 
-        .theme-btn {
-            background: var(--bg-card);
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            flex-shrink: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .home-link-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
             border-radius: 10px;
-            padding: 8px 12px;
-            cursor: pointer;
-            font-size: 0.9rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 700;
+            box-shadow: var(--shadow-control);
+            transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
         }
+
+        .home-link-btn:hover {
+            border-color: var(--border-glow);
+            background: var(--bg-card-hover);
+            transform: translateY(-1px);
+        }
+
+        .theme-toggle-btn {
+            appearance: none;
+            display: inline-flex;
+            align-items: center;
+            position: relative;
+            width: 74px;
+            height: 36px;
+            padding: 3px;
+            border-radius: 9999px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28), var(--shadow-control);
+            cursor: pointer;
+            user-select: none;
+            transition: border-color 0.2s ease, background 0.25s ease;
+        }
+
+        .theme-toggle-btn:hover { border-color: var(--border-glow); }
+        .theme-toggle-btn:active { transform: scale(0.97); }
+
+        .theme-toggle-option {
+            flex: 1;
+            text-align: center;
+            font-size: 0.85rem;
+            line-height: 1;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .theme-toggle-thumb {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--btn-gradient);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 1;
+        }
+
+        [data-theme="light"] .theme-toggle-thumb { transform: translateX(38px); }
 
         main {
             flex: 1;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 32px 20px;
+            padding: 36px 20px;
             position: relative;
             z-index: 1;
         }
@@ -115,10 +231,11 @@
             position: relative;
             background: var(--bg-card);
             backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             border: 1px solid var(--border-color);
             border-radius: 22px;
             padding: 36px 32px;
-            max-width: 460px;
+            max-width: 472px;
             width: 100%;
             text-align: center;
             box-shadow: var(--shadow-card);
@@ -131,7 +248,7 @@
             top: 0;
             left: 0;
             width: 100%;
-            height: 4px;
+            height: 3px;
             background: var(--holo-gradient);
         }
 
@@ -140,82 +257,135 @@
             grid-template-columns: repeat(3, 1fr);
             gap: 8px;
             margin-bottom: 24px;
+            padding: 4px;
+            border-radius: 999px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
         }
 
         .step-pill {
             padding: 8px 6px;
             border-radius: 999px;
-            font-size: 0.75rem;
+            font-family: var(--font-display);
+            font-size: 0.74rem;
             font-weight: 800;
-            letter-spacing: 0.4px;
-            border: 1px solid var(--border-color);
+            letter-spacing: 0.04em;
             color: var(--text-muted);
-            background: rgba(255, 255, 255, 0.03);
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .step-pill.active {
             color: var(--text-main);
-            border-color: var(--border-glow);
-            box-shadow: 0 0 16px var(--accent-glow);
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border-glow);
+            box-shadow: 0 4px 14px -6px var(--accent-glow);
         }
 
         .step-pill.done {
             color: #22c55e;
-            border-color: rgba(34, 197, 94, 0.5);
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.35);
         }
 
-        h2 { font-size: 1.75rem; font-weight: 900; margin-bottom: 8px; }
-        .subtitle { color: var(--text-muted); font-size: 0.94rem; margin-bottom: 24px; line-height: 1.5; }
+        h2 {
+            font-family: var(--font-display);
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
 
-        .btn-stack, .input-group { display: flex; flex-direction: column; gap: 12px; }
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.94rem;
+            font-weight: 500;
+            margin-bottom: 24px;
+            line-height: 1.55;
+        }
+
+        .btn-stack, .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
 
         .discord-btn, .meta-btn, .submit-btn, .secondary-btn, .action-link-btn {
+            appearance: none;
             border: none;
             padding: 14px 20px;
             border-radius: 12px;
+            font-family: var(--font-display);
             font-weight: 800;
-            font-size: 0.98rem;
+            font-size: 0.95rem;
+            letter-spacing: 0.02em;
             cursor: pointer;
             width: 100%;
             text-decoration: none;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
+            box-shadow: var(--shadow-btn);
+            transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
         }
 
-        .discord-btn:hover, .meta-btn:hover:not(:disabled), .submit-btn:hover:not(:disabled), .action-link-btn:hover {
-            transform: translateY(-1px);
+        .discord-btn:hover:not(:disabled),
+        .meta-btn:hover:not(:disabled),
+        .submit-btn:hover:not(:disabled),
+        .action-link-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
         }
 
-        .discord-btn { background: var(--discord-btn); color: #fff; }
-        .discord-btn:hover { background: var(--discord-btn-hover); }
+        .discord-btn:active:not(:disabled),
+        .meta-btn:active:not(:disabled),
+        .submit-btn:active:not(:disabled),
+        .secondary-btn:active:not(:disabled),
+        .action-link-btn:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+        }
 
-        .meta-btn { background: var(--meta-btn); color: #fff; }
+        .discord-btn {
+            background: var(--discord-btn);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .discord-btn:hover:not(:disabled) { background: var(--discord-btn-hover); }
+
+        .meta-btn {
+            background: var(--meta-btn);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
         .meta-btn:hover:not(:disabled) { background: var(--meta-btn-hover); }
-        .meta-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        .submit-btn { background: var(--btn-gradient); color: #fff; }
+        .submit-btn {
+            background: var(--btn-gradient);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .submit-btn:hover:not(:disabled) { background: var(--btn-hover); }
 
         .secondary-btn {
-            background: rgba(255, 255, 255, 0.07);
+            background: var(--bg-subtle);
             color: var(--text-main);
             border: 1px solid var(--border-color);
             padding: 12px 16px;
-            font-size: 0.92rem;
+            font-size: 0.9rem;
+            box-shadow: var(--shadow-control);
         }
-
-        .secondary-btn:hover { border-color: var(--border-glow); }
+        .secondary-btn:hover:not(:disabled) {
+            border-color: var(--border-glow);
+            background: var(--bg-card-hover);
+        }
 
         .action-link-btn {
             background: var(--discord-btn);
             color: #fff;
             flex: 1 1 160px;
             padding: 12px 16px;
-            font-size: 0.92rem;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255, 255, 255, 0.16);
         }
-
-        .action-link-btn:hover { background: var(--discord-btn-hover); }
+        .action-link-btn:hover:not(:disabled) { background: var(--discord-btn-hover); }
 
         #backHomeBtn {
             flex: 1 1 140px;
@@ -224,67 +394,88 @@
 
         .option-card {
             text-align: left;
-            padding: 14px 16px;
-            border-radius: 14px;
+            padding: 15px 16px;
+            border-radius: 16px;
             border: 1px solid var(--border-color);
-            background: rgba(255, 255, 255, 0.03);
+            background: var(--bg-subtle);
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 8px;
+            transition: border-color 0.2s ease, background 0.2s ease;
         }
 
-        .option-title { font-size: 0.95rem; font-weight: 800; }
-        .option-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+        .option-card:hover { border-color: var(--border-glow); }
+
+        .option-desc {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
 
         .code-panel {
             margin-top: 6px;
             display: none;
             flex-direction: column;
             gap: 12px;
-            padding-top: 8px;
+            padding-top: 12px;
             border-top: 1px solid var(--border-color);
         }
 
         .code-input {
-            background: rgba(31, 40, 51, 0.65);
+            background: var(--bg-main);
             border: 1px solid var(--border-color);
-            color: #fff;
+            color: var(--text-main);
             padding: 14px;
             border-radius: 12px;
+            font-family: var(--font-mono);
             font-size: 1.5rem;
+            font-variant-numeric: tabular-nums;
             text-align: center;
-            letter-spacing: 5px;
-            font-weight: 900;
+            letter-spacing: 0.22em;
+            font-weight: 700;
             outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .code-input:focus {
             border-color: var(--border-glow);
-            box-shadow: 0 0 18px var(--accent-glow);
+            box-shadow: 0 0 0 3px var(--accent-glow);
         }
 
         .user-profile {
             display: flex;
             align-items: center;
-            justify-content: center;
             gap: 12px;
-            padding: 10px 14px;
-            border-radius: 12px;
+            padding: 12px 14px;
+            border-radius: 14px;
             border: 1px solid var(--border-color);
-            background: rgba(255, 255, 255, 0.03);
+            background: var(--bg-subtle);
             margin-bottom: 4px;
         }
 
-        .user-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid var(--border-glow);
+        }
 
         .linked-banner {
             padding: 14px 16px;
             border-radius: 14px;
             border: 1px solid rgba(34, 197, 94, 0.45);
-            background: rgba(34, 197, 94, 0.08);
+            background: rgba(34, 197, 94, 0.09);
             text-align: left;
             font-size: 0.88rem;
-            line-height: 1.45;
+            line-height: 1.5;
+        }
+
+        .linked-banner code {
+            font-family: var(--font-mono);
+            background: rgba(0, 0, 0, 0.22);
+            padding: 2px 6px;
+            border-radius: 6px;
         }
 
         .status-box {
@@ -292,27 +483,61 @@
             min-height: 22px;
             font-size: 0.9rem;
             font-weight: 700;
-            line-height: 1.45;
+            line-height: 1.5;
         }
-        
-        button:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        button:disabled, input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        @media (max-width: 640px) {
+            header { padding: 14px 18px; }
+            .brand-label { display: none; }
+            .link-card { padding: 28px 20px; border-radius: 18px; }
+        }
     </style>
 </head>
 <body>
 
 <header>
-    <a class="brand" href="home">Volleyball Revengers</a>
+    <a class="brand" href="home">
+        <img src="logo.png" alt="Lizard Society Logo" class="brand-logo">
+        <span class="brand-label">Volleyball Revengers</span>
+    </a>
     <div class="header-actions">
-        <button class="theme-btn" id="themeBtn" type="button" title="Toggle theme">🌗</button>
+        <a href="home" class="home-link-btn">← Home</a>
+        <button
+            type="button"
+            class="theme-toggle-btn"
+            id="themeBtn"
+            role="switch"
+            aria-checked="false"
+            aria-label="Toggle light mode"
+            title="Toggle Dark / Light Mode"
+        >
+            <span class="theme-toggle-thumb" aria-hidden="true"></span>
+            <span class="theme-toggle-option" aria-hidden="true">🌙</span>
+            <span class="theme-toggle-option" aria-hidden="true">☀️</span>
+        </button>
     </div>
 </header>
 
 <main>
     <div class="link-card">
-        <div class="stepper">
-            <div class="step-pill active" id="pill-1">1. Discord</div>
-            <div class="step-pill" id="pill-2">2. Method</div>
-            <div class="step-pill" id="pill-3">3. Linked</div>
+        <div class="stepper" role="list" aria-label="Account linking steps">
+            <div class="step-pill active" id="pill-1" role="listitem">1. Discord</div>
+            <div class="step-pill" id="pill-2" role="listitem">2. Method</div>
+            <div class="step-pill" id="pill-3" role="listitem">3. Linked</div>
         </div>
 
         <h2>Link Your VBR Account</h2>
@@ -331,7 +556,7 @@
                 <img id="avatar" class="user-avatar" src="" alt="Avatar">
                 <div style="text-align: left;">
                     <div id="username" style="font-weight: 800; font-size: 0.95rem;"></div>
-                    <div style="font-size: 0.75rem; color: var(--text-muted);">Discord authenticated</div>
+                    <div style="font-size: 0.76rem; color: var(--text-muted);">Discord authenticated</div>
                 </div>
             </div>
 
@@ -352,15 +577,15 @@
                     <span class="option-desc">Enter the 6-digit code shown inside Volleyball Revengers.</span>
 
                     <div id="code-panel" class="code-panel">
-                        <input type="text" id="link-code" class="code-input" maxlength="7" placeholder="123-456" oninput="formatCodeInput(this)">
+                        <input type="text" id="link-code" class="code-input" maxlength="7" placeholder="123-456" inputmode="numeric" autocomplete="one-time-code" oninput="formatCodeInput(this)">
                         <button class="secondary-btn" id="confirmCodeBtn" type="button" onclick="verifyAndLinkCode()">Confirm 6-Digit Code</button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div id="status-msg" class="status-box"></div>
-        <div id="redirect-actions" style="display: none; gap: 12px; margin-top: 12px; flex-wrap: wrap;">
+        <div id="status-msg" class="status-box" role="status" aria-live="polite"></div>
+        <div id="redirect-actions" style="display: none; gap: 12px; margin-top: 14px; flex-wrap: wrap;">
             <a id="openDiscordBtn" class="action-link-btn" href="https://discord.com/channels/1024744333250920510/1477846953101496400" target="_blank" rel="noopener noreferrer">Open Discord</a>
             <button id="backHomeBtn" class="secondary-btn" type="button">Back Home</button>
         </div>
@@ -428,14 +653,19 @@
     }
 
     (function initTheme() {
-        const saved = localStorage.getItem("preferred-theme") || "dark";
-        document.documentElement.setAttribute("data-theme", saved);
-        document.getElementById("themeBtn").addEventListener("click", () => {
+        const themeBtn = document.getElementById("themeBtn");
+        function applyTheme(theme) {
+            const isLight = theme === "light";
+            document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+            themeBtn.setAttribute("aria-checked", String(isLight));
+            localStorage.setItem("preferred-theme", isLight ? "light" : "dark");
+        }
+        themeBtn.addEventListener("click", () => {
             const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-            document.documentElement.setAttribute("data-theme", next);
-            localStorage.setItem("preferred-theme", next);
+            applyTheme(next);
             debugLog("log", "theme_toggled", { next });
         });
+        applyTheme(localStorage.getItem("preferred-theme") || "dark");
     })();
 
     function setStep(activeStep) {
