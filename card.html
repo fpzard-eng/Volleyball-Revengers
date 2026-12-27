@@ -272,7 +272,7 @@
     }
     .preset-btn:hover { border-color: var(--border-glow); background: var(--badge-bg); transform: translateY(-1px); }
 
-    canvas { width: 100%; height: auto; display: block; border-radius: 16px; background: #071324; border: 1px solid rgba(255, 255, 255, 0.1); }
+    canvas { width: 100%; aspect-ratio: 1000 / 240; height: auto; display: block; border-radius: 16px; background: #071324; border: 1px solid rgba(255, 255, 255, 0.1); }
     .preview-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 0.83rem; color: var(--muted); }
     .contrast-warn { color: var(--warn); font-weight: 600; }
 
@@ -468,9 +468,12 @@
     <section class="stage" id="stageStyle" aria-labelledby="stepStyle" hidden>
       <div class="grid">
         <section class="panel">
-          <div class="panel-title"><span>Identity, Text &amp; Glow</span></div>
+          <div class="panel-title"><span>Identity, Text, Background &amp; Glow</span></div>
           <div class="style-block">
             <div class="field" id="cfs-text"></div>
+          </div>
+          <div class="style-block">
+            <div class="field" id="cfs-bgColor"></div>
           </div>
           <div class="style-block">
             <div class="style-block-head">
@@ -498,6 +501,7 @@
                 <input id="sampleRank" type="text" value="4" maxlength="10" placeholder="Rank" />
                 <input id="sampleLevel" type="number" value="24" min="0" max="999" placeholder="Level" />
                 <input id="sampleXp" type="number" value="1650" min="0" max="999999" placeholder="XP" />
+                <input id="sampleNeededXp" type="number" value="2500" min="1" max="999999" placeholder="Needed XP" />
               </div>
             </details>
           </div>
@@ -526,7 +530,7 @@
             <div id="cfs-xpBar" style="margin-top: 10px;"></div>
           </div>
 
-                    <div class="style-block">
+          <div class="style-block">
             <div class="style-block-head">
               <label for="wingStyle" style="margin: 0;">Wing Style</label>
               <span class="style-badge">PRISM • HOLO SLASH</span>
@@ -577,11 +581,13 @@
           <div class="summary-item"><div class="summary-label">Discord ID</div><div class="summary-value" id="sumDiscordId">—</div></div>
           <div class="summary-item"><div class="summary-label">Styles</div><div class="summary-value" id="sumStyles">—</div></div>
           <div class="summary-item"><div class="summary-label">Sync State</div><div class="summary-value" id="sumSync">Draft</div></div>
+          <div class="summary-item"><div class="summary-label">Saved Snapshot</div><div class="summary-value" id="sumSaved">None</div></div>
         </div>
         <div class="actions">
           <button class="btn-secondary" id="backToStyleBtn" type="button">← Back to Style Card</button>
           <button class="btn-primary" id="saveBtn" type="button">Save Rank Card</button>
           <button class="btn-secondary" id="revertBtn" type="button" disabled>Revert Saved</button>
+          <button class="btn-secondary" id="copyJsonBtn" type="button">Copy JSON</button>
           <button class="btn-secondary" id="shareBtn" type="button">Copy Share Link</button>
           <button class="btn-secondary" id="downloadBtn" type="button">Download PNG</button>
           <button class="btn-ghost" id="resetBtn" type="button">Reset Defaults</button>
@@ -608,6 +614,7 @@
     const BOT_SERVER_URL = (window.__VBR_API_BASE__ || "https://vbr-assistant-coach.onrender.com").replace(/\/$/, "");
     const DISCORD_INVITE_URL = "https://discord.gg/uNxfvJCVCm";
     const SESSION_STORAGE_KEY = "vbr_discord_oauth_user";
+    const OAUTH_STATE_KEY = "vbr_discord_oauth_state";
 
     const params = new URLSearchParams(location.search);
     const GUILD_ID = params.get("guildId") || DISCORD_GUILD_ID;
@@ -616,7 +623,7 @@
     const ID_RE = /^\d{17,20}$/;
     const MODES = new Set(["standard", "gradient", "holographic"]);
     const BAR_STYLES = new Set(["prism", "charge", "standard", "gradient", "holographic", "sliced", "lighting", "fire", "wind", "segmented", "neon"]);
-    const WING_STYLES = new Set(["prism", "spike-wing", "holo", "solid", "split", "chevron", "cyber", "wave", "dual-slash"]);
+    const WING_STYLES = new Set(["prism", "holo", "solid", "split", "chevron", "cyber", "wave", "dual-slash"]);
     const RING_STYLES = new Set(["single", "double", "triple-shadow", "accent", "gold", "dashed", "halo", "segmented", "pulse-ring"]);
 
     const clamp = (v, min, max) => Math.max(min, Math.min(max, Number(v)));
@@ -655,13 +662,14 @@
 
     const PRESETS = Object.freeze({
       ocean: { text: makeCfs("standard", "#F8FAFC", "#FFD700", "#38BDF8"), glow: makeCfs("standard", "#00D4FF", "#38BDF8", "#A855F7"), xpBar: makeCfs("holographic", "#00D4FF", "#38BDF8", "#FFD700"), wing: makeCfs("holographic", "#1E90D8", "#00D4FF", "#FFD700"), ring: makeCfs("gradient", "#00D4FF", "#FFD700", "#A855F7"), bgColor: makeCfs("gradient", "#071324", "#0E223D", "#142F52"), barStyle: "prism", wingStyle: "prism", ringStyle: "double" },
-      gold: { text: makeCfs("gradient", "#FFFBEB", "#FDE047", "#F97316"), glow: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), xpBar: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), wing: makeCfs("gradient", "#B45309", "#FFD700", "#FDE047"), ring: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), bgColor: makeCfs("gradient", "#1B1404", "#332408", "#4A330B"), barStyle: "charge", wingStyle: "spike-wing", ringStyle: "triple-shadow" },
-      crimson: { text: makeCfs("standard", "#FFF1F2", "#FDA4AF", "#FFD700"), glow: makeCfs("standard", "#FF4B4B", "#FB7185", "#FFD700"), xpBar: makeCfs("gradient", "#FF4B4B", "#FFD700", "#FB7185"), wing: makeCfs("gradient", "#991B1B", "#FF4B4B", "#FFD700"), ring: makeCfs("standard", "#FF4B4B", "#FFD700", "#FB7185"), bgColor: makeCfs("gradient", "#1E0910", "#380E1B", "#4F1325"), barStyle: "sliced", wingStyle: "spike-wing", ringStyle: "double" },
+      gold: { text: makeCfs("gradient", "#FFFBEB", "#FDE047", "#F97316"), glow: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), xpBar: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), wing: makeCfs("gradient", "#B45309", "#FFD700", "#FDE047"), ring: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), bgColor: makeCfs("gradient", "#1B1404", "#332408", "#4A330B"), barStyle: "charge", wingStyle: "prism", ringStyle: "triple-shadow" },
+      crimson: { text: makeCfs("standard", "#FFF1F2", "#FDA4AF", "#FFD700"), glow: makeCfs("standard", "#FF4B4B", "#FB7185", "#FFD700"), xpBar: makeCfs("gradient", "#FF4B4B", "#FFD700", "#FB7185"), wing: makeCfs("gradient", "#991B1B", "#FF4B4B", "#FFD700"), ring: makeCfs("standard", "#FF4B4B", "#FFD700", "#FB7185"), bgColor: makeCfs("gradient", "#1E0910", "#380E1B", "#4F1325"), barStyle: "sliced", wingStyle: "holo", ringStyle: "double" },
       volt: { text: makeCfs("holographic", "#ECFDF5", "#38BDF8", "#A855F7"), glow: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), xpBar: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), wing: makeCfs("holographic", "#0F766E", "#34D399", "#00D4FF"), ring: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), bgColor: makeCfs("gradient", "#051E19", "#09332A", "#0E4A3D"), barStyle: "prism", wingStyle: "prism", ringStyle: "triple-shadow" }
     });
 
     function normalizeConfig(src) {
       const s = src?.style && typeof src.style === "object" ? src.style : src || {};
+      const rawWing = s.wingStyle === "spike-wing" ? "prism" : s.wingStyle;
       return {
         text: makeCfs(s.text?.mode, s.text?.c1 ?? src?.fontColor ?? DEFAULTS.text.c1, s.text?.c2 ?? DEFAULTS.text.c2, s.text?.c3 ?? DEFAULTS.text.c3),
         glowEnabled: typeof s.glowEnabled === "boolean" ? s.glowEnabled : DEFAULTS.glowEnabled,
@@ -670,7 +678,7 @@
         xpBar: makeCfs(s.xpBar?.mode, s.xpBar?.c1 ?? src?.xpBarColor ?? DEFAULTS.xpBar.c1, s.xpBar?.c2 ?? DEFAULTS.xpBar.c2, s.xpBar?.c3 ?? DEFAULTS.xpBar.c3),
         barStyle: BAR_STYLES.has(s.barStyle) ? s.barStyle : DEFAULTS.barStyle,
         wing: makeCfs(s.wing?.mode, s.wing?.c1 ?? DEFAULTS.wing.c1, s.wing?.c2 ?? DEFAULTS.wing.c2, s.wing?.c3 ?? DEFAULTS.wing.c3),
-        wingStyle: WING_STYLES.has(s.wingStyle) ? s.wingStyle : DEFAULTS.wingStyle,
+        wingStyle: WING_STYLES.has(rawWing) ? rawWing : DEFAULTS.wingStyle,
         ring: makeCfs(s.ring?.mode, s.ring?.c1 ?? DEFAULTS.ring.c1, s.ring?.c2 ?? DEFAULTS.ring.c2, s.ring?.c3 ?? DEFAULTS.ring.c3),
         ringStyle: RING_STYLES.has(s.ringStyle) ? s.ringStyle : DEFAULTS.ringStyle,
         bgColor: makeCfs(s.bgColor?.mode, s.bgColor?.c1 ?? (typeof src?.bgColor === "string" ? src.bgColor : DEFAULTS.bgColor.c1), s.bgColor?.c2 ?? DEFAULTS.bgColor.c2, s.bgColor?.c3 ?? DEFAULTS.bgColor.c3),
@@ -726,108 +734,88 @@
       };
     }
 
-    
+    function createOAuthState() {
+      const bytes = new Uint8Array(12);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
     function createRankCardApi(baseUrl) {
       const cleanBase = baseUrl.replace(/\/$/, "");
       async function postRankCard(payload, signal) {
-    const res = await fetch(`${cleanBase}/api/rank-card`, {
-      method: "POST",
-      mode: "cors",
-      credentials: "omit",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify(payload),
-      signal
-    });
-
-    const text = await res.text();
-    let data = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch {
-      throw new Error(`HTTP ${res.status}: non-JSON response`);
-    }
-
-    if (!res.ok || !data || data.ok === false) {
-      throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
-    }
-    return data;
-  }
-
-  return {
-    getOAuthAuthorizeUrl(redirectUri) {
-      const u = new URL("https://discord.com/api/oauth2/authorize");
-      u.searchParams.set("client_id", DISCORD_CLIENT_ID);
-      u.searchParams.set("redirect_uri", redirectUri);
-      u.searchParams.set("response_type", "token");
-      u.searchParams.set("scope", "identify");
-      return u.toString();
-    },
-    async fetchDiscordUser(accessToken) {
-      const res = await fetch("https://discord.com/api/users/@me", {
-        headers: { authorization: `Bearer ${accessToken}` }
-      });
-      if (!res.ok) throw new Error("Failed to fetch Discord profile.");
-      const user = await res.json();
-      if (!user?.id || !ID_RE.test(String(user.id))) throw new Error("Invalid Discord user response.");
-      return user;
-    },
-    async checkUserInfo(discordId, guildId) {
-      try {
-        const res = await fetch(
-          `${cleanBase}/api/user-info?discordId=${encodeURIComponent(discordId)}&guildId=${encodeURIComponent(guildId)}`,
-          { mode: "cors", credentials: "omit" }
-        );
-        const data = await res.json();
-        return {
-          linked: Boolean(data?.linked),
-          inGuild: typeof data?.inGuild === "boolean" ? data.inGuild : null,
-          playFabId: data?.playFabId || "",
-          displayName: data?.displayName || ""
-        };
-      } catch {
-        return { linked: false, inGuild: null, playFabId: "", displayName: "" };
+        const res = await fetch(`${cleanBase}/api/rank-card`, {
+          method: "POST",
+          mode: "cors",
+          credentials: "omit",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(payload),
+          signal
+        });
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { throw new Error(`HTTP ${res.status}: non-JSON response`); }
+        if (!res.ok || !data || data.ok === false) throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
+        return data;
       }
-    },
-    async load(guildId, discordId) {
-      const res = await fetch(
-        `${cleanBase}/api/rank-card?guildId=${encodeURIComponent(guildId)}&discordId=${encodeURIComponent(discordId)}`,
-        { mode: "cors", credentials: "omit" }
-      );
-      const text = await res.text();
-      let data;
-      try { data = JSON.parse(text); } catch { throw new Error("Server returned non-JSON response."); }
-      if (!res.ok || !data?.ok) throw new Error(data?.error || "Unable to load rank card.");
-      return data;
-    },
-    async save(payload, outerSignal) {
-      // Wake Render free/idle instance once before retrying if the first attempt fails at network level
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 20000);
-        const onAbort = () => controller.abort();
-        outerSignal?.addEventListener("abort", onAbort, { once: true });
 
-        try {
-          return await postRankCard(payload, controller.signal);
-        } catch (err) {
-          const isNetworkOrTimeout = err?.name === "TypeError" || err?.name === "AbortError";
-          if (attempt === 0 && isNetworkOrTimeout && !outerSignal?.aborted) {
-            setStatus("Server was waking up — retrying save…");
-            await new Promise((r) => setTimeout(r, 1500));
-            continue;
+      return {
+        getOAuthAuthorizeUrl(redirectUri, state) {
+          const u = new URL("https://discord.com/api/oauth2/authorize");
+          u.searchParams.set("client_id", DISCORD_CLIENT_ID);
+          u.searchParams.set("redirect_uri", redirectUri);
+          u.searchParams.set("response_type", "token");
+          u.searchParams.set("scope", "identify");
+          if (state) u.searchParams.set("state", state);
+          return u.toString();
+        },
+        async fetchDiscordUser(accessToken) {
+          const res = await fetch("https://discord.com/api/users/@me", { headers: { authorization: `Bearer ${accessToken}` } });
+          if (!res.ok) throw new Error("Failed to fetch Discord profile.");
+          const user = await res.json();
+          if (!user?.id || !ID_RE.test(String(user.id))) throw new Error("Invalid Discord user response.");
+          return user;
+        },
+        async checkUserInfo(discordId, guildId) {
+          try {
+            const res = await fetch(`${cleanBase}/api/user-info?discordId=${encodeURIComponent(discordId)}&guildId=${encodeURIComponent(guildId)}`, { mode: "cors", credentials: "omit" });
+            const data = await res.json();
+            return { linked: Boolean(data?.linked), inGuild: typeof data?.inGuild === "boolean" ? data.inGuild : null, playFabId: data?.playFabId || "", displayName: data?.displayName || "" };
+          } catch {
+            return { linked: false, inGuild: null, playFabId: "", displayName: "" };
           }
-          throw err;
-        } finally {
-          clearTimeout(timeoutId);
-          outerSignal?.removeEventListener("abort", onAbort);
+        },
+        async load(guildId, discordId) {
+          const res = await fetch(`${cleanBase}/api/rank-card?guildId=${encodeURIComponent(guildId)}&discordId=${encodeURIComponent(discordId)}`, { mode: "cors", credentials: "omit" });
+          const text = await res.text();
+          let data;
+          try { data = JSON.parse(text); } catch { throw new Error("Server returned non-JSON response."); }
+          if (!res.ok || !data?.ok) throw new Error(data?.error || "Unable to load rank card.");
+          return data;
+        },
+        async save(payload, outerSignal) {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 20000);
+            const onAbort = () => controller.abort();
+            outerSignal?.addEventListener("abort", onAbort, { once: true });
+            try {
+              return await postRankCard(payload, controller.signal);
+            } catch (err) {
+              const isNetworkOrTimeout = err?.name === "TypeError" || err?.name === "AbortError";
+              if (attempt === 0 && isNetworkOrTimeout && !outerSignal?.aborted) {
+                setStatus("Server was waking up — retrying save…");
+                await new Promise((r) => setTimeout(r, 1500));
+                continue;
+              }
+              throw err;
+            } finally {
+              clearTimeout(timeoutId);
+              outerSignal?.removeEventListener("abort", onAbort);
+            }
+          }
         }
-      }
+      };
     }
-  };
-}
 
     function makeCfsPaint(ctx, cfs, x0, y0, x1, y1) {
       if (cfs.mode === "standard") return cfs.c1;
@@ -862,9 +850,22 @@
       ctx.arcTo(x, y + h, x, y, radius); ctx.arcTo(x, y, x + w, y, radius); ctx.closePath();
     }
 
-    function renderCardCanvas(canvas, cfg, meta) {
+    function syncCanvasDpr(canvas) {
+      const logicalW = 1000, logicalH = 240;
+      const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+      const targetW = Math.round(logicalW * dpr);
+      const targetH = Math.round(logicalH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
       const ctx = canvas.getContext("2d");
-      const { width, height } = canvas;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: logicalW, height: logicalH };
+    }
+
+    function renderCardCanvas(canvas, cfg, meta) {
+      const { ctx, width, height } = syncCanvasDpr(canvas);
 
       ctx.fillStyle = makeCfsPaint(ctx, cfg.bgColor, 0, 0, width, height);
       ctx.fillRect(0, 0, width, height);
@@ -884,26 +885,14 @@
         ctx.restore();
       }
 
-      // Upgraded Wing Renderer
       const wingTopX = 724, wingBotX = 842;
       ctx.save();
       ctx.beginPath();
-      if (cfg.wingStyle === "spike-wing") {
-        // Unique court-spike silhouette with a sharp mid-wing nose and trailing slipstreams
-        ctx.moveTo(wingTopX + 26, 0);
-        ctx.lineTo(width, 0);
-        ctx.lineTo(width, height);
-        ctx.lineTo(wingBotX + 18, height);
-        ctx.lineTo(wingBotX - 58, height * 0.62);
-        ctx.lineTo(wingTopX - 28, height * 0.44);
-        ctx.closePath();
-      } else {
-        ctx.moveTo(wingTopX, 0);
-        ctx.lineTo(width, 0);
-        ctx.lineTo(width, height);
-        ctx.lineTo(wingBotX, height);
-        ctx.closePath();
-      }
+      ctx.moveTo(wingTopX, 0);
+      ctx.lineTo(width, 0);
+      ctx.lineTo(width, height);
+      ctx.lineTo(wingBotX, height);
+      ctx.closePath();
 
       if (cfg.wingStyle === "solid") ctx.fillStyle = cfg.wing.c1;
       else if (cfg.wingStyle === "split") {
@@ -919,7 +908,6 @@
       ctx.clip();
 
       if (cfg.wingStyle === "prism") {
-        // Faceted refractive shards across the wing
         const facets = [
           [[wingTopX - 20, 0], [wingTopX + 120, 0], [wingTopX + 40, 120]],
           [[wingTopX + 120, 0], [width, 0], [wingTopX + 160, 145]],
@@ -935,16 +923,6 @@
           ctx.fillStyle = i % 2 === 0 ? "rgba(255, 255, 255, 0.22)" : "rgba(7, 19, 36, 0.16)";
           ctx.fill();
         });
-      } else if (cfg.wingStyle === "spike-wing") {
-        // High-velocity diagonal spike streaks
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
-        ctx.lineWidth = 3;
-        for (let y = -20; y < height + 60; y += 34) {
-          ctx.beginPath();
-          ctx.moveTo(wingTopX - 20, y);
-          ctx.lineTo(width + 20, y - 68);
-          ctx.stroke();
-        }
       } else if (cfg.wingStyle === "dual-slash") {
         ctx.fillStyle = cfg.wing.c2;
         ctx.beginPath(); ctx.moveTo(wingTopX + 44, 0); ctx.lineTo(wingTopX + 74, 0); ctx.lineTo(wingBotX + 74, height); ctx.lineTo(wingBotX + 44, height); ctx.closePath(); ctx.fill();
@@ -972,15 +950,8 @@
       ctx.strokeStyle = cfg.wingStyle === "prism" ? "#ffffff" : cfg.text.c2;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      if (cfg.wingStyle === "spike-wing") {
-        ctx.moveTo(wingTopX + 26, 0);
-        ctx.lineTo(wingTopX - 28, height * 0.44);
-        ctx.lineTo(wingBotX - 58, height * 0.62);
-        ctx.lineTo(wingBotX + 18, height);
-      } else {
-        ctx.moveTo(wingTopX, 0);
-        ctx.lineTo(wingBotX, height);
-      }
+      ctx.moveTo(wingTopX, 0);
+      ctx.lineTo(wingBotX, height);
       ctx.stroke();
       ctx.restore();
 
@@ -989,14 +960,12 @@
         ctx.fillText("VBR", width - 22, height / 2); ctx.restore();
       }
 
-      // Upgraded Avatar Ring Renderer: Single, Double, TripleShadow + legacy styles
       const cx = 104, cy = height / 2, r = 62;
       ctx.save();
       const ringPaint = makeCfsPaint(ctx, cfg.ring, cx - r, cy - r, cx + r, cy + r);
       const glowAlpha = cfg.glowEnabled ? cfg.glowIntensity : 0;
 
       if (cfg.ringStyle === "triple-shadow") {
-        // Three layered offset shadow rings for depth
         const layers = [
           { dx: 10, dy: 8, alpha: 0.28, color: cfg.glow.c1 },
           { dx: 5, dy: 4, alpha: 0.48, color: cfg.ring.c2 },
@@ -1007,42 +976,23 @@
           ctx.beginPath();
           ctx.arc(cx + layer.dx, cy + layer.dy, r + 4, 0, Math.PI * 2);
           ctx.lineWidth = idx === 2 ? 5.5 : 4;
-          ctx.strokeStyle = typeof layer.color === "string" && layer.color.startsWith("#")
-            ? hexToRgba(layer.color, layer.alpha)
-            : layer.color;
-          if (idx === 2 && glowAlpha > 0) {
-            ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha);
-            ctx.shadowBlur = 20;
-          }
+          ctx.strokeStyle = typeof layer.color === "string" && layer.color.startsWith("#") ? hexToRgba(layer.color, layer.alpha) : layer.color;
+          if (idx === 2 && glowAlpha > 0) { ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha); ctx.shadowBlur = 20; }
           ctx.stroke();
           ctx.restore();
         });
       } else if (cfg.ringStyle === "single") {
-        ctx.beginPath();
-        ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = ringPaint;
+        ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = ringPaint;
         if (glowAlpha > 0) { ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha); ctx.shadowBlur = 16; }
         ctx.stroke();
       } else if (cfg.ringStyle === "double") {
-        ctx.beginPath();
-        ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = ringPaint;
+        ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = ringPaint;
         if (glowAlpha > 0) { ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha); ctx.shadowBlur = 18; }
         ctx.stroke();
-
         ctx.shadowBlur = 0;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
-        ctx.lineWidth = 2.6;
-        ctx.strokeStyle = cfg.text.c2;
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, r + 11, 0, Math.PI * 2); ctx.lineWidth = 2.6; ctx.strokeStyle = cfg.text.c2; ctx.stroke();
       } else {
-        if (glowAlpha > 0) {
-          ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha);
-          ctx.shadowBlur = cfg.ringStyle === "halo" ? 32 : 18;
-        }
+        if (glowAlpha > 0) { ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha); ctx.shadowBlur = cfg.ringStyle === "halo" ? 32 : 18; }
         ctx.lineWidth = cfg.ringStyle === "gold" ? 6 : 5;
         ctx.strokeStyle = cfg.ringStyle === "gold" ? "#FFD700" : ringPaint;
         if (cfg.ringStyle === "dashed") ctx.setLineDash([14, 10]);
@@ -1072,7 +1022,6 @@
       ctx.fillStyle = makeCfsPaint(ctx, cfg.text, textX, 112, textX + Math.max(320, ctx.measureText(statsText).width), 142);
       ctx.fillText(statsText, textX, 136);
 
-      // Upgraded XP Bar Renderer: Prism & Charge
       const barX = textX, barY = 164, barW = maxDarkRight - textX, barH = 26;
       const pct = Math.max(0, Math.min(1, meta.xp / Math.max(1, meta.neededXP)));
       const glowHex = cfg.glowEnabled ? cfg.glow.c1 : cfg.xpBar.c1;
@@ -1088,33 +1037,19 @@
       if (pct > 0) {
         const fillW = Math.max(barH, Math.round(barW * pct));
         ctx.save(); roundRect(ctx, barX, barY, barW, barH, barH / 2); ctx.clip();
-
         if (cfg.barStyle === "prism") {
           ctx.fillStyle = makePrismGradient(ctx, barX, barY, barX + barW, barY + barH, 0.96);
           ctx.fillRect(barX, barY, fillW, barH);
-          // Specular prism facets
           ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
           for (let x = barX - 10; x < barX + fillW; x += 36) {
-            ctx.beginPath();
-            ctx.moveTo(x, barY);
-            ctx.lineTo(x + 16, barY);
-            ctx.lineTo(x + 4, barY + barH);
-            ctx.lineTo(x - 12, barY + barH);
-            ctx.closePath();
-            ctx.fill();
+            ctx.beginPath(); ctx.moveTo(x, barY); ctx.lineTo(x + 16, barY); ctx.lineTo(x + 4, barY + barH); ctx.lineTo(x - 12, barY + barH); ctx.closePath(); ctx.fill();
           }
         } else if (cfg.barStyle === "charge") {
           const chargeGrad = ctx.createLinearGradient(barX, barY, barX + fillW, barY);
-          chargeGrad.addColorStop(0, cfg.xpBar.c1);
-          chargeGrad.addColorStop(0.72, cfg.xpBar.c2);
-          chargeGrad.addColorStop(1, "#ffffff");
-          ctx.fillStyle = chargeGrad;
-          ctx.fillRect(barX, barY, fillW, barH);
-          // Capacitor notches
+          chargeGrad.addColorStop(0, cfg.xpBar.c1); chargeGrad.addColorStop(0.72, cfg.xpBar.c2); chargeGrad.addColorStop(1, "#ffffff");
+          ctx.fillStyle = chargeGrad; ctx.fillRect(barX, barY, fillW, barH);
           ctx.fillStyle = "rgba(7, 15, 28, 0.35)";
-          for (let x = barX + 24; x < barX + fillW; x += 24) {
-            ctx.fillRect(x, barY, 3, barH);
-          }
+          for (let x = barX + 24; x < barX + fillW; x += 24) ctx.fillRect(x, barY, 3, barH);
         } else if (cfg.barStyle === "standard") {
           ctx.fillStyle = cfg.xpBar.c1; ctx.fillRect(barX, barY, fillW, barH);
         } else if (cfg.barStyle === "segmented") {
@@ -1195,10 +1130,7 @@
         sync(cfg) {
           const cfs = cfg[key];
           modeEl.value = cfs.mode;
-          cells.forEach((cell) => {
-            cell.picker.value = cfs[cell.slot];
-            cell.hex.value = cfs[cell.slot];
-          });
+          cells.forEach((cell) => { cell.picker.value = cfs[cell.slot]; cell.hex.value = cfs[cell.slot]; });
           cells[0].el.hidden = false;
           cells[1].el.hidden = cfs.mode === "standard";
           cells[2].el.hidden = cfs.mode !== "holographic";
@@ -1259,11 +1191,14 @@
       sampleRank: document.getElementById("sampleRank"),
       sampleLevel: document.getElementById("sampleLevel"),
       sampleXp: document.getElementById("sampleXp"),
+      sampleNeededXp: document.getElementById("sampleNeededXp"),
       sumDiscordId: document.getElementById("sumDiscordId"),
       sumStyles: document.getElementById("sumStyles"),
       sumSync: document.getElementById("sumSync"),
+      sumSaved: document.getElementById("sumSaved"),
       saveBtn: document.getElementById("saveBtn"),
       revertBtn: document.getElementById("revertBtn"),
+      copyJsonBtn: document.getElementById("copyJsonBtn"),
       shareBtn: document.getElementById("shareBtn"),
       downloadBtn: document.getElementById("downloadBtn"),
       resetBtn: document.getElementById("resetBtn"),
@@ -1275,6 +1210,7 @@
 
     const cfsControls = {
       text: mountCfsControl(document.getElementById("cfs-text"), "text", "Text • Color Font Setting", store),
+      bgColor: mountCfsControl(document.getElementById("cfs-bgColor"), "bgColor", "Background • Color Font Setting", store),
       glow: mountCfsControl(document.getElementById("cfs-glow"), "glow", "Glow • Color Font Setting", store),
       xpBar: mountCfsControl(document.getElementById("cfs-xpBar"), "xpBar", "XP Bar • Color Font Setting", store),
       wing: mountCfsControl(document.getElementById("cfs-wing"), "wing", "Wing • Color Font Setting", store),
@@ -1337,10 +1273,12 @@
       els.showGrid.checked = cfg.showGrid;
       els.showWatermark.checked = cfg.showWatermark;
 
+      const lastSaved = store.getLastSaved();
       els.sumDiscordId.textContent = meta.discordId || "Not signed in";
       els.sumStyles.textContent = `${cfg.barStyle} / ${cfg.wingStyle} / ${cfg.ringStyle}`;
       els.sumSync.textContent = meta.saved && !meta.dirty ? "Saved" : (meta.dirty ? "Unsaved draft" : "Ready");
-      els.revertBtn.disabled = !store.getLastSaved();
+      els.sumSaved.textContent = lastSaved ? `${lastSaved.barStyle} / ${lastSaved.wingStyle} / ${lastSaved.ringStyle}` : "None";
+      els.revertBtn.disabled = !lastSaved;
 
       const fgLum = relativeLuminance(cfg.text.c1);
       const bgLum = relativeLuminance(cfg.bgColor.c1);
@@ -1358,22 +1296,14 @@
 
     els.discordLoginBtn.addEventListener("click", () => {
       const redirectUri = location.origin + location.pathname;
-      location.href = api.getOAuthAuthorizeUrl(redirectUri);
+      const state = createOAuthState();
+      try { sessionStorage.setItem(OAUTH_STATE_KEY, state); } catch {}
+      location.href = api.getOAuthAuthorizeUrl(redirectUri, state);
     });
 
     els.logoutBtn.addEventListener("click", () => {
-      try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch {}
-      store.setMeta({
-        authenticated: false,
-        linked: false,
-        inGuild: null,
-        linkedPlayFabId: "",
-        loaded: false,
-        discordId: "",
-        avatarImage: null,
-        avatarUrl: "",
-        stage: "auth"
-      });
+      try { sessionStorage.removeItem(SESSION_STORAGE_KEY); sessionStorage.removeItem(OAUTH_STATE_KEY); } catch {}
+      store.setMeta({ authenticated: false, linked: false, inGuild: null, linkedPlayFabId: "", loaded: false, discordId: "", avatarImage: null, avatarUrl: "", stage: "auth" });
       store.setLastSaved(null);
       setStatus("Signed out of Discord.");
     });
@@ -1390,6 +1320,7 @@
     els.sampleRank.addEventListener("input", () => store.setMeta({ rank: els.sampleRank.value.trim() || "Unranked" }));
     els.sampleLevel.addEventListener("input", () => store.setMeta({ level: clamp(Math.trunc(Number(els.sampleLevel.value) || 0), 0, 999) }));
     els.sampleXp.addEventListener("input", () => store.setMeta({ xp: clamp(Math.trunc(Number(els.sampleXp.value) || 0), 0, 999999) }));
+    els.sampleNeededXp.addEventListener("input", () => store.setMeta({ neededXP: clamp(Math.trunc(Number(els.sampleNeededXp.value) || 1), 1, 999999) }));
 
     document.querySelectorAll("[data-preset]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1401,44 +1332,24 @@
 
     async function completeDiscordSignIn(user) {
       const discordId = String(user.id);
-      const oauthAvatar = user.avatar
-        ? `https://cdn.discordapp.com/avatars/${discordId}/${user.avatar}.png`
-        : "https://cdn.discordapp.com/embed/avatars/0.png";
+      const oauthAvatar = user.avatar ? `https://cdn.discordapp.com/avatars/${discordId}/${user.avatar}.png` : "https://cdn.discordapp.com/embed/avatars/0.png";
       const avatarUrl = sanitizeHttpsUrl(oauthAvatar);
       const avatarImage = await loadImage(avatarUrl);
       const username = user.username ? String(user.username) : store.getMeta().username;
 
-      try {
-        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ id: discordId, username, avatar: user.avatar || null }));
-      } catch {}
-
-      store.setMeta({
-        authenticated: true,
-        discordId,
-        username,
-        avatarUrl,
-        avatarImage
-      });
+      try { sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ id: discordId, username, avatar: user.avatar || null })); } catch {}
+      store.setMeta({ authenticated: true, discordId, username, avatarUrl, avatarImage });
 
       setStatus("Checking Discord link status…");
       const info = await api.checkUserInfo(discordId, GUILD_ID);
-      store.setMeta({
-        linked: info.linked,
-        inGuild: info.inGuild,
-        linkedPlayFabId: info.playFabId
-      });
+      store.setMeta({ linked: info.linked, inGuild: info.inGuild, linkedPlayFabId: info.playFabId });
 
       try {
         const data = await api.load(GUILD_ID, discordId);
         const cfg = normalizeConfig(data.card);
         const cardAvatarUrl = sanitizeHttpsUrl(data.avatarUrl) || avatarUrl;
         const cardAvatarImage = cardAvatarUrl === avatarUrl ? avatarImage : await loadImage(cardAvatarUrl);
-        store.setMeta({
-          loaded: true,
-          username: data.username ? String(data.username) : username,
-          avatarUrl: cardAvatarUrl,
-          avatarImage: cardAvatarImage
-        });
+        store.setMeta({ loaded: true, username: data.username ? String(data.username) : username, avatarUrl: cardAvatarUrl, avatarImage: cardAvatarImage });
         if (!store.getMeta().dirty) store.setConfig(cfg, { dirty: false, saved: false });
         store.setLastSaved(cfg);
         els.previewNote.textContent = `Signed in as ${store.getMeta().username}.`;
@@ -1467,7 +1378,17 @@
       const fragment = new URLSearchParams(location.hash.slice(1));
       const accessToken = fragment.get("access_token");
       if (accessToken) {
+        const returnedState = fragment.get("state") || "";
+        let expectedState = "";
+        try { expectedState = sessionStorage.getItem(OAUTH_STATE_KEY) || ""; sessionStorage.removeItem(OAUTH_STATE_KEY); } catch {}
         history.replaceState(null, "", location.pathname + location.search);
+
+        if (expectedState && returnedState && returnedState !== expectedState) {
+          setStatus("OAuth state mismatch — please sign in again.", "err");
+          goToStage("auth");
+          return;
+        }
+
         setStatus("Signing in to Discord…");
         try {
           const user = await api.fetchDiscordUser(accessToken);
@@ -1480,63 +1401,65 @@
       }
 
       let cachedUser = null;
-      try {
-        const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
-        if (raw) cachedUser = JSON.parse(raw);
-      } catch {}
-
-      if (cachedUser?.id && ID_RE.test(String(cachedUser.id))) {
-        await completeDiscordSignIn(cachedUser);
-        return;
-      }
+      try { const raw = sessionStorage.getItem(SESSION_STORAGE_KEY); if (raw) cachedUser = JSON.parse(raw); } catch {}
+      if (cachedUser?.id && ID_RE.test(String(cachedUser.id))) { await completeDiscordSignIn(cachedUser); return; }
 
       store.setConfig(DEFAULTS, { dirty: false, saved: false });
       goToStage("auth");
       setStatus("");
     }
 
+    function buildPayload() {
+      const cfg = store.getConfig();
+      return {
+        guildId: String(GUILD_ID),
+        discordId: String(store.getMeta().discordId || ""),
+        fontColor: cfg.text.c1,
+        xpBarColor: cfg.xpBar.c1,
+        bgColor: cfg.bgColor.c1,
+        style: cfg
+      };
+    }
+
     els.saveBtn.addEventListener("click", async () => {
-  const discordId = store.getMeta().discordId;
-  if (!store.getMeta().authenticated || !ID_RE.test(discordId)) {
-    setStatus("Sign in with Discord first.", "err");
-    goToStage("auth");
-    return;
-  }
+      const discordId = store.getMeta().discordId;
+      if (!store.getMeta().authenticated || !ID_RE.test(discordId)) {
+        setStatus("Sign in with Discord first.", "err");
+        goToStage("auth");
+        return;
+      }
 
-  const cfg = store.getConfig();
-  const payload = {
-    guildId: String(GUILD_ID),
-    discordId: String(discordId),
-    fontColor: cfg.text.c1,
-    xpBarColor: cfg.xpBar.c1,
-    bgColor: cfg.bgColor.c1,
-    style: cfg
-  };
-  try { localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload)); } catch {}
+      const cfg = store.getConfig();
+      const payload = buildPayload();
+      try { localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload)); } catch {}
 
-  const controller = new AbortController();
-  els.saveBtn.disabled = true;
-  setStatus("Saving rank card…");
-  try {
-    await api.save(payload, controller.signal);
-    store.setConfig(cfg, { dirty: false, saved: true });
-    store.markSaved();
-    setStatus("Saved! Your next /level card will use these settings.", "ok");
-  } catch (err) {
-    const detail = err?.name === "TypeError"
-      ? "Blocked by CORS, DNS, or offline server"
-      : (err?.message || String(err));
-    setStatus(`Save error: ${detail} (draft kept locally)`, "err");
-  } finally {
-    els.saveBtn.disabled = false;
-  }
-});
+      const controller = new AbortController();
+      els.saveBtn.disabled = true;
+      setStatus("Saving rank card…");
+      try {
+        await api.save(payload, controller.signal);
+        store.setConfig(cfg, { dirty: false, saved: true });
+        store.markSaved();
+        setStatus("Saved! Your next /level card will use these settings.", "ok");
+      } catch (err) {
+        const detail = err?.name === "TypeError" ? "Blocked by CORS, DNS, or offline server" : (err?.message || String(err));
+        setStatus(`Save error: ${detail} (draft kept locally)`, "err");
+      } finally {
+        els.saveBtn.disabled = false;
+      }
+    });
 
     els.revertBtn.addEventListener("click", () => {
       const savedCfg = store.getLastSaved();
       if (!savedCfg) return;
       store.setConfig(savedCfg, { dirty: false, saved: true });
       setStatus("Reverted to last saved server configuration.");
+    });
+
+    els.copyJsonBtn.addEventListener("click", async () => {
+      const json = JSON.stringify(buildPayload(), null, 2);
+      try { await navigator.clipboard.writeText(json); setStatus("Rank card JSON copied to clipboard.", "ok"); }
+      catch { setStatus("Clipboard unavailable — check console.", "err"); console.log(json); }
     });
 
     els.shareBtn.addEventListener("click", async () => {
