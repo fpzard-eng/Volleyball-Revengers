@@ -50,6 +50,7 @@ const messageXpCooldowns = new Map();
 const reactionXpCooldowns = new Map();
 const disconnectStreakTracker = new Map();
 const anticheatCooldownTracker = new Map();
+const ALLOWED_GUILD_LOG_KEYS = new Set(['memberJoined', 'memberLeft']);
 const GAME_LOG_EVENTS = new Set([
     'login',
     'logout',
@@ -172,14 +173,14 @@ function getDefaultConfig() {
         welcomeChannelId: null,
         levelsChannelId: null,
         logSettings: {
-            memberKicked: true,
-            memberBanned: true,
-            memberTimedOut: true,
+            memberKicked: false,
+            memberBanned: false,
+            memberTimedOut: false,
             memberJoined: true,
             memberLeft: true,
-            memberRolesAdded: true,
-            memberRolesUpdated: true,
-            memberRolesRemoved: true,
+            memberRolesAdded: false,
+            memberRolesUpdated: false,
+            memberRolesRemoved: false,
             playerBanned: true,
             playerKicked: true,
             playerVcBanned: true,
@@ -195,26 +196,7 @@ function getDefaultConfig() {
             accountUnlinked: true,
             linkConflict: true,
             disconnectStreak: true,
-            anticheatFlag: true,
-            msgDeleted: true,
-            msgEdited: true,
-            msgBulkDeleted: true,
-            commandUsed: true,
-            channelNameUpdated: true,
-            channelPermsUpdated: true,
-            channelCreated: true,
-            channelDeleted: true,
-            roleAdded: true,
-            roleDeleted: true,
-            rolePermsUpdated: true,
-            roleColorUpdated: true,
-            roleNameUpdated: true,
-            inviteCreated: true,
-            inviteDeleted: true,
-            inviteUsed: true,
-            emojiCreated: true,
-            emojiDeleted: true,
-            emojiNameUpdated: true
+            anticheatFlag: true
         }
     };
 }
@@ -845,34 +827,17 @@ const commands = [
     new SlashCommandBuilder().setName('nt-info').setDescription('Learn about the National Tournament'),
     new SlashCommandBuilder().setName('online-players').setDescription('Show current global online player count'),
     new SlashCommandBuilder()
-        .setName('ban')
-        .setDescription('Bans a user from the Discord server')
-        .addUserOption((opt) => opt.setName('user').setDescription('The user to ban').setRequired(true))
-        .addStringOption((opt) => opt.setName('duration').setDescription('Ban duration (e.g., 7d, 30d, permanent)').setRequired(true))
-        .addStringOption((opt) => opt.setName('reason').setDescription('Reason for the ban').setRequired(true)),
-    new SlashCommandBuilder()
         .setName('ban-player')
         .setDescription('Bans a player in-game via PlayFab')
         .addStringOption((opt) => opt.setName('player').setDescription('PlayFab ID, Username, or Discord Mention').setRequired(true))
         .addStringOption((opt) => opt.setName('duration').setDescription('Ban duration in hours').setRequired(true))
         .addStringOption((opt) => opt.setName('reason').setDescription('Reason for in-game ban').setRequired(true)),
     new SlashCommandBuilder()
-        .setName('timeout')
-        .setDescription('Timeout a user in the server')
-        .addUserOption((opt) => opt.setName('user').setDescription('User to timeout').setRequired(true))
-        .addStringOption((opt) => opt.setName('duration').setDescription('Timeout duration in minutes').setRequired(true))
-        .addStringOption((opt) => opt.setName('reason').setDescription('Reason for timeout').setRequired(true)),
-    new SlashCommandBuilder()
         .setName('mute-player')
         .setDescription('Bans a player from in-game Voice Chat')
         .addStringOption((opt) => opt.setName('player').setDescription('PlayFab ID, Username, or Discord Mention').setRequired(true))
         .addStringOption((opt) => opt.setName('duration').setDescription('Mute duration in hours').setRequired(true))
         .addStringOption((opt) => opt.setName('reason').setDescription('Reason for VC mute').setRequired(true)),
-    new SlashCommandBuilder()
-        .setName('kick')
-        .setDescription('Kicks a user from the server')
-        .addUserOption((opt) => opt.setName('user').setDescription('User to kick').setRequired(true))
-        .addStringOption((opt) => opt.setName('reason').setDescription('Reason for kick').setRequired(true)),
     new SlashCommandBuilder()
         .setName('lookup')
         .setDescription('Looks up a player based on Username, Discord Account, or Game ID')
@@ -1600,10 +1565,10 @@ async function saveGuildConfig(guildId, config) {
 }
 
 async function sendGuildLog(guild, logKey, embed) {
-    if (!guild) return;
+    if (!guild || !ALLOWED_GUILD_LOG_KEYS.has(logKey)) return;
     const config = await getGuildConfig(guild.id);
     if (!config.logsChannelId) return;
-    if (logKey && config.logSettings?.[logKey] === false) return;
+    if (config.logSettings?.[logKey] === false) return;
 
     const channel = await guild.channels.fetch(config.logsChannelId).catch(() => null);
     if (channel && channel.isTextBased()) {
@@ -1854,7 +1819,7 @@ client.on('messageCreate', async (message) => {
             .setDescription(`Current prefix: \`${prefix}\` (Change using \`/settings\`)\nUse slash commands (\`/\`) or prefix commands (\`${prefix}\`).`)
             .addFields(
                 { name: '👥 Player Commands', value: '`/about`, `/info`, `/level`, `/leaderboard`, `/rewards`, `/account`, `/club`, `/party`, `/friends`, `/is-linked`, `/check-status`, `/online-players`, `/report`' },
-                { name: '🛡️ Staff & Moderation', value: '`/ban`, `/ban-player`, `/timeout`, `/mute-player`, `/kick`, `/lookup`, `/staff-break`' },
+                { name: '🛡️ Staff & Moderation', value: '`/ban-player`, `/mute-player`, `/lookup`, `/staff-break`' },
                 { name: '⚙️ Server Management', value: '`/settings`, `/msg`' }
             )
             .setColor('#1E90D8');
@@ -2639,31 +2604,6 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.editReply({ embeds: [onlineEmbed] });
         }
 
-        if (commandName === 'ban') {
-            if (!await checkPermission(interaction, 'mod')) {
-                return interaction.editReply({ content: '❌ You require Moderation permissions to use this command.' });
-            }
-            const targetUser = interaction.options.getUser('user');
-            const duration = interaction.options.getString('duration');
-            const reason = interaction.options.getString('reason');
-
-            const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
-            if (member) await member.ban({ reason: `[${duration}] ${reason}` });
-
-            const banEmbed = new EmbedBuilder()
-                .setTitle('🔨 User Banned')
-                .setColor('#FF4B4B')
-                .addFields(
-                    { name: 'User', value: `${targetUser.tag} (\`${targetUser.id}\`)`, inline: true },
-                    { name: 'Duration', value: duration, inline: true },
-                    { name: 'Reason', value: reason, inline: false },
-                    { name: 'Moderator', value: `${interaction.user}`, inline: true }
-                );
-
-            await sendGuildLog(interaction.guild, 'memberBanned', banEmbed);
-            return interaction.editReply({ embeds: [banEmbed] });
-        }
-
         if (commandName === 'ban-player') {
             if (!await checkPermission(interaction, 'mod')) {
                 return interaction.editReply({ content: '❌ You require Moderation permissions to use this command.' });
@@ -2708,32 +2648,6 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.editReply({ embeds: [gameBanEmbed] });
         }
 
-        if (commandName === 'timeout') {
-            if (!await checkPermission(interaction, 'staff')) {
-                return interaction.editReply({ content: '❌ You must be a Staff member to use this command.' });
-            }
-            const targetUser = interaction.options.getUser('user');
-            const minutes = parseInt(interaction.options.getString('duration'), 10) || 10;
-            const reason = interaction.options.getString('reason');
-
-            const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
-            if (!member) return interaction.editReply({ content: '❌ User not found in this server.' });
-
-            await member.timeout(minutes * 60 * 1000, reason);
-
-            const timeoutEmbed = new EmbedBuilder()
-                .setTitle('⏳ User Timed Out')
-                .setColor('#FF9900')
-                .addFields(
-                    { name: 'User', value: `${targetUser.tag}`, inline: true },
-                    { name: 'Duration', value: `${minutes} Minutes`, inline: true },
-                    { name: 'Reason', value: reason, inline: false }
-                );
-
-            await sendGuildLog(interaction.guild, 'memberTimedOut', timeoutEmbed);
-            return interaction.editReply({ embeds: [timeoutEmbed] });
-        }
-
         if (commandName === 'mute-player') {
             if (!await checkPermission(interaction, 'staff')) {
                 return interaction.editReply({ content: '❌ You must be a Staff member to use this command.' });
@@ -2767,30 +2681,6 @@ client.on('interactionCreate', async (interaction) => {
                 moderator: interaction.user.tag
             });
             return interaction.editReply({ embeds: [muteEmbed] });
-        }
-
-        if (commandName === 'kick') {
-            if (!await checkPermission(interaction, 'staff')) {
-                return interaction.editReply({ content: '❌ You must be a Staff member to use this command.' });
-            }
-            const targetUser = interaction.options.getUser('user');
-            const reason = interaction.options.getString('reason');
-
-            const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
-            if (!member) return interaction.editReply({ content: '❌ User not found in this server.' });
-
-            await member.kick(reason);
-
-            const kickEmbed = new EmbedBuilder()
-                .setTitle('👢 User Kicked')
-                .setColor('#FF9900')
-                .addFields(
-                    { name: 'User', value: `${targetUser.tag}`, inline: true },
-                    { name: 'Reason', value: reason, inline: false }
-                );
-
-            await sendGuildLog(interaction.guild, 'memberKicked', kickEmbed);
-            return interaction.editReply({ embeds: [kickEmbed] });
         }
 
         if (commandName === 'lookup') {
