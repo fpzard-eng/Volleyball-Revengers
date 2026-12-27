@@ -268,13 +268,10 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
     .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px; font-family: var(--font-display); font-size: 1.02rem; font-weight: 800; }
 
-    .badge.unlocked { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(52, 211, 153, 0.15); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.45); }
-
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
     label { display: flex; align-items: center; justify-content: space-between; font-size: 0.83rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-    .inline-row, .two-col { display: flex; gap: 8px; align-items: center; }
-    .two-col > * { flex: 1; }
+    .inline-row { display: flex; gap: 8px; align-items: center; }
 
     .cfs-box { border-radius: 14px; padding: 13px; background: var(--panel-soft); box-shadow: none; }
     .cfs-box::before { display: none; }
@@ -286,7 +283,7 @@
     .swatch-cell[hidden] { display: none; }
 
     input[type="color"] { width: 42px; height: 36px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); cursor: pointer; padding: 2px; flex-shrink: 0; }
-    input[type="text"], input[type="url"], input[type="number"], input[type="file"], select {
+    input[type="text"], input[type="number"], select {
       width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font-size: 0.86rem;
     }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
@@ -384,7 +381,7 @@
             <input id="discordId" type="text" inputmode="numeric" placeholder="e.g. 123456789012345678" autocomplete="off" />
             <button class="btn-secondary" id="loadBtn" type="button">Load Profile</button>
           </div>
-          <div class="hint">Loads your saved rank card settings with all customization options unlocked.</div>
+          <div class="hint">Loads your saved rank card settings.</div>
         </div>
         <div class="actions">
           <button class="btn-primary" id="continueToStyleBtn" type="button">Continue to Style Card →</button>
@@ -488,13 +485,18 @@
             <div id="cfs-ring" style="margin-top: 8px;"></div>
           </div>
         </section>
-        
+      </div>
+      <div class="actions">
+        <button class="btn-secondary" id="backToAuthBtn" type="button">← Auth Discord</button>
+        <button class="btn-primary" id="toPreviewBtn" type="button">Final Preview &amp; Save →</button>
+      </div>
+    </section>
+
     <section class="stage" id="stagePreview" aria-labelledby="stepPreview" hidden>
       <div class="panel">
         <div class="panel-title"><span>Step 3 • Final Preview &amp; Save</span></div>
         <div class="summary-grid">
           <div class="summary-item"><div class="summary-label">Discord ID</div><div class="summary-value" id="sumDiscordId">—</div></div>
-          <div class="summary-item"><div class="summary-label">Access Tier</div><div class="summary-value" id="sumTier">Unlocked</div></div>
           <div class="summary-item"><div class="summary-label">Styles</div><div class="summary-value" id="sumStyles">—</div></div>
           <div class="summary-item"><div class="summary-label">Sync State</div><div class="summary-value" id="sumSync">Draft</div></div>
         </div>
@@ -564,10 +566,6 @@
       ring: makeCfs('standard', '#00D4FF', '#FFD700', '#38BDF8'),
       ringStyle: 'accent',
       bgColor: makeCfs('gradient', '#071324', '#0E223D', '#142F52'),
-      bgImageUrl: '',
-      bgFit: 'cover',
-      focalY: 0.5,
-      scrim: 0.52,
       showGrid: true,
       showWatermark: true
     });
@@ -593,10 +591,6 @@
         ring: makeCfs(s.ring?.mode, s.ring?.c1 ?? DEFAULTS.ring.c1, s.ring?.c2 ?? DEFAULTS.ring.c2, s.ring?.c3 ?? DEFAULTS.ring.c3),
         ringStyle: RING_STYLES.has(s.ringStyle) ? s.ringStyle : DEFAULTS.ringStyle,
         bgColor: makeCfs(s.bgColor?.mode, s.bgColor?.c1 ?? (typeof src?.bgColor === 'string' ? src.bgColor : DEFAULTS.bgColor.c1), s.bgColor?.c2 ?? DEFAULTS.bgColor.c2, s.bgColor?.c3 ?? DEFAULTS.bgColor.c3),
-        bgImageUrl: sanitizeHttpsUrl(s.bgImageUrl ?? src?.bgImageUrl),
-        bgFit: s.bgFit === 'contain' ? 'contain' : 'cover',
-        focalY: clamp(s.focalY ?? DEFAULTS.focalY, 0, 1),
-        scrim: clamp(s.scrim ?? DEFAULTS.scrim, 0.15, 0.85),
         showGrid: typeof s.showGrid === 'boolean' ? s.showGrid : DEFAULTS.showGrid,
         showWatermark: typeof s.showWatermark === 'boolean' ? s.showWatermark : DEFAULTS.showWatermark
       };
@@ -617,9 +611,7 @@
         rank: '4',
         loaded: false,
         saved: false,
-        dirty: false,
-        previewImage: null,
-        previewIsLocalFile: false
+        dirty: false
       };
       const listeners = new Set();
       const emit = () => listeners.forEach((fn) => fn(config, meta));
@@ -701,22 +693,6 @@
       ctx.fillStyle = makeCfsPaint(ctx, cfg.bgColor, 0, 0, width, height);
       ctx.fillRect(0, 0, width, height);
 
-      if (meta.previewImage) {
-        ctx.save();
-        const img = meta.previewImage;
-        if (cfg.bgFit === 'contain') {
-          const s = Math.min(width / img.width, height / img.height);
-          ctx.drawImage(img, (width - img.width * s) / 2, (height - img.height * s) / 2, img.width * s, img.height * s);
-        } else {
-          const s = Math.max(width / img.width, height / img.height);
-          const dw = img.width * s, dh = img.height * s;
-          ctx.drawImage(img, (width - dw) / 2, (height - dh) * cfg.focalY, dw, dh);
-        }
-        ctx.fillStyle = `rgba(6, 13, 24, ${cfg.scrim})`;
-        ctx.fillRect(0, 0, width, height);
-        ctx.restore();
-      }
-
       if (cfg.glowEnabled && cfg.glowIntensity > 0) {
         const glow = ctx.createRadialGradient(250, 210, 12, 250, 210, 460);
         glow.addColorStop(0, hexToRgba(cfg.glow.c1, cfg.glowIntensity * 0.65));
@@ -732,7 +708,6 @@
         ctx.restore();
       }
 
-      // Wing
       const wingTopX = 730, wingBotX = 845;
       ctx.save();
       ctx.beginPath(); ctx.moveTo(wingTopX, 0); ctx.lineTo(width, 0); ctx.lineTo(width, height); ctx.lineTo(wingBotX, height); ctx.closePath();
@@ -778,7 +753,6 @@
         ctx.fillText('VBR', width - 22, height / 2); ctx.restore();
       }
 
-      // Avatar Ring
       const cx = 102, cy = height / 2, r = 64;
       ctx.save();
       if (cfg.glowEnabled && cfg.glowIntensity > 0) {
@@ -800,7 +774,6 @@
       else { ctx.fillStyle = '#1e293b'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2); }
       ctx.restore();
 
-      // Text & XP Bar
       const textX = 196, maxDarkRight = 694;
       const rawHandle = `@${String(meta.username || 'player').trim().slice(0, 22) || 'player'}`;
       const handle = rawHandle.length > 18 ? `${rawHandle.slice(0, 17)}…` : rawHandle;
@@ -918,7 +891,6 @@
       };
     }
 
-    // Boot
     document.getElementById('guildBadge').textContent = GUILD_ID;
     const menuBtn = document.getElementById('menuToggleBtn');
     const navMenu = document.getElementById('navMenu');
@@ -964,16 +936,7 @@
       sampleRank: document.getElementById('sampleRank'),
       sampleLevel: document.getElementById('sampleLevel'),
       sampleXp: document.getElementById('sampleXp'),
-      bgUrl: document.getElementById('bgUrl'),
-      openBgBtn: document.getElementById('openBgBtn'),
-      bgFile: document.getElementById('bgFile'),
-      bgFit: document.getElementById('bgFit'),
-      focalSlider: document.getElementById('focalSlider'),
-      focalVal: document.getElementById('focalVal'),
-      scrimSlider: document.getElementById('scrimSlider'),
-      scrimVal: document.getElementById('scrimVal'),
       sumDiscordId: document.getElementById('sumDiscordId'),
-      sumTier: document.getElementById('sumTier'),
       sumStyles: document.getElementById('sumStyles'),
       sumSync: document.getElementById('sumSync'),
       saveBtn: document.getElementById('saveBtn'),
@@ -992,8 +955,7 @@
       glow: mountCfsControl(document.getElementById('cfs-glow'), 'glow', 'Glow • Color Font Setting', store),
       xpBar: mountCfsControl(document.getElementById('cfs-xpBar'), 'xpBar', 'XP Bar • Color Font Setting', store),
       wing: mountCfsControl(document.getElementById('cfs-wing'), 'wing', 'Wing • Color Font Setting', store),
-      ring: mountCfsControl(document.getElementById('cfs-ring'), 'ring', 'Ring • Color Font Setting', store),
-      bgColor: mountCfsControl(document.getElementById('cfs-bgColor'), 'bgColor', 'Background Color • Color Font Setting', store)
+      ring: mountCfsControl(document.getElementById('cfs-ring'), 'ring', 'Ring • Color Font Setting', store)
     };
 
     const setStatus = (msg, tone = '') => { els.statusMsg.textContent = msg; els.statusMsg.className = `status ${tone}`.trim(); };
@@ -1028,12 +990,6 @@
       els.ringStyle.value = cfg.ringStyle;
       els.showGrid.checked = cfg.showGrid;
       els.showWatermark.checked = cfg.showWatermark;
-      els.bgUrl.value = cfg.bgImageUrl;
-      els.bgFit.value = cfg.bgFit;
-      els.focalSlider.value = String(Math.round(cfg.focalY * 100));
-      els.focalVal.textContent = `${Math.round(cfg.focalY * 100)}%`;
-      els.scrimSlider.value = String(Math.round(cfg.scrim * 100));
-      els.scrimVal.textContent = `${Math.round(cfg.scrim * 100)}%`;
 
       const id = els.discordId.value.trim();
       els.sumDiscordId.textContent = ID_RE.test(id) ? id : 'Not set';
@@ -1063,9 +1019,6 @@
     els.ringStyle.addEventListener('change', () => patchConfig((c) => { c.ringStyle = els.ringStyle.value; }));
     els.showGrid.addEventListener('change', () => patchConfig((c) => { c.showGrid = els.showGrid.checked; }));
     els.showWatermark.addEventListener('change', () => patchConfig((c) => { c.showWatermark = els.showWatermark.checked; }));
-    els.bgFit.addEventListener('change', () => patchConfig((c) => { c.bgFit = els.bgFit.value; }));
-    els.focalSlider.addEventListener('input', () => patchConfig((c) => { c.focalY = Number(els.focalSlider.value) / 100; }));
-    els.scrimSlider.addEventListener('input', () => patchConfig((c) => { c.scrim = Number(els.scrimSlider.value) / 100; }));
 
     els.sampleHandle.addEventListener('input', () => store.setMeta({ username: els.sampleHandle.value.trim() || 'player' }));
     els.sampleRank.addEventListener('input', () => store.setMeta({ rank: els.sampleRank.value.trim() || 'Unranked' }));
@@ -1080,25 +1033,6 @@
       });
     });
 
-    async function applyCustomBackgroundUrl(raw) {
-      const safe = sanitizeHttpsUrl(raw);
-      if (raw && !safe) { setStatus('Use a valid https:// URL for saved backgrounds.', 'err'); return; }
-      const img = await loadImage(safe);
-      patchConfig((c) => { c.bgImageUrl = safe; });
-      store.setMeta({ previewImage: img, previewIsLocalFile: false });
-    }
-    els.bgUrl.addEventListener('change', () => applyCustomBackgroundUrl(els.bgUrl.value.trim()));
-    els.openBgBtn.addEventListener('click', () => { const typed = els.bgUrl.value.trim(); if (typed) applyCustomBackgroundUrl(typed); else els.bgFile.click(); });
-    els.bgFile.addEventListener('change', () => {
-      const file = els.bgFile.files?.[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const img = await loadImage(reader.result);
-        store.setMeta({ previewImage: img, previewIsLocalFile: true });
-      };
-      reader.readAsDataURL(file);
-    });
-
     let lookupSeq = 0;
     async function loadProfile() {
       const discordId = els.discordId.value.trim();
@@ -1111,23 +1045,17 @@
         if (seq !== lookupSeq) return;
         const cfg = normalizeConfig(data.card);
         const avatarImage = await loadImage(sanitizeHttpsUrl(data.avatarUrl));
-        const previewImage = await loadImage(cfg.bgImageUrl);
-        store.setMeta({ loaded: true, username: data.username ? String(data.username) : store.getMeta().username, avatarImage, previewImage, previewIsLocalFile: false });
+        store.setMeta({ loaded: true, username: data.username ? String(data.username) : store.getMeta().username, avatarImage });
         if (!store.getMeta().dirty) store.setConfig(cfg, { dirty: false, saved: false });
         store.setLastSaved(cfg);
-        els.linkState.textContent = 'Unlocked';
+        els.linkState.textContent = 'Loaded';
         els.previewNote.textContent = `Loaded settings for ${discordId}.`;
         setStatus('Profile loaded. Ready to style your card.', 'ok');
       } catch (err) {
         if (seq !== lookupSeq) return;
         const cached = localStorage.getItem(`vbr_card_draft_${discordId}`);
         if (cached && !store.getMeta().dirty) {
-          try {
-            const cfg = normalizeConfig(JSON.parse(cached));
-            const previewImage = await loadImage(cfg.bgImageUrl);
-            store.setMeta({ previewImage });
-            store.setConfig(cfg, { dirty: true, saved: false });
-          } catch {}
+          try { store.setConfig(normalizeConfig(JSON.parse(cached)), { dirty: true, saved: false }); } catch {}
         }
         els.linkState.textContent = 'Offline';
         setStatus(`Could not reach API (${err.message}). Using local preview.`, 'err');
@@ -1140,20 +1068,14 @@
     els.saveBtn.addEventListener('click', async () => {
       const discordId = els.discordId.value.trim();
       if (!ID_RE.test(discordId)) { setStatus('Enter a valid 17–20 digit Discord User ID first.', 'err'); return; }
-      const rawUrl = els.bgUrl.value.trim();
-      const safeUrl = sanitizeHttpsUrl(rawUrl);
-      if (rawUrl && !safeUrl) { setStatus('Background URL must use https:// before saving.', 'err'); return; }
 
       const cfg = store.getConfig();
-      cfg.bgImageUrl = safeUrl;
       const payload = {
         guildId: String(GUILD_ID),
         discordId: String(discordId),
-        isBooster: true,
         fontColor: cfg.text.c1,
         xpBarColor: cfg.xpBar.c1,
         bgColor: cfg.bgColor.c1,
-        bgImageUrl: cfg.bgImageUrl,
         style: cfg
       };
       try { localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload)); } catch {}
@@ -1165,7 +1087,7 @@
         await api.save(payload, controller.signal);
         store.setConfig(cfg, { dirty: false, saved: true });
         store.markSaved();
-        setStatus(store.getMeta().previewIsLocalFile ? 'Saved! Local file previews are not uploaded—set an https:// URL for /level.' : 'Saved! Your next /level card will use these settings.', 'ok');
+        setStatus('Saved! Your next /level card will use these settings.', 'ok');
       } catch (err) {
         const msg = err?.name === 'AbortError' ? 'Timed out after 15s (server may be sleeping).' : (err?.message || String(err));
         setStatus(`Save error: ${msg} (draft kept locally)`, 'err');
@@ -1175,11 +1097,9 @@
       }
     });
 
-    els.revertBtn.addEventListener('click', async () => {
+    els.revertBtn.addEventListener('click', () => {
       const savedCfg = store.getLastSaved();
       if (!savedCfg) return;
-      const previewImage = await loadImage(savedCfg.bgImageUrl);
-      store.setMeta({ previewImage, previewIsLocalFile: false });
       store.setConfig(savedCfg, { dirty: false, saved: true });
       setStatus('Reverted to last saved server configuration.');
     });
@@ -1194,17 +1114,13 @@
     });
 
     els.downloadBtn.addEventListener('click', () => {
-      try {
-        const a = document.createElement('a');
-        a.download = `vbr-rank-card-${store.getMeta().username}.png`;
-        a.href = els.canvas.toDataURL('image/png');
-        a.click();
-      } catch { setStatus('Cannot export PNG while a cross-origin background image without CORS headers is drawn.', 'err'); }
+      const a = document.createElement('a');
+      a.download = `vbr-rank-card-${store.getMeta().username}.png`;
+      a.href = els.canvas.toDataURL('image/png');
+      a.click();
     });
 
     els.resetBtn.addEventListener('click', () => {
-      els.bgFile.value = '';
-      store.setMeta({ previewImage: null, previewIsLocalFile: false });
       store.setConfig(DEFAULTS, { dirty: true, saved: false });
       setStatus('Reset to default preview.');
     });
