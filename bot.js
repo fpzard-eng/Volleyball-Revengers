@@ -1298,64 +1298,76 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && req.url === '/api/rank-card') {
-        try {
-            const body = await readJsonBody(req, 64 * 1024);
-            const guildId = String(body.guildId || DEFAULT_GUILD_ID).trim();
-            const discordId = String(body.discordId || '').replace(/\D/g, '').trim();
+    try {
+        const body = await readJsonBody(req, 64 * 1024);
+        const guildId = String(body.guildId || DEFAULT_GUILD_ID).trim();
+        const discordId = String(body.discordId || '').replace(/\D/g, '').trim();
 
-            if (!/^\d{17,20}$/.test(discordId)) {
-                return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
-            }
-
-            const existing = await getRankCardConfig(guildId, discordId);
-
-            const nextBgColor = normalizeHexColor(body.bgColor ?? body.style?.bgColor?.c1, existing.bgColor);
-            const nextBgImageUrl = sanitizeHttpsImageUrl(body.style?.bgImageUrl ?? body.bgImageUrl);
-
-            const mergedStyleSource = {
-                ...(existing.style || {}),
-                ...(body.style && typeof body.style === 'object' ? body.style : {})
-            };
-
-            if (body.fontColor && !body.style?.text?.c1) {
-                mergedStyleSource.text = {
-                    ...(existing.style?.text || RANK_CARD_STYLE_DEFAULTS.text),
-                    c1: normalizeHexColor(body.fontColor, existing.fontColor)
-                };
-            }
-            if (body.xpBarColor && !body.style?.xpBar?.c1) {
-                mergedStyleSource.xpBar = {
-                    ...(existing.style?.xpBar || RANK_CARD_STYLE_DEFAULTS.xpBar),
-                    c1: normalizeHexColor(body.xpBarColor, existing.xpBarColor)
-                };
-            }
-            mergedStyleSource.bgImageUrl = nextBgImageUrl;
-
-            const normalizedStyle = normalizeRankCardStyle(mergedStyleSource, nextBgColor);
-
-            const nextConfig = {
-                xpBarColor: normalizeHexColor(body.xpBarColor ?? normalizedStyle.xpBar.c1, existing.xpBarColor),
-                fontColor: normalizeHexColor(body.fontColor ?? normalizedStyle.text.c1, existing.fontColor),
-                bgColor: nextBgColor,
-                bgImageUrl: nextBgImageUrl,
-                style: normalizedStyle
-            };
-
-            const saved = await saveRankCardConfig(guildId, discordId, nextConfig);
-            if (!saved) {
-                return sendJson(res, headers, 500, { ok: false, error: 'Failed to persist rank card config.' });
-            }
-
-            return sendJson(res, headers, 200, {
-                ok: true,
-                isBooster: true,
-                card: nextConfig
-            });
-        } catch (err) {
-            console.error('[API Rank Card POST Error]:', err);
-            return sendJson(res, headers, 500, { ok: false, error: err.message });
+        if (!/^\d{17,20}$/.test(discordId)) {
+            return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
         }
+
+        const existing = await getRankCardConfig(guildId, discordId);
+        const incomingStyle = (body.style && typeof body.style === 'object') ? body.style : {};
+
+        const mergeColorStop = (key, legacyHex) => {
+            const base = existing.style?.[key] || RANK_CARD_STYLE_DEFAULTS[key];
+            const patch = (incomingStyle[key] && typeof incomingStyle[key] === 'object') ? incomingStyle[key] : {};
+            const merged = { ...base, ...patch };
+            if (legacyHex && patch.c1 === undefined) {
+                merged.c1 = normalizeHexColor(legacyHex, base.c1);
+            }
+            return merged;
+        };
+
+        const rawBgImageUrl = incomingStyle.bgImageUrl !== undefined
+            ? incomingStyle.bgImageUrl
+            : body.bgImageUrl;
+        const nextBgImageUrl = rawBgImageUrl !== undefined
+            ? sanitizeHttpsImageUrl(rawBgImageUrl)
+            : sanitizeHttpsImageUrl(existing.bgImageUrl);
+
+        const nextBgColorHex = normalizeHexColor(
+            body.bgColor ?? incomingStyle.bgColor?.c1,
+            existing.bgColor
+        );
+
+        const mergedStyleSource = {
+            ...(existing.style || {}),
+            ...incomingStyle,
+            text: mergeColorStop('text', body.fontColor),
+            xpBar: mergeColorStop('xpBar', body.xpBarColor),
+            wing: mergeColorStop('wing', null),
+            ring: mergeColorStop('ring', null),
+            bgColor: mergeColorStop('bgColor', body.bgColor),
+            bgImageUrl: nextBgImageUrl
+        };
+
+        const normalizedStyle = normalizeRankCardStyle(mergedStyleSource, nextBgColorHex);
+
+        const nextConfig = {
+            xpBarColor: normalizeHexColor(body.xpBarColor ?? normalizedStyle.xpBar.c1, existing.xpBarColor),
+            fontColor: normalizeHexColor(body.fontColor ?? normalizedStyle.text.c1, existing.fontColor),
+            bgColor: nextBgColorHex,
+            bgImageUrl: nextBgImageUrl,
+            style: normalizedStyle
+        };
+
+        const saved = await saveRankCardConfig(guildId, discordId, nextConfig);
+        if (!saved) {
+            return sendJson(res, headers, 500, { ok: false, error: 'Failed to persist rank card config.' });
+        }
+
+        return sendJson(res, headers, 200, {
+            ok: true,
+            isBooster: true,
+            card: nextConfig
+        });
+    } catch (err) {
+        console.error('[API Rank Card POST Error]:', err);
+        return sendJson(res, headers, 500, { ok: false, error: err.message });
     }
+}
 
     if (req.method === 'GET' && req.url.startsWith('/api/leaderboard')) {
         try {
