@@ -1906,14 +1906,14 @@ async function buildLookupDetailMessage(pfUser, fallbackDiscordId = null) {
     const createdTs = pfUser.Created ? Math.floor(new Date(pfUser.Created).getTime() / 1000) : null;
 
     const SPACER_INLINE = { name: '\u200B', value: '\u200B', inline: true };
-const SPACER_ROW = { name: '\u200B', value: '\u200B', inline: false };
-
+    const LINE_DIVIDER = { name: '\u200B', value: '────────────────────', inline: false };
+    
 const embed = new EmbedBuilder()
     .setTitle(`🔍 Player Profile • ${displayName}`)
     .setColor('#00D4FF')
     .addFields(
         { name: '🆔 PlayFab ID', value: `\`${pfUser.PlayFabId}\``, inline: true },
-        SPACER_INLINE,
+        LINE_DIVIDER,
         { name: '📡 Presence', value: `**${presence}**`, inline: true },
         SPACER_ROW,
         {
@@ -1932,7 +1932,7 @@ const embed = new EmbedBuilder()
             ].join('\n'),
             inline: true
         },
-        SPACER_INLINE,
+        LINE_DIVIDER,
         {
             name: '🏐 Box Score',
             value: [
