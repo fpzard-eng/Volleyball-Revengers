@@ -797,11 +797,22 @@
     const openDiscordBtn = document.getElementById("openDiscordBtn");
     const backHomeBtn = document.getElementById("backHomeBtn");
 
-    const useInvite = inGuild === false;
-    const discordHref = useInvite ? DISCORD_INVITE_URL : DISCORD_SERVER_APP_URL;
+    const normalizedInGuild = typeof inGuild === "boolean" ? inGuild : null;
+    const useInvite = normalizedInGuild === false;
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const androidIntentUrl =
+        "intent://-/channels/1024744333250920510/1477846953101496400#Intent;scheme=discord;package=com.discord;end";
+
+    const discordHref = useInvite
+        ? DISCORD_INVITE_URL
+        : (isAndroid ? androidIntentUrl : DISCORD_SERVER_APP_URL);
     const discordLabel = useInvite ? "Join Discord" : "Open Discord";
 
-    debugLog("log", "redirect_actions_shown", { inGuild, discordHref, discordLabel });
+    debugLog("log", "redirect_actions_shown", {
+        inGuild: normalizedInGuild,
+        discordHref,
+        discordLabel
+    });
 
     if (openDiscordBtn) {
         openDiscordBtn.href = discordHref;
@@ -810,7 +821,7 @@
             debugLog("log", "open_discord_button_clicked", {
                 href: openDiscordBtn.href,
                 label: discordLabel,
-                inGuild,
+                inGuild: normalizedInGuild,
                 visibilityState: document.visibilityState
             });
             flushDebugLogs();
@@ -827,7 +838,7 @@
     if (actions) {
         actions.style.display = "flex";
     }
-    }
+}
 
     function attemptDiscordAppProbe(targetUrl, fallbackMs = 1500, onFallback = null) {
         let appOpened = false;
