@@ -14,40 +14,40 @@
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
       --bg-main: #06080d;
-      --panel: rgba(16, 21, 31, 0.88);
-      --panel-hover: rgba(24, 31, 46, 0.96);
-      --panel-soft: rgba(9, 12, 19, 0.88);
-      --bg-nav: rgba(9, 12, 19, 0.86);
-      --bg-subtle: rgba(255, 255, 255, 0.04);
-      --border: rgba(255, 255, 255, 0.12);
-      --border-glow: rgba(56, 189, 248, 0.55);
+      --panel: rgba(16, 21, 31, 0.9);
+      --panel-hover: rgba(24, 31, 46, 0.97);
+      --panel-soft: rgba(9, 12, 19, 0.9);
+      --bg-nav: rgba(9, 12, 19, 0.88);
+      --bg-subtle: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.13);
+      --border-glow: rgba(56, 189, 248, 0.62);
       --text: #f4f7fb;
       --muted: #98a3b8;
       --accent: #00d4ff;
       --accent-2: #1e90d8;
-      --accent-glow: rgba(30, 144, 216, 0.28);
+      --accent-glow: rgba(30, 144, 216, 0.3);
       --holo-gradient: linear-gradient(125deg, #38bdf8 0%, #ffffff 48%, #1e90d8 100%);
       --btn-gradient: linear-gradient(135deg, #259ae6 0%, #136ba3 100%);
       --btn-hover: linear-gradient(135deg, #38bdf8 0%, #1982c4 100%);
-      --badge-bg: rgba(30, 144, 216, 0.14);
-      --badge-border: rgba(56, 189, 248, 0.35);
+      --badge-bg: rgba(30, 144, 216, 0.16);
+      --badge-border: rgba(56, 189, 248, 0.38);
       --gold: #ffd700;
       --warn: #fbbf24;
       --ok: #34d399;
       --err: #fb7185;
 
-      --shadow-nav: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px -12px rgba(0, 0, 0, 0.72);
+      --shadow-nav: 0 1px 0 rgba(255, 255, 255, 0.07), 0 12px 30px -12px rgba(0, 0, 0, 0.78);
       --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 6px 16px -6px rgba(0, 0, 0, 0.65);
-      --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 36px -18px rgba(0, 0, 0, 0.82), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+      --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 22px 44px -20px rgba(0, 0, 0, 0.86), 0 4px 14px -4px rgba(0, 0, 0, 0.55);
       --shadow-footer: 0 -12px 36px -18px rgba(0, 0, 0, 0.78);
     }
 
     [data-theme="light"] {
-      --bg-main: #f8f4f4;
-      --panel: rgba(255, 255, 255, 0.94);
+      --bg-main: #f5f7fb;
+      --panel: rgba(255, 255, 255, 0.95);
       --panel-hover: #ffffff;
       --panel-soft: rgba(15, 23, 42, 0.04);
-      --bg-nav: rgba(252, 247, 247, 0.9);
+      --bg-nav: rgba(250, 252, 255, 0.92);
       --bg-subtle: rgba(15, 23, 42, 0.04);
       --border: rgba(15, 23, 42, 0.12);
       --border-glow: rgba(220, 38, 38, 0.5);
@@ -90,7 +90,7 @@
       top: -18%;
       left: 50%;
       transform: translateX(-50%);
-      width: 88vw;
+      width: 90vw;
       height: 540px;
       background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
       pointer-events: none;
@@ -177,7 +177,9 @@
       font-weight: 700;
       border-radius: 10px;
       cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
     }
+    .menu-btn:hover { border-color: var(--border-glow); background: var(--panel-hover); }
 
     .nav-menu {
       display: none;
@@ -198,13 +200,13 @@
 
     .nav-menu.active { display: flex; }
     .nav-menu-header { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); padding: 8px 12px 4px; font-weight: 800; }
-    .nav-menu a { color: var(--muted); padding: 10px 12px; text-decoration: none; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 10px; border-radius: 10px; }
+    .nav-menu a { color: var(--muted); padding: 10px 12px; text-decoration: none; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 10px; border-radius: 10px; transition: background 0.18s ease, color 0.18s ease; }
     .nav-menu a:hover { background: var(--badge-bg); color: var(--text); }
     .nav-menu hr { border: none; border-top: 1px solid var(--border); margin: 6px 4px; }
 
     .wrap { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 18px 64px; position: relative; z-index: 1; }
-    .topbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-    h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -0.02em; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    h1 { margin: 0 0 6px; font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -0.02em; }
     .sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
     .stepper { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -213,7 +215,7 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 7px 14px;
+      padding: 8px 15px;
       border-radius: 999px;
       font-family: var(--font-display);
       font-size: 0.82rem;
@@ -222,10 +224,12 @@
       border: 1px solid var(--border);
       color: var(--muted);
       cursor: pointer;
+      transition: all 0.2s ease;
     }
-    .step-pill.active { color: var(--text); border-color: var(--border-glow); background: var(--badge-bg); }
+    .step-pill:hover { border-color: var(--border-glow); color: var(--text); }
+    .step-pill.active { color: var(--text); border-color: var(--border-glow); background: var(--badge-bg); box-shadow: 0 0 0 1px var(--badge-border); }
     .step-pill.done { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
-    .dirty-pill { padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: rgba(251, 191, 36, 0.14); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .dirty-pill { padding: 6px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: rgba(251, 191, 36, 0.14); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); }
     .dirty-pill[hidden] { display: none; }
 
     .stage[hidden] { display: none; }
@@ -235,97 +239,97 @@
       border: 1px solid var(--border);
       border-radius: 20px;
       box-shadow: var(--shadow-card);
-      backdrop-filter: blur(14px);
+      backdrop-filter: blur(16px);
       position: relative;
       overflow: hidden;
     }
 
     .preview-card::before, .panel::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: var(--holo-gradient); }
-    .preview-card { padding: 18px; margin-bottom: 18px; }
-    .panel { padding: 20px; }
+    .preview-card { padding: 20px; margin-bottom: 20px; }
+    .panel { padding: 22px; transition: border-color 0.2s ease; }
+    .panel:hover { border-color: rgba(255, 255, 255, 0.2); }
 
-    .preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
     .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-    .preset-btn { padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--panel-soft); color: var(--text); border: 1px solid var(--border); cursor: pointer; }
-    .preset-btn:hover { border-color: var(--border-glow); }
+    .preset-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--panel-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .preset-btn:hover { border-color: var(--border-glow); background: var(--badge-bg); transform: translateY(-1px); }
 
-    canvas { width: 100%; height: auto; display: block; border-radius: 12px; background: #071324; }
-    .preview-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+    canvas { width: 100%; height: auto; display: block; border-radius: 14px; background: #071324; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .preview-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 0.83rem; color: var(--muted); }
     .contrast-warn { color: var(--warn); font-weight: 600; }
 
-    .auth-card { max-width: 680px; margin: 0 auto 18px; }
+    .auth-card { max-width: 680px; margin: 0 auto 20px; }
     .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .summary-item { padding: 12px 14px; border-radius: 14px; background: var(--panel-soft); border: 1px solid var(--border); }
+    .summary-item { padding: 14px 16px; border-radius: 14px; background: var(--panel-soft); border: 1px solid var(--border); }
     .summary-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
-    .summary-value { margin-top: 4px; font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; color: var(--text); word-break: break-all; }
+    .summary-value { margin-top: 5px; font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; color: var(--text); word-break: break-all; }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
-    .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; font-size: 1rem; font-weight: 800; }
+    .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px; font-family: var(--font-display); font-size: 1.02rem; font-weight: 800; }
 
-    .badge { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: rgba(255, 215, 0, 0.14); color: var(--gold); border: 1px solid rgba(255, 215, 0, 0.4); }
+    .badge { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(255, 215, 0, 0.14); color: var(--gold); border: 1px solid rgba(255, 215, 0, 0.4); }
     .badge.unlocked { background: rgba(52, 211, 153, 0.15); color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
 
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
-    label { display: flex; align-items: center; justify-content: space-between; font-size: 0.83rem; color: var(--muted); margin-bottom: 6px; }
+    label { display: flex; align-items: center; justify-content: space-between; font-size: 0.83rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
     .inline-row, .two-col { display: flex; gap: 8px; align-items: center; }
     .two-col > * { flex: 1; }
 
-    .cfs-box { border-radius: 14px; padding: 12px; background: var(--panel-soft); box-shadow: none; }
+    .cfs-box { border-radius: 14px; padding: 13px; background: var(--panel-soft); box-shadow: none; }
     .cfs-box::before { display: none; }
-    .cfs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .cfs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .cfs-label { font-size: 0.82rem; font-weight: 700; color: var(--text); }
-    .cfs-mode { width: auto; min-width: 148px; padding: 6px 10px; font-size: 0.82rem; }
+    .cfs-mode { width: auto; min-width: 152px; padding: 6px 10px; font-size: 0.82rem; }
     .cfs-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .swatch-cell { display: flex; align-items: center; gap: 6px; }
     .swatch-cell[hidden] { display: none; }
 
-    input[type="color"] { width: 42px; height: 34px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; padding: 2px; flex-shrink: 0; }
+    input[type="color"] { width: 42px; height: 36px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); cursor: pointer; padding: 2px; flex-shrink: 0; }
     input[type="text"], input[type="url"], input[type="number"], input[type="file"], select {
-      width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font-size: 0.86rem;
+      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font-size: 0.86rem; transition: border-color 0.2s ease;
     }
+    input[type="text"]:focus, input[type="url"]:focus, input[type="number"]:focus, select:focus { border-color: var(--border-glow); }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
     .toggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .toggle-chip { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.8rem; color: var(--text); cursor: pointer; margin: 0; }
+    .toggle-chip { display: flex; align-items: center; gap: 7px; padding: 9px 12px; border-radius: 11px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.82rem; color: var(--text); cursor: pointer; margin: 0; transition: border-color 0.2s ease; }
+    .toggle-chip:hover { border-color: var(--border-glow); }
     .toggle-chip input { accent-color: var(--accent); cursor: pointer; }
-    .hint { margin-top: 5px; font-size: 0.77rem; color: var(--muted); }
+    .hint { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
 
-    .locked-wrap.is-locked .locked-controls { opacity: 0.45; pointer-events: none; filter: grayscale(0.4); }
-    .lock-banner { display: none; margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; font-size: 0.82rem; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.3); color: #fde68a; }
+    .locked-wrap.is-locked .locked-controls { opacity: 0.45; pointer-events: none; filter: grayscale(0.45); }
+    .lock-banner { display: none; margin-bottom: 12px; padding: 10px 13px; border-radius: 12px; font-size: 0.82rem; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.3); color: #fde68a; }
     .locked-wrap.is-locked .lock-banner { display: block; }
 
-    details.sample-box { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
-    details.sample-box summary { cursor: pointer; font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+    details.sample-box { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+    details.sample-box summary { cursor: pointer; font-size: 0.84rem; color: var(--muted); font-weight: 700; }
     .sample-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-
-    details.debug-box { margin-top: 16px; background: var(--panel-soft); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
-    details.debug-box summary { cursor: pointer; font-size: 0.84rem; font-weight: 700; color: var(--muted); }
-    #debug-console {
-      margin: 10px 0 0;
-      max-height: 220px;
-      overflow: auto;
-      padding: 10px;
-      border-radius: 10px;
-      background: rgba(4, 7, 13, 0.92);
-      color: #cbd5e1;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      line-height: 1.45;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
 
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
     button.action-btn, .stage-nav button { border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--btn-gradient); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
-    .btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-primary { background: var(--btn-gradient); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; box-shadow: var(--shadow-control); transition: background 0.2s ease, transform 0.15s ease; }
+    .btn-primary:hover:not(:disabled) { background: var(--btn-hover); transform: translateY(-1px); }
+    .btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; transition: border-color 0.2s ease, background 0.2s ease; }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--border-glow); background: var(--panel-hover); }
     .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-ghost:hover:not(:disabled) { color: var(--text); border-color: var(--border-glow); }
 
-    .status { margin-top: 12px; min-height: 22px; font-size: 0.9rem; color: var(--accent); }
-    .status.ok { color: var(--ok); }
-    .status.err { color: var(--err); }
+    .status { margin-top: 14px; padding: 10px 14px; border-radius: 12px; min-height: 22px; font-size: 0.9rem; color: var(--accent); background: var(--panel-soft); border: 1px solid var(--border); }
+    .status:empty { display: none; }
+    .status.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
+    .status.err { color: var(--err); border-color: rgba(251, 113, 133, 0.35); }
 
     footer { background: var(--panel); border-top: 1px solid var(--border); padding: 36px 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; box-shadow: var(--shadow-footer); z-index: 1; }
     .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
@@ -334,6 +338,7 @@
     .copyright { color: var(--muted); font-size: 0.82rem; font-weight: 600; opacity: 0.78; }
 
     @media (max-width: 600px) {
+      header { padding: 12px 16px; }
       .cfs-swatches { grid-template-columns: 1fr; }
     }
   </style>
@@ -385,7 +390,6 @@
       </div>
     </div>
 
-    <!-- Stage 1: Auth Discord -->
     <section class="stage" id="stageAuth" aria-labelledby="stepAuth">
       <div class="panel auth-card">
         <div class="panel-title">
@@ -411,7 +415,6 @@
       </div>
     </section>
 
-    <!-- Shared Preview Card (visible in Style Card and Final Preview & Save) -->
     <div class="preview-card" id="previewCard">
       <div class="preview-head">
         <strong>Live Preview (1000 × 240)</strong>
@@ -429,7 +432,6 @@
       </div>
     </div>
 
-    <!-- Stage 2: Style Card -->
     <section class="stage" id="stageStyle" aria-labelledby="stepStyle" hidden>
       <div class="grid">
         <section class="panel">
@@ -573,7 +575,6 @@
       </div>
     </section>
 
-    <!-- Stage 3: Final Preview & Save -->
     <section class="stage" id="stagePreview" aria-labelledby="stepPreview" hidden>
       <div class="panel">
         <div class="panel-title"><span>Step 3 • Final Preview &amp; Save</span></div>
@@ -608,11 +609,6 @@
     </section>
 
     <div class="status" id="statusMsg" role="status" aria-live="polite"></div>
-
-    <details class="debug-box">
-      <summary>Client Debug Console</summary>
-      <pre id="debug-console"></pre>
-    </details>
   </main>
 
   <footer>
@@ -627,44 +623,9 @@
 
   <script>
     const API_BASE = (window.__VBR_API_BASE__ || 'https://vbr-assistant-coach.onrender.com').replace(/\/$/, '');
-    const BOT_SERVER_URL = API_BASE;
     const params = new URLSearchParams(location.search);
     const GUILD_ID = params.get('guildId') || '1024744333250920510';
     document.getElementById('guildBadge').textContent = GUILD_ID;
-
-    const sessionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-    const debugBuffer = [];
-    let flushTimer = null;
-
-    function flushDebugLogs() {
-      flushTimer = null;
-      if (debugBuffer.length === 0) return;
-      const batch = debugBuffer.splice(0, debugBuffer.length);
-      const body = JSON.stringify({ page: 'card.html', sessionId, entries: batch });
-      fetch(`${BOT_SERVER_URL}/api/client-logs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-        keepalive: true
-      }).catch(() => {
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon(`${BOT_SERVER_URL}/api/client-logs`, new Blob([body], { type: 'application/json' }));
-        }
-      });
-    }
-
-    function debugLog(level, step, details = null) {
-      const timestamp = new Date().toISOString();
-      debugBuffer.push({ timestamp, level, step, details });
-      const consoleEl = document.getElementById('debug-console');
-      if (consoleEl) {
-        const line = `[${timestamp.slice(11, 23)}][${level.toUpperCase()}] ${step}${details !== null ? ` ${JSON.stringify(details)}` : ''}`;
-        consoleEl.textContent += (consoleEl.textContent ? '\n' : '') + line;
-        consoleEl.scrollTop = consoleEl.scrollHeight;
-      }
-      if (!flushTimer) flushTimer = setTimeout(flushDebugLogs, 400);
-    }
-    window.addEventListener('pagehide', flushDebugLogs);
 
     const menuBtn = document.getElementById('menuToggleBtn');
     const navMenu = document.getElementById('navMenu');
@@ -795,6 +756,8 @@
     const state = {
       stage: 'auth',
       username: 'lizardyness',
+      avatarUrl: '',
+      avatarImage: null,
       level: 24,
       xp: 1650,
       neededXP: 2500,
@@ -860,7 +823,6 @@
 
       updateSummary();
       if (nextStage !== 'auth') renderPreview();
-      debugLog('info', 'stage.change', { stage: nextStage });
     }
 
     function markDirty() { state.dirty = true; state.saved = false; els.dirtyBadge.hidden = false; els.stepPreview.classList.remove('done'); updateSummary(); }
@@ -942,27 +904,28 @@
     }
 
     function extractConfig(src, isBooster) {
+      const styleSrc = src?.style && typeof src.style === 'object' ? src.style : src;
       const bars = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind', 'segmented', 'neon'];
       const wings = ['holo', 'solid', 'split', 'chevron', 'prism', 'cyber', 'wave', 'dual-slash'];
       const rings = ['accent', 'gold', 'double', 'dashed', 'halo', 'segmented', 'pulse-ring'];
       return {
-        text: makeCfs(src?.text?.mode, src?.text?.c1 ?? src?.fontColor ?? DEFAULTS.text.c1, src?.text?.c2 ?? DEFAULTS.text.c2, src?.text?.c3 ?? DEFAULTS.text.c3),
-        glowEnabled: typeof src?.glowEnabled === 'boolean' ? src.glowEnabled : DEFAULTS.glowEnabled,
-        glow: makeCfs(src?.glow?.mode, src?.glow?.c1 ?? DEFAULTS.glow.c1, src?.glow?.c2 ?? DEFAULTS.glow.c2, src?.glow?.c3 ?? DEFAULTS.glow.c3),
-        glowIntensity: typeof src?.glowIntensity === 'number' ? Math.max(0, Math.min(1, src.glowIntensity)) : DEFAULTS.glowIntensity,
-        xpBar: makeCfs(src?.xpBar?.mode, src?.xpBar?.c1 ?? src?.xpBarColor ?? DEFAULTS.xpBar.c1, src?.xpBar?.c2 ?? DEFAULTS.xpBar.c2, src?.xpBar?.c3 ?? DEFAULTS.xpBar.c3),
-        barStyle: bars.includes(src?.barStyle) ? src.barStyle : DEFAULTS.barStyle,
-        wing: makeCfs(src?.wing?.mode, src?.wing?.c1 ?? DEFAULTS.wing.c1, src?.wing?.c2 ?? DEFAULTS.wing.c2, src?.wing?.c3 ?? DEFAULTS.wing.c3),
-        wingStyle: wings.includes(src?.wingStyle) ? src.wingStyle : DEFAULTS.wingStyle,
-        ring: makeCfs(src?.ring?.mode, src?.ring?.c1 ?? DEFAULTS.ring.c1, src?.ring?.c2 ?? DEFAULTS.ring.c2, src?.ring?.c3 ?? DEFAULTS.ring.c3),
-        ringStyle: rings.includes(src?.ringStyle) ? src.ringStyle : DEFAULTS.ringStyle,
-        bgColor: isBooster ? makeCfs(src?.bgColor?.mode, src?.bgColor?.c1 ?? (typeof src?.bgColor === 'string' ? src.bgColor : DEFAULTS.bgColor.c1), src?.bgColor?.c2 ?? DEFAULTS.bgColor.c2, src?.bgColor?.c3 ?? DEFAULTS.bgColor.c3) : { ...DEFAULTS.bgColor },
-        bgImageUrl: isBooster ? sanitizeHttpsUrl(src?.bgImageUrl) : '',
-        bgFit: src?.bgFit === 'contain' ? 'contain' : 'cover',
-        focalY: typeof src?.focalY === 'number' ? Math.max(0, Math.min(1, src.focalY)) : DEFAULTS.focalY,
-        scrim: typeof src?.scrim === 'number' ? Math.max(0.15, Math.min(0.85, src.scrim)) : DEFAULTS.scrim,
-        showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : DEFAULTS.showGrid,
-        showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : DEFAULTS.showWatermark
+        text: makeCfs(styleSrc?.text?.mode, styleSrc?.text?.c1 ?? src?.fontColor ?? DEFAULTS.text.c1, styleSrc?.text?.c2 ?? DEFAULTS.text.c2, styleSrc?.text?.c3 ?? DEFAULTS.text.c3),
+        glowEnabled: typeof styleSrc?.glowEnabled === 'boolean' ? styleSrc.glowEnabled : DEFAULTS.glowEnabled,
+        glow: makeCfs(styleSrc?.glow?.mode, styleSrc?.glow?.c1 ?? DEFAULTS.glow.c1, styleSrc?.glow?.c2 ?? DEFAULTS.glow.c2, styleSrc?.glow?.c3 ?? DEFAULTS.glow.c3),
+        glowIntensity: typeof styleSrc?.glowIntensity === 'number' ? Math.max(0, Math.min(1, styleSrc.glowIntensity)) : DEFAULTS.glowIntensity,
+        xpBar: makeCfs(styleSrc?.xpBar?.mode, styleSrc?.xpBar?.c1 ?? src?.xpBarColor ?? DEFAULTS.xpBar.c1, styleSrc?.xpBar?.c2 ?? DEFAULTS.xpBar.c2, styleSrc?.xpBar?.c3 ?? DEFAULTS.xpBar.c3),
+        barStyle: bars.includes(styleSrc?.barStyle) ? styleSrc.barStyle : DEFAULTS.barStyle,
+        wing: makeCfs(styleSrc?.wing?.mode, styleSrc?.wing?.c1 ?? DEFAULTS.wing.c1, styleSrc?.wing?.c2 ?? DEFAULTS.wing.c2, styleSrc?.wing?.c3 ?? DEFAULTS.wing.c3),
+        wingStyle: wings.includes(styleSrc?.wingStyle) ? styleSrc.wingStyle : DEFAULTS.wingStyle,
+        ring: makeCfs(styleSrc?.ring?.mode, styleSrc?.ring?.c1 ?? DEFAULTS.ring.c1, styleSrc?.ring?.c2 ?? DEFAULTS.ring.c2, styleSrc?.ring?.c3 ?? DEFAULTS.ring.c3),
+        ringStyle: rings.includes(styleSrc?.ringStyle) ? styleSrc.ringStyle : DEFAULTS.ringStyle,
+        bgColor: isBooster ? makeCfs(styleSrc?.bgColor?.mode, styleSrc?.bgColor?.c1 ?? (typeof src?.bgColor === 'string' ? src.bgColor : DEFAULTS.bgColor.c1), styleSrc?.bgColor?.c2 ?? DEFAULTS.bgColor.c2, styleSrc?.bgColor?.c3 ?? DEFAULTS.bgColor.c3) : { ...DEFAULTS.bgColor },
+        bgImageUrl: isBooster ? sanitizeHttpsUrl(styleSrc?.bgImageUrl ?? src?.bgImageUrl) : '',
+        bgFit: styleSrc?.bgFit === 'contain' ? 'contain' : 'cover',
+        focalY: typeof styleSrc?.focalY === 'number' ? Math.max(0, Math.min(1, styleSrc.focalY)) : DEFAULTS.focalY,
+        scrim: typeof styleSrc?.scrim === 'number' ? Math.max(0.15, Math.min(0.85, styleSrc.scrim)) : DEFAULTS.scrim,
+        showGrid: typeof styleSrc?.showGrid === 'boolean' ? styleSrc.showGrid : DEFAULTS.showGrid,
+        showWatermark: typeof styleSrc?.showWatermark === 'boolean' ? styleSrc.showWatermark : DEFAULTS.showWatermark
       };
     }
 
@@ -1001,8 +964,11 @@
     function loadImage(src) {
       return new Promise((resolve) => {
         if (!src) return resolve(null);
-        const img = new Image(); img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = src;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
       });
     }
 
@@ -1053,7 +1019,14 @@
       else if (state.ringStyle === 'segmented') ctx.setLineDash([28, 12]);
       ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]); ctx.shadowBlur = 0;
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#1e293b'; ctx.fill();
+
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      if (state.avatarImage) {
+        ctx.drawImage(state.avatarImage, cx - r, cy - r, r * 2, r * 2);
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
       ctx.restore();
     }
 
@@ -1188,7 +1161,6 @@
       const seq = ++lookupSeq;
       sessionStorage.setItem('vbr_card_discord_id', discordId);
       els.loadBtn.disabled = true; els.linkState.textContent = 'Checking…'; setStatus('Loading profile and Booster status…');
-      debugLog('info', 'load.start', { guildId: GUILD_ID, discordId });
       try {
         const res = await fetch(`${API_BASE}/api/rank-card?guildId=${encodeURIComponent(GUILD_ID)}&discordId=${encodeURIComponent(discordId)}`);
         const text = await res.text();
@@ -1198,15 +1170,18 @@
         const isBooster = Boolean(data.isBooster);
         const cfg = extractConfig(data.card, isBooster);
         state.loaded = true;
+        if (data.username) state.username = String(data.username);
+        state.avatarUrl = sanitizeHttpsUrl(data.avatarUrl);
+        state.avatarImage = await loadImage(state.avatarUrl);
         els.linkState.textContent = isBooster ? 'Booster' : 'Standard';
         setBoosterState(isBooster);
         Object.assign(state, cfg);
         state.lastSavedConfig = cloneConfigFromState(isBooster);
+        els.revertBtn.disabled = false;
         state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl);
         syncInputsFromState(); clearDirty(); renderPreview();
         els.previewNote.textContent = `Loaded settings for ${discordId}.`;
         setStatus('Profile loaded. Ready to style your card.', 'ok');
-        debugLog('info', 'load.success', { discordId, isBooster });
       } catch (err) {
         if (seq !== lookupSeq) return;
         const cached = localStorage.getItem(`vbr_card_draft_${discordId}`);
@@ -1215,7 +1190,6 @@
         }
         els.linkState.textContent = 'Offline';
         setStatus(`Could not reach API (${err.message}). Using local preview.`, 'err');
-        debugLog('warn', 'load.fallback', { discordId, message: err.message });
       } finally {
         if (seq === lookupSeq) { els.loadBtn.disabled = false; updateSummary(); }
       }
@@ -1233,16 +1207,26 @@
       const cfg = cloneConfigFromState(state.isBooster);
       cfg.bgImageUrl = safeUrl;
       const payload = {
-        guildId: String(GUILD_ID), discordId: String(discordId), isBooster: Boolean(state.isBooster),
-        card: cfg, ...cfg, fontColor: cfg.text.c1, xpBarColor: cfg.xpBar.c1,
-        bgColor: state.isBooster ? cfg.bgColor : null, bgImageUrl: state.isBooster ? cfg.bgImageUrl : null
+        guildId: String(GUILD_ID),
+        discordId: String(discordId),
+        isBooster: Boolean(state.isBooster),
+        card: {
+          xpBarColor: cfg.xpBar.c1,
+          fontColor: cfg.text.c1,
+          bgColor: state.isBooster ? cfg.bgColor.c1 : DEFAULTS.bgColor.c1,
+          bgImageUrl: state.isBooster ? cfg.bgImageUrl : '',
+          style: cfg
+        },
+        fontColor: cfg.text.c1,
+        xpBarColor: cfg.xpBar.c1,
+        bgColor: state.isBooster ? cfg.bgColor.c1 : DEFAULTS.bgColor.c1,
+        bgImageUrl: state.isBooster ? cfg.bgImageUrl : ''
       };
       try { localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload)); } catch (_) {}
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
       els.saveBtn.disabled = true; setStatus('Saving rank card…');
-      debugLog('info', 'save.start', { discordId, isBooster: state.isBooster });
 
       try {
         const res = await fetch(`${API_BASE}/api/rank-card`, {
@@ -1256,24 +1240,21 @@
         if (!res.ok || !data || data.ok === false) throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
 
         const confirmedBooster = typeof data.isBooster === 'boolean' ? data.isBooster : state.isBooster;
-        const confirmedCfg = extractConfig(data.card || payload, confirmedBooster);
+        const confirmedCfg = extractConfig(data.card || payload.card, confirmedBooster);
         setBoosterState(confirmedBooster);
         Object.assign(state, confirmedCfg);
         state.lastSavedConfig = cloneConfigFromState(confirmedBooster);
         state.saved = true;
         syncInputsFromState(); clearDirty(); renderPreview();
         setStatus(state.previewIsLocalFile ? 'Saved! Local file previews are not uploaded—set an https:// URL for /level.' : 'Saved! Your next /level card will use these settings.', 'ok');
-        debugLog('info', 'save.success', { discordId, confirmedBooster });
       } catch (err) {
         const msg = err?.name === 'AbortError' ? 'Timed out after 15s (server may be sleeping).' : (err?.message || String(err));
         setStatus(`Save error: ${msg} (draft kept locally)`, 'err');
-        debugLog('error', 'save.failed', { discordId, message: msg });
       } finally {
         clearTimeout(timeoutId);
         els.saveBtn.disabled = false;
         els.revertBtn.disabled = !state.lastSavedConfig;
         updateSummary();
-        flushDebugLogs();
       }
     });
 
@@ -1307,7 +1288,6 @@
       els.bgFile.value = ''; syncInputsFromState(); markDirty(); renderPreview(); setStatus('Reset to default preview.');
     });
 
-    debugLog('info', 'page.init', { guildId: GUILD_ID, apiBase: API_BASE });
     const initialId = params.get('discordId') || sessionStorage.getItem('vbr_card_discord_id') || '';
     if (initialId) { els.discordId.value = initialId; loadUserCardConfig().then(() => goToStage('style')); }
     else { syncInputsFromState(); renderPreview(); goToStage('auth'); }
