@@ -444,7 +444,7 @@ function normalizeCfs(src, fallback) {
     };
 }
 
-function normalizeRankCardStyle(src, _isBooster, legacyBgHex) {
+function normalizeRankCardStyle(src, legacyBgHex) {
     const bars = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind', 'segmented', 'neon'];
     const wings = ['holo', 'solid', 'split', 'chevron', 'prism', 'cyber', 'wave', 'dual-slash'];
     const rings = ['accent', 'gold', 'double', 'dashed', 'halo', 'segmented', 'pulse-ring'];
@@ -477,7 +477,7 @@ async function getRankCardConfig(guildId, userId) {
             if (error || !result?.data?.Data?.[key]) {
                 return resolve({
                     ...RANK_CARD_DEFAULTS,
-                    style: normalizeRankCardStyle(null, true)
+                    style: normalizeRankCardStyle(null)
                 });
             }
             try {
@@ -485,18 +485,18 @@ async function getRankCardConfig(guildId, userId) {
                 const xpBarColor = normalizeHexColor(parsed.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor);
                 const fontColor = normalizeHexColor(parsed.fontColor, RANK_CARD_DEFAULTS.fontColor);
                 const bgColor = normalizeHexColor(parsed.bgColor, RANK_CARD_DEFAULTS.bgColor);
-                const bgImageUrl = sanitizeHttpsImageUrl(parsed.bgImageUrl);
+                const bgImageUrl = sanitizeHttpsImageUrl(parsed.style?.bgImageUrl || parsed.bgImageUrl);
                 resolve({
                     xpBarColor,
                     fontColor,
                     bgColor,
                     bgImageUrl,
-                    style: normalizeRankCardStyle(parsed.style, true, bgColor)
+                    style: normalizeRankCardStyle(parsed.style, bgColor)
                 });
             } catch (_) {
                 resolve({
                     ...RANK_CARD_DEFAULTS,
-                    style: normalizeRankCardStyle(null, true)
+                    style: normalizeRankCardStyle(null)
                 });
             }
         });
@@ -506,13 +506,13 @@ async function getRankCardConfig(guildId, userId) {
 async function saveRankCardConfig(guildId, userId, config) {
     const key = `RankCard_${guildId}_${userId}`;
     const bgColor = normalizeHexColor(config.bgColor, RANK_CARD_DEFAULTS.bgColor);
-    const bgImageUrl = sanitizeHttpsImageUrl(config.bgImageUrl);
+    const bgImageUrl = sanitizeHttpsImageUrl(config.style?.bgImageUrl || config.bgImageUrl);
     const value = JSON.stringify({
         xpBarColor: normalizeHexColor(config.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor),
         fontColor: normalizeHexColor(config.fontColor, RANK_CARD_DEFAULTS.fontColor),
         bgColor,
         bgImageUrl,
-        style: normalizeRankCardStyle(config.style, true, bgColor)
+        style: normalizeRankCardStyle(config.style, bgColor)
     });
 
     return new Promise((resolve) => {
@@ -885,8 +885,7 @@ async function renderLevelRankCard({
     xp,
     neededXP,
     rankText,
-    cardConfig = RANK_CARD_DEFAULTS,
-    isBooster = true
+    cardConfig = RANK_CARD_DEFAULTS
 }) {
     const width = 1000;
     const height = 240;
@@ -894,10 +893,10 @@ async function renderLevelRankCard({
     const ctx = canvas.getContext('2d');
 
     const legacyBgHex = normalizeHexColor(cardConfig?.bgColor, RANK_CARD_DEFAULTS.bgColor);
-    const style = normalizeRankCardStyle(cardConfig?.style, true, legacyBgHex);
+    const style = normalizeRankCardStyle(cardConfig?.style, legacyBgHex);
     const fontColor = normalizeHexColor(cardConfig?.fontColor ?? style.text?.c1, RANK_CARD_DEFAULTS.fontColor);
     const bgImageUrl = sanitizeHttpsImageUrl(style.bgImageUrl || cardConfig?.bgImageUrl);
-    
+
     ctx.fillStyle = buildCfsPaint(ctx, style.bgColor, 0, 0, width, height, legacyBgHex);
     ctx.fillRect(0, 0, width, height);
 
@@ -1270,7 +1269,7 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-        if (req.method === 'GET' && req.url.startsWith('/api/rank-card')) {
+    if (req.method === 'GET' && req.url.startsWith('/api/rank-card')) {
         try {
             const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
             const guildId = String(parsedUrl.searchParams.get('guildId') || DEFAULT_GUILD_ID).trim();
@@ -1281,7 +1280,7 @@ const server = http.createServer(async (req, res) => {
             }
 
             const savedCard = await getRankCardConfig(guildId, discordId);
-            const normalizedStyle = normalizeRankCardStyle(savedCard.style, true, savedCard.bgColor);
+            const normalizedStyle = normalizeRankCardStyle(savedCard.style, savedCard.bgColor);
 
             const card = {
                 xpBarColor: savedCard.xpBarColor,
@@ -1311,7 +1310,7 @@ const server = http.createServer(async (req, res) => {
             const existing = await getRankCardConfig(guildId, discordId);
 
             const nextBgColor = normalizeHexColor(body.bgColor ?? body.style?.bgColor?.c1, existing.bgColor);
-            const nextBgImageUrl = sanitizeHttpsImageUrl(body.bgImageUrl ?? body.style?.bgImageUrl);
+            const nextBgImageUrl = sanitizeHttpsImageUrl(body.style?.bgImageUrl ?? body.bgImageUrl);
 
             const mergedStyleSource = {
                 ...(existing.style || {}),
@@ -1332,7 +1331,7 @@ const server = http.createServer(async (req, res) => {
             }
             mergedStyleSource.bgImageUrl = nextBgImageUrl;
 
-            const normalizedStyle = normalizeRankCardStyle(mergedStyleSource, true, nextBgColor);
+            const normalizedStyle = normalizeRankCardStyle(mergedStyleSource, nextBgColor);
 
             const nextConfig = {
                 xpBarColor: normalizeHexColor(body.xpBarColor ?? normalizedStyle.xpBar.c1, existing.xpBarColor),
@@ -3477,8 +3476,7 @@ client.on('interactionCreate', async (interaction) => {
                 .setTitle('🎨 Rank Card Customizer')
                 .setDescription(
                     'Click the button below to open `card.html` with your Discord ID prefilled.\n' +
-                    '• **Everyone:** XP Bar & Wing Accent, Font Color, Ring & Bar Styles\n' +
-                    '• **Server Boosters:** Background Color, Custom Background URL & Scrim'
+                    'All styles, colors, custom HTTPS backgrounds, fit, focal point, and scrim options are unlocked.'
                 )
                 .setColor('#00D4FF')
                 .setFooter({ text: 'Volleyball Revengers • Rank Cards' });
@@ -3495,21 +3493,15 @@ client.on('interactionCreate', async (interaction) => {
             const guildId = interaction.guild.id;
             const userId = targetUser.id;
 
-            const [data, rankedEntries] = await Promise.all([
+            const [data, rankedEntries, rawCardConfig] = await Promise.all([
                 getUserXP(guildId, userId),
-                getGuildLevelLeaderboardEntries(guildId)
+                getGuildLevelLeaderboardEntries(guildId),
+                getRankCardConfig(guildId, userId)
             ]);
-
-            const rawCardConfig = await getRankCardConfig(guildId, userId, true);
-            const normalizedStyle = normalizeRankCardStyle(
-                rawCardConfig?.style,
-                true,
-                rawCardConfig?.bgColor
-            );
 
             const cardConfig = {
                 ...rawCardConfig,
-                style: normalizedStyle
+                style: normalizeRankCardStyle(rawCardConfig?.style, rawCardConfig?.bgColor)
             };
 
             const neededXP = getXPForLevel(data.level);
@@ -3522,8 +3514,7 @@ client.on('interactionCreate', async (interaction) => {
                 xp: data.xp,
                 neededXP,
                 rankText,
-                cardConfig,
-                isBooster: true
+                cardConfig
             });
 
             const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
