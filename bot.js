@@ -150,6 +150,14 @@ async function getUserXP(guildId, userId) {
     });
 }
 
+function getMilestoneRewardSummary(level) {
+    if (level === 20) return 'Image & Reaction perk';
+    if (level === 30) return 'Increased Support Team selection chance';
+    if (level === 40) return 'Increased Testing Squad selection chance';
+    if (level === 50) return '5,000 Aero-Coins + increased Moderation Team selection chance';
+    return `Level ${level} role`;
+}
+
 async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
     if (!guild || !user || user.bot) return;
 
@@ -162,23 +170,42 @@ async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
     const requiredXP = getXPForLevel(userData.level);
 
     if (userData.xp >= requiredXP) {
+        const previousLevel = userData.level;
         userData.level += 1;
         userData.xp = 0;
 
         const config = await getGuildConfig(guildId);
         const { user: pfUser } = await getPlayFabUserByDiscordId(userId);
 
-        let rewardNote = '';
-        if (pfUser && await rewardAeroCoins(pfUser.PlayFabId, 100)) {
-            rewardNote = '\n💰 **+100 Aero-Coins (AC)** added to your VBR PlayFab account!';
-        } else {
-            userData.pendingAeroCoins = (Number(userData.pendingAeroCoins) || 0) + 100;
-            rewardNote = '\n💾 **+100 Aero-Coins (AC)** saved until you link your VBR account (`/link`).';
-        }
+        const isMilestone = userData.level > 0 && userData.level % 10 === 0 && userData.level <= 100;
+        let rewardText = '';
 
-        const milestoneNotes = await applyLevelMilestoneRewards(member, guildId, userId, userData, pfUser);
-        if (milestoneNotes.length > 0) {
-            rewardNote += `\n${milestoneNotes.join('\n')}`;
+        if (isMilestone) {
+            const milestoneNotes = await applyLevelMilestoneRewards(member, guildId, userId, userData, pfUser);
+            const rewardSummary = milestoneNotes.length > 0
+                ? milestoneNotes.map((n) => n.replace(/\*\*/g, '')).join(' • ')
+                : getMilestoneRewardSummary(userData.level);
+
+            rewardText = [
+                'Milestone-Reached!',
+                `${previousLevel} - ${userData.level}`,
+                `+${rewardSummary}`
+            ].join('\n');
+        } else {
+            if (pfUser && await rewardAeroCoins(pfUser.PlayFabId, 100)) {
+                rewardText = [
+                    'Level-Up!',
+                    `${previousLevel} - ${userData.level}`,
+                    '+100 AeroCoins'
+                ].join('\n');
+            } else {
+                userData.pendingAeroCoins = (Number(userData.pendingAeroCoins) || 0) + 100;
+                rewardText = [
+                    'Level-Up!',
+                    `${previousLevel} - ${userData.level}`,
+                    '+100 AeroCoins (saved until linked)'
+                ].join('\n');
+            }
         }
 
         await saveUserXP(guildId, userId, userData);
@@ -186,14 +213,20 @@ async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
         if (config.levelsChannelId) {
             const levelsChan = await guild.channels.fetch(config.levelsChannelId).catch(() => null);
             if (levelsChan && levelsChan.isTextBased()) {
-                const levelUpEmbed = new EmbedBuilder()
-                    .setTitle('🎉 LEVEL UP!')
-                    .setDescription(`Congratulations ${user}! You reached **Level ${userData.level}** via ${sourceLabel}!${rewardNote}`)
-                    .setColor('#00FF7F')
-                    .setThumbnail(user.displayAvatarURL({ dynamic: true }))
-                    .setFooter({ text: 'Volleyball Revengers • Leveling System' });
+                const levelUpBuffer = await renderLevelUpImage({ user, isMilestone });
+                const levelUpAttachment = new AttachmentBuilder(levelUpBuffer, { name: `vbr-levelup-${userId}.png` });
 
-                await levelsChan.send({ content: `${user}`, embeds: [levelUpEmbed] }).catch(() => {});
+                const levelUpEmbed = new EmbedBuilder()
+                    .setDescription(`\`\`\`\n${rewardText}\n\`\`\``)
+                    .setColor(isMilestone ? LEVEL_CARD_PALETTE.gold : LEVEL_CARD_PALETTE.electricBlue)
+                    .setImage(`attachment://vbr-levelup-${userId}.png`)
+                    .setFooter({ text: `Volleyball Revengers • ${sourceLabel}` });
+
+                await levelsChan.send({
+                    content: `${user}`,
+                    embeds: [levelUpEmbed],
+                    files: [levelUpAttachment]
+                }).catch(() => {});
             }
         }
     } else {
@@ -342,98 +375,89 @@ async function applyLevelMilestoneRewards(member, guildId, userId, userData, pfU
     return notes;
 }
 
-function getLevelTierTheme(level) {
-    const lv = Number(level) || 0;
-    if (lv >= 50) {
-        return {
-            tierName: 'APEX ACE',
-            badgeIcon: '👑',
-            embedColor: '#FFE066',
-            accent: '#FFD700',
-            accentSecondary: '#00D4FF',
-            glow: 'rgba(255, 215, 0, 0.35)',
-            pillBg: 'rgba(255, 215, 0, 0.16)',
-            pillBorder: 'rgba(255, 224, 102, 0.65)'
-        };
+const LEVEL_CARD_PALETTE = {
+    electricBlue: '#00D4FF',
+    courtBlue: '#1E90D8',
+    gold: '#FFD700',
+    goldBright: '#FFE066',
+    bgStart: '#060A13',
+    bgMid: '#0C172B',
+    bgEnd: '#12213B',
+    cardFill: 'rgba(9, 16, 30, 0.80)'
+};
+
+function drawBackdrop(ctx, width, height, glowColor = 'rgba(0, 212, 255, 0.24)') {
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    bgGrad.addColorStop(0, LEVEL_CARD_PALETTE.bgStart);
+    bgGrad.addColorStop(0.55, LEVEL_CARD_PALETTE.bgMid);
+    bgGrad.addColorStop(1, LEVEL_CARD_PALETTE.bgEnd);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    const leftGlow = ctx.createRadialGradient(width * 0.18, height * 0.5, 12, width * 0.18, height * 0.5, width * 0.34);
+    leftGlow.addColorStop(0, glowColor);
+    leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = leftGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    const rightGlow = ctx.createRadialGradient(width * 0.86, height * 0.18, 10, width * 0.86, height * 0.18, width * 0.30);
+    rightGlow.addColorStop(0, 'rgba(255, 215, 0, 0.16)');
+    rightGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = rightGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < width; x += 56) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
     }
-    if (lv >= 40) {
-        return {
-            tierName: 'TESTING VANGUARD',
-            badgeIcon: '🧪',
-            embedColor: '#FFC83D',
-            accent: '#FFB703',
-            accentSecondary: '#00D4FF',
-            glow: 'rgba(255, 183, 3, 0.30)',
-            pillBg: 'rgba(255, 183, 3, 0.15)',
-            pillBorder: 'rgba(255, 200, 61, 0.60)'
-        };
+    for (let y = 0; y < height; y += 56) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
     }
-    if (lv >= 30) {
-        return {
-            tierName: 'SUPPORT CAPTAIN',
-            badgeIcon: '🤝',
-            embedColor: '#FFD700',
-            accent: '#F5B700',
-            accentSecondary: '#1E90D8',
-            glow: 'rgba(245, 183, 0, 0.28)',
-            pillBg: 'rgba(245, 183, 0, 0.14)',
-            pillBorder: 'rgba(255, 215, 0, 0.55)'
-        };
-    }
-    if (lv >= 20) {
-        return {
-            tierName: 'LOCKER STAR',
-            badgeIcon: '⚡',
-            embedColor: '#38BDF8',
-            accent: '#00D4FF',
-            accentSecondary: '#FFD700',
-            glow: 'rgba(0, 212, 255, 0.32)',
-            pillBg: 'rgba(0, 212, 255, 0.16)',
-            pillBorder: 'rgba(56, 189, 248, 0.65)'
-        };
-    }
-    if (lv >= 10) {
-        return {
-            tierName: 'COURT STARTER',
-            badgeIcon: '🏐',
-            embedColor: '#1E90D8',
-            accent: '#1E90D8',
-            accentSecondary: '#00D4FF',
-            glow: 'rgba(30, 144, 216, 0.28)',
-            pillBg: 'rgba(30, 144, 216, 0.16)',
-            pillBorder: 'rgba(30, 144, 216, 0.60)'
-        };
-    }
-    return {
-        tierName: 'ROOKIE',
-        badgeIcon: '🔹',
-        embedColor: '#00D4FF',
-        accent: '#00D4FF',
-        accentSecondary: '#1E90D8',
-        glow: 'rgba(0, 212, 255, 0.22)',
-        pillBg: 'rgba(0, 212, 255, 0.12)',
-        pillBorder: 'rgba(0, 212, 255, 0.45)'
-    };
+
+    ctx.save();
+    drawRoundedRectPath(ctx, 16, 16, width - 32, height - 32, 28);
+    ctx.fillStyle = LEVEL_CARD_PALETTE.cardFill;
+    ctx.fill();
+    ctx.lineWidth = 3.5;
+    const borderGrad = ctx.createLinearGradient(16, 16, width - 16, height - 16);
+    borderGrad.addColorStop(0, LEVEL_CARD_PALETTE.electricBlue);
+    borderGrad.addColorStop(0.55, LEVEL_CARD_PALETTE.courtBlue);
+    borderGrad.addColorStop(1, LEVEL_CARD_PALETTE.gold);
+    ctx.strokeStyle = borderGrad;
+    ctx.stroke();
+    ctx.restore();
 }
 
-function drawRoundedRectPath(ctx, x, y, width, height, radius) {
-    const r = Math.min(radius, width / 2, height / 2);
+async function drawCircularAvatar(ctx, user, x, y, size, ringColor = LEVEL_CARD_PALETTE.electricBlue) {
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + width, y, x + width, y + height, r);
-    ctx.arcTo(x + width, y + height, x, y + height, r);
-    ctx.arcTo(x, y + height, x, y, r);
-    ctx.arcTo(x, y, x + width, y, r);
-    ctx.closePath();
-}
+    ctx.arc(cx, cy, size / 2 + 7, 0, Math.PI * 2);
+    ctx.fillStyle = ringColor;
+    ctx.fill();
 
-async function fetchAvatarSafe(url) {
-    if (!url) return null;
-    try {
-        return await loadImage(url);
-    } catch (_) {
-        return null;
+    ctx.beginPath();
+    ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+    ctx.clip();
+
+    const avatarUrl = user.displayAvatarURL({ extension: 'png', size: 512 });
+    const avatarImg = await fetchAvatarSafe(avatarUrl);
+    if (avatarImg) {
+        ctx.drawImage(avatarImg, x, y, size, size);
+    } else {
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(x, y, size, size);
     }
+    ctx.restore();
 }
 
 async function renderLevelRankCard({
@@ -442,176 +466,133 @@ async function renderLevelRankCard({
     xp,
     neededXP,
     rankText,
-    milestoneText,
-    linkBadgeText,
-    theme
+    milestoneDistanceText
 }) {
-    const width = 960;
-    const height = 320;
+    const width = 1200;
+    const height = 420;
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
-    // Outer background gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-    bgGrad.addColorStop(0, '#070B14');
-    bgGrad.addColorStop(0.55, '#0D1729');
-    bgGrad.addColorStop(1, '#121E33');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
+    drawBackdrop(ctx, width, height, 'rgba(0, 212, 255, 0.28)');
 
-    // Subtle electric-blue / gold ambient glows
-    const leftGlow = ctx.createRadialGradient(170, 160, 10, 170, 160, 260);
-    leftGlow.addColorStop(0, theme.glow);
-    leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = leftGlow;
-    ctx.fillRect(0, 0, width, height);
-
-    const rightGlow = ctx.createRadialGradient(820, 60, 10, 820, 60, 240);
-    rightGlow.addColorStop(0, 'rgba(255, 215, 0, 0.14)');
-    rightGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = rightGlow;
-    ctx.fillRect(0, 0, width, height);
-
-    // Subtle court-line grid
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < width; x += 48) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
-        ctx.stroke();
-    }
-    for (let y = 0; y < height; y += 48) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
-        ctx.stroke();
-    }
-
-    // Card frame
-    ctx.save();
-    drawRoundedRectPath(ctx, 14, 14, width - 28, height - 28, 24);
-    ctx.fillStyle = 'rgba(10, 17, 30, 0.72)';
-    ctx.fill();
-    ctx.lineWidth = 3;
-    const borderGrad = ctx.createLinearGradient(14, 14, width - 14, height - 14);
-    borderGrad.addColorStop(0, theme.accent);
-    borderGrad.addColorStop(0.65, theme.accentSecondary);
-    borderGrad.addColorStop(1, '#FFD700');
-    ctx.strokeStyle = borderGrad;
-    ctx.stroke();
-    ctx.restore();
-
-    // Avatar with ring
-    const avatarSize = 152;
-    const avatarX = 56;
+    const avatarSize = 216;
+    const avatarX = 64;
     const avatarY = (height - avatarSize) / 2;
-    const centerX = avatarX + avatarSize / 2;
-    const centerY = avatarY + avatarSize / 2;
+    await drawCircularAvatar(ctx, user, avatarX, avatarY, avatarSize, LEVEL_CARD_PALETTE.electricBlue);
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, avatarSize / 2 + 6, 0, Math.PI * 2);
-    ctx.fillStyle = theme.accent;
-    ctx.fill();
+    const leftX = 324;
+    const rightEdge = width - 64;
 
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, avatarSize / 2, 0, Math.PI * 2);
-    ctx.clip();
-
-    const avatarUrl = user.displayAvatarURL({ extension: 'png', size: 256 });
-    const avatarImg = await fetchAvatarSafe(avatarUrl);
-    if (avatarImg) {
-        ctx.drawImage(avatarImg, avatarX, avatarY, avatarSize, avatarSize);
-    } else {
-        ctx.fillStyle = '#1E293B';
-        ctx.fillRect(avatarX, avatarY, avatarSize, avatarSize);
-    }
-    ctx.restore();
-
-    // Top-right Tier Pill
-    const pillText = `${theme.badgeIcon} ${theme.tierName}`;
-    ctx.font = 'bold 18px Sans';
-    const pillW = Math.max(170, ctx.measureText(pillText).width + 36);
-    const pillX = width - 48 - pillW;
-    const pillY = 40;
-
-    ctx.save();
-    drawRoundedRectPath(ctx, pillX, pillY, pillW, 38, 19);
-    ctx.fillStyle = theme.pillBg;
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = theme.pillBorder;
-    ctx.stroke();
-    ctx.fillStyle = theme.embedColor;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(pillText, pillX + pillW / 2, pillY + 19);
-    ctx.restore();
-
-    // Username & Brand Label
-    const contentX = 242;
+    // Member Name
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = 'bold 42px Sans';
-    const displayUsername = String(user.username || 'Player').slice(0, 22);
-    ctx.fillText(displayUsername, contentX, 82);
+    ctx.font = 'bold 54px Sans';
+    ctx.fillText(String(user.username || 'Player').slice(0, 22), leftX, 108);
 
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '20px Sans';
-    ctx.fillText(`VOLLEYBALL REVENGERS  •  ${rankText}`, contentX, 114);
+    // Rank
+    ctx.fillStyle = LEVEL_CARD_PALETTE.electricBlue;
+    ctx.font = 'bold 28px Sans';
+    ctx.fillText(`RANK  ${rankText}`, leftX, 154);
 
-    // Level & XP counters
+    // Current Level (top-right)
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#FFD700';
-    ctx.font = 'bold 20px Sans';
-    ctx.fillText('LEVEL', width - 52, 134);
+    ctx.fillStyle = LEVEL_CARD_PALETTE.gold;
+    ctx.font = 'bold 22px Sans';
+    ctx.fillText('LEVEL', rightEdge, 76);
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 48px Sans';
-    ctx.fillText(`${level}`, width - 52, 180);
+    ctx.font = 'bold 68px Sans';
+    ctx.fillText(`${level}`, rightEdge, 144);
+
+    // Current XP / Level Up XP
+    const safeNeeded = Math.max(1, Number(neededXP) || 1);
+    const safeXp = Math.max(0, Number(xp) || 0);
+    const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#CBD5E1';
-    ctx.font = 'bold 20px Sans';
-    const safeNeeded = Math.max(1, Number(neededXP) || 1);
-    const pct = Math.max(0, Math.min(1, (Number(xp) || 0) / safeNeeded));
-    ctx.fillText(`${xp} / ${safeNeeded} XP  (${Math.round(pct * 100)}%)`, contentX, 178);
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = 'bold 28px Sans';
+    ctx.fillText(`${safeXp} / ${safeNeeded} XP`, leftX, 226);
 
-    // XP Progress Bar
-    const barX = contentX;
-    const barY = 196;
-    const barW = width - barX - 52;
-    const barH = 26;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = 'bold 26px Sans';
+    ctx.fillText(`${Math.round(pct * 100)}%`, rightEdge, 226);
+
+    // XP Bar
+    const barX = leftX;
+    const barY = 246;
+    const barW = rightEdge - leftX;
+    const barH = 34;
 
     ctx.save();
-    drawRoundedRectPath(ctx, barX, barY, barW, barH, 13);
+    drawRoundedRectPath(ctx, barX, barY, barW, barH, 17);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
     ctx.fill();
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
     ctx.stroke();
 
-    const fillW = Math.max(barH, Math.round(barW * pct));
     if (pct > 0) {
-        drawRoundedRectPath(ctx, barX, barY, fillW, barH, 13);
+        const fillW = Math.max(barH, Math.round(barW * pct));
+        drawRoundedRectPath(ctx, barX, barY, fillW, barH, 17);
         const barGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
-        barGrad.addColorStop(0, theme.accent);
-        barGrad.addColorStop(0.75, '#00D4FF');
-        barGrad.addColorStop(1, '#FFD700');
+        barGrad.addColorStop(0, LEVEL_CARD_PALETTE.courtBlue);
+        barGrad.addColorStop(0.65, LEVEL_CARD_PALETTE.electricBlue);
+        barGrad.addColorStop(1, LEVEL_CARD_PALETTE.gold);
         ctx.fillStyle = barGrad;
         ctx.fill();
     }
     ctx.restore();
 
-    // Footer metadata pills
-    ctx.fillStyle = '#E2E8F0';
-    ctx.font = '18px Sans';
-    ctx.fillText(`🎯 ${milestoneText}`, contentX, 264);
+    // Milestone Distance
+    ctx.textAlign = 'left';
+    ctx.fillStyle = LEVEL_CARD_PALETTE.goldBright;
+    ctx.font = 'bold 26px Sans';
+    ctx.fillText(`Milestone Distance: ${milestoneDistanceText}`, leftX, 344);
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#93C5FD';
-    ctx.fillText(linkBadgeText, width - 52, 264);
+    return canvas.toBuffer('image/png');
+}
+
+async function renderLevelUpImage({ user, isMilestone }) {
+    const width = 1080;
+    const height = 360;
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+
+    drawBackdrop(
+        ctx,
+        width,
+        height,
+        isMilestone ? 'rgba(255, 215, 0, 0.30)' : 'rgba(0, 212, 255, 0.28)'
+    );
+
+    const avatarSize = 204;
+    const avatarX = 68;
+    const avatarY = (height - avatarSize) / 2;
+    await drawCircularAvatar(
+        ctx,
+        user,
+        avatarX,
+        avatarY,
+        avatarSize,
+        isMilestone ? LEVEL_CARD_PALETTE.gold : LEVEL_CARD_PALETTE.electricBlue
+    );
+
+    const textX = 320;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = isMilestone ? LEVEL_CARD_PALETTE.goldBright : LEVEL_CARD_PALETTE.electricBlue;
+    ctx.font = 'bold 26px Sans';
+    ctx.fillText(isMilestone ? 'MILESTONE REACHED' : 'LEVEL UP', textX, 134);
+
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = 'bold 62px Sans';
+    ctx.fillText(String(user.username || 'Player').slice(0, 22), textX, 206);
+
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '24px Sans';
+    ctx.fillText('VOLLEYBALL REVENGERS', textX, 254);
 
     return canvas.toBuffer('image/png');
 }
@@ -2780,58 +2761,37 @@ client.on('interactionCreate', async (interaction) => {
             const guildId = interaction.guild.id;
             const userId = targetUser.id;
 
-            const [data, rankedEntries, linkedInfo] = await Promise.all([
+            const [data, rankedEntries] = await Promise.all([
                 getUserXP(guildId, userId),
-                getGuildLevelLeaderboardEntries(guildId),
-                getPlayFabUserByDiscordId(userId)
+                getGuildLevelLeaderboardEntries(guildId)
             ]);
 
             const neededXP = getXPForLevel(data.level);
-            const remainingXP = Math.max(0, neededXP - data.xp);
             const rankPos = rankedEntries.findIndex((e) => e.userId === userId);
-            const formattedRank = rankPos !== -1 ? `#${rankPos + 1} / ${rankedEntries.length}` : 'Unranked';
-            const theme = getLevelTierTheme(data.level);
+            const rankText = rankPos !== -1 ? `#${rankPos + 1} / ${rankedEntries.length}` : 'Unranked';
 
             const nextMilestone = data.level < 100
                 ? (Math.floor(data.level / 10) + 1) * 10
                 : null;
-            const milestoneText = nextMilestone
-                ? `Level **${nextMilestone}** (${nextMilestone - data.level} level${nextMilestone - data.level === 1 ? '' : 's'} away)`
-                : 'Max milestone tier (Level 100) reached';
-            const milestoneCardText = nextMilestone
-                ? `Next: Level ${nextMilestone} (${nextMilestone - data.level} lv)`
-                : 'Max Tier (Lv 100)';
-
-            const pendingAC = Number(data.pendingAeroCoins) || 0;
-            const linkStatusText = linkedInfo?.user
-                ? `Linked (\`${linkedInfo.user.PlayFabId}\`)`
-                : pendingAC > 0
-                    ? `Unlinked • **${pendingAC.toLocaleString()} AC** queued`
-                    : 'Unlinked';
-            const linkBadgeText = linkedInfo?.user
-                ? 'LINKED • VBR'
-                : pendingAC > 0
-                    ? `${pendingAC.toLocaleString()} AC QUEUED`
-                    : 'UNLINKED';
+            const milestoneDistanceText = nextMilestone
+                ? `${nextMilestone - data.level} level${nextMilestone - data.level === 1 ? '' : 's'} (Lv ${nextMilestone})`
+                : 'Completed (Lv 100)';
 
             const cardBuffer = await renderLevelRankCard({
                 user: targetUser,
                 level: data.level,
                 xp: data.xp,
                 neededXP,
-                rankText: `RANK ${formattedRank}`,
-                milestoneText: milestoneCardText,
-                linkBadgeText,
-                theme
+                rankText,
+                milestoneDistanceText
             });
 
             const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
 
             const levelCardEmbed = new EmbedBuilder()
-                .setTitle(`${theme.badgeIcon} ${targetUser.username} • ${theme.tierName}`)
-                .setColor(theme.embedColor)
+                .setColor(LEVEL_CARD_PALETTE.electricBlue)
                 .setImage(`attachment://vbr-rank-${userId}.png`)
-                .setFooter({ text: `Volleyball Revengers • ${theme.tierName} Tier` })
+                .setFooter({ text: 'Volleyball Revengers • Player Level System' })
                 .setTimestamp();
 
             return interaction.editReply({ embeds: [levelCardEmbed], files: [rankCardAttachment] });
