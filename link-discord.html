@@ -294,50 +294,7 @@
             font-weight: 700;
             line-height: 1.45;
         }
-
-        .debug-wrap {
-            margin-top: 18px;
-            text-align: left;
-            border-top: 1px solid var(--border-color);
-            padding-top: 12px;
-        }
-
-        .debug-toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-
-        .debug-toggle {
-            background: transparent;
-            color: var(--text-muted);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 5px 10px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            cursor: pointer;
-            width: auto;
-        }
-
-        .debug-console {
-            display: none;
-            max-height: 190px;
-            overflow-y: auto;
-            background: rgba(0, 0, 0, 0.45);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 10px;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 0.72rem;
-            line-height: 1.45;
-            color: #cbd5e1;
-            white-space: pre-wrap;
-            word-break: break-word;
-        }
-
+        
         button:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }
     </style>
 </head>
@@ -407,17 +364,6 @@
             <a id="openDiscordBtn" class="action-link-btn" href="https://discord.com/channels/1024744333250920510/1477846953101496400" target="_blank" rel="noopener noreferrer">Open Discord</a>
             <button id="backHomeBtn" class="secondary-btn" type="button">Back Home</button>
         </div>
-
-        <div class="debug-wrap">
-            <div class="debug-toolbar">
-                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Debug Logs</span>
-                <div style="display: flex; gap: 6px;">
-                    <button class="debug-toggle" id="toggleDebugBtn" type="button" onclick="toggleDebugPanel()">Show</button>
-                    <button class="debug-toggle" id="copyDebugBtn" type="button" onclick="copyDebugLogs()">Copy</button>
-                </div>
-            </div>
-            <pre id="debug-console" class="debug-console"></pre>
-        </div>
     </div>
 </main>
 
@@ -475,21 +421,6 @@
         if (!flushTimer) {
             flushTimer = setTimeout(flushDebugLogs, 400);
         }
-    }
-
-    function toggleDebugPanel() {
-        const panel = document.getElementById("debug-console");
-        const btn = document.getElementById("toggleDebugBtn");
-        const isOpen = panel.style.display === "block";
-        panel.style.display = isOpen ? "none" : "block";
-        btn.textContent = isOpen ? "Show" : "Hide";
-    }
-
-    function copyDebugLogs() {
-        const text = document.getElementById("debug-console")?.textContent || "";
-        navigator.clipboard?.writeText(text).then(() => {
-            debugLog("log", "debug_logs_copied", { length: text.length });
-        }).catch(() => {});
     }
 
     if (typeof PlayFab !== "undefined") {
