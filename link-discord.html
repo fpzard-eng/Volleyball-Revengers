@@ -404,7 +404,7 @@
 
         <div id="status-msg" class="status-box"></div>
         <div id="redirect-actions" style="display: none; gap: 12px; margin-top: 12px; flex-wrap: wrap;">
-            <a id="openDiscordBtn" class="action-link-btn" href="discord://-/channels/1024744333250920510/1477846953101496400">Open Discord</a>
+            <a id="openDiscordBtn" class="action-link-btn" href="https://discord.com/channels/1024744333250920510/1477846953101496400" target="_blank" rel="noopener noreferrer">Open Discord</a>
             <button id="backHomeBtn" class="secondary-btn" type="button">Back Home</button>
         </div>
 
@@ -430,6 +430,7 @@
     const DISCORD_INVITE_URL = "https://discord.gg/uNxfvJCVCm";
     const HOME_URL = "https://fpzard-eng.github.io/Volleyball-Revengers/home";
     const DISCORD_GUILD_ID = "1024744333250920510";
+
     const sessionId = `link_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const debugBuffer = [];
     let flushTimer = null;
@@ -523,9 +524,10 @@
     window.onload = function() {
         const params = new URLSearchParams(window.location.search);
         const inGuildParam = params.get("inGuild") === "false" ? false : (params.get("inGuild") === "true" ? true : null);
+        const safeHref = window.location.origin + window.location.pathname + window.location.search;
 
         debugLog("log", "page_loaded", {
-            href: window.location.href,
+            href: safeHref,
             userAgent: navigator.userAgent,
             platform: navigator.platform,
             visibilityState: document.visibilityState,
@@ -566,29 +568,29 @@
     }
 
     async function checkExistingDiscordLink(discordId) {
-    debugLog("log", "check_link_start", { discordId, guildId: DISCORD_GUILD_ID });
-    try {
-        const res = await fetch(
-            `${BOT_SERVER_URL}/api/user-info?discordId=${encodeURIComponent(discordId)}&guildId=${encodeURIComponent(DISCORD_GUILD_ID)}`
-        );
-        const data = await res.json();
-        const inGuild = typeof data?.inGuild === "boolean" ? data.inGuild : null;
-        debugLog("log", "check_link_result", {
-            status: res.status,
-            linked: Boolean(data?.linked),
-            inGuild,
-            playFabId: data?.playFabId || null
-        });
-        return {
-            linked: Boolean(data?.linked),
-            inGuild,
-            playFabId: data?.playFabId || "",
-            displayName: data?.displayName || ""
-        };
-    } catch (err) {
-        debugLog("warn", "check_link_failed", { error: err?.message || String(err) });
-    }
-    return { linked: false, inGuild: null, playFabId: "", displayName: "" };
+        debugLog("log", "check_link_start", { discordId, guildId: DISCORD_GUILD_ID });
+        try {
+            const res = await fetch(
+                `${BOT_SERVER_URL}/api/user-info?discordId=${encodeURIComponent(discordId)}&guildId=${encodeURIComponent(DISCORD_GUILD_ID)}`
+            );
+            const data = await res.json();
+            const inGuild = typeof data?.inGuild === "boolean" ? data.inGuild : null;
+            debugLog("log", "check_link_result", {
+                status: res.status,
+                linked: Boolean(data?.linked),
+                inGuild,
+                playFabId: data?.playFabId || null
+            });
+            return {
+                linked: Boolean(data?.linked),
+                inGuild,
+                playFabId: data?.playFabId || "",
+                displayName: data?.displayName || ""
+            };
+        } catch (err) {
+            debugLog("warn", "check_link_failed", { error: err?.message || String(err) });
+        }
+        return { linked: false, inGuild: null, playFabId: "", displayName: "" };
     }
 
     function lockAlreadyLinkedState(playFabId = "", inGuild = null) {
@@ -598,7 +600,8 @@
             redirectTimer = null;
         }
 
-        debugLog("log", "already_linked_locked", { playFabId, inGuild });
+        const normalizedInGuild = typeof inGuild === "boolean" ? inGuild : null;
+        debugLog("log", "already_linked_locked", { playFabId, inGuild: normalizedInGuild });
         setStep(3);
         document.getElementById("step-discord").style.display = "none";
         document.getElementById("step-method").style.display = "flex";
@@ -617,7 +620,7 @@
         const el = document.getElementById("status-msg");
         el.style.color = "#22c55e";
         el.innerText = "Linking disabled because your Discord account is already linked.";
-        showRedirectActions(inGuild === false ? DISCORD_INVITE_URL : DISCORD_SERVER_APP_URL);
+        showRedirectActions(normalizedInGuild);
     }
 
     function fetchDiscordUser(token) {
@@ -641,7 +644,7 @@
             setStatus("Checking if Discord is already linked...");
             const existing = await checkExistingDiscordLink(user.id);
             if (existing.linked) {
-                lockAlreadyLinkedState(existing.playFabId);
+                lockAlreadyLinkedState(existing.playFabId, existing.inGuild);
                 return;
             }
 
@@ -673,7 +676,7 @@
 
         const existing = await checkExistingDiscordLink(discordUserData.id);
         if (existing.linked) {
-            lockAlreadyLinkedState(existing.playFabId);
+            lockAlreadyLinkedState(existing.playFabId, existing.inGuild);
             return;
         }
 
@@ -691,14 +694,7 @@
         setStatus("Redirecting to Meta Horizon SSO...");
         window.location.href = `https://auth.oculus.com/sso/?${params.toString()}`;
     }
-    
-    function buildAndroidDiscordHref(inGuild) {
-    if (inGuild === false) return DISCORD_INVITE_URL;
 
-    const fallback = encodeURIComponent(DISCORD_INVITE_URL);
-    return `intent://-/channels/1024744333250920510/1477846953101496400#Intent;scheme=discord;package=com.discord;S.browser_fallback_url=${fallback};end`;
-    }
-    
     function formatCodeInput(input) {
         const raw = input.value.replace(/[^0-9]/g, "");
         input.value = raw.length > 3 ? `${raw.slice(0, 3)}-${raw.slice(3, 6)}` : raw;
@@ -716,7 +712,7 @@
 
         const existing = await checkExistingDiscordLink(discordUserData.id);
         if (existing.linked) {
-            lockAlreadyLinkedState(existing.playFabId);
+            lockAlreadyLinkedState(existing.playFabId, existing.inGuild);
             return;
         }
 
@@ -771,13 +767,13 @@
             debugLog("log", "code_link_result", { code: data.code, success: Boolean(resData?.success), alreadyLinked: Boolean(resData?.alreadyLinked) });
 
             if (data.code === 200 && resData?.alreadyLinked) {
-                lockAlreadyLinkedState(resData?.linkedPlayerId || "");
+                lockAlreadyLinkedState(resData?.linkedPlayerId || "", existing.inGuild);
                 return;
             }
 
             if (data.code === 200 && resData?.success) {
                 setStep(3);
-                handleSuccessState("Successfully linked!");
+                handleSuccessState("Successfully linked!", { inGuild: existing.inGuild });
             } else {
                 showError(resData?.message || data.errorMessage || "Invalid or expired 6-digit code.");
             }
@@ -798,116 +794,48 @@
         el.style.color = "#ef4444";
         el.innerText = msg;
     }
-    
-function showRedirectActions(inGuild = null) {
-    const actions = document.getElementById("redirect-actions");
-    const openDiscordBtn = document.getElementById("openDiscordBtn");
-    const backHomeBtn = document.getElementById("backHomeBtn");
 
-    const normalizedInGuild = typeof inGuild === "boolean" ? inGuild : null;
-    const useInvite = normalizedInGuild === false;
-    const discordHref = useInvite ? DISCORD_INVITE_URL : DISCORD_SERVER_WEB_URL;
-    const discordLabel = useInvite ? "Join Discord" : "Open Discord";
+    function showRedirectActions(inGuild = null) {
+        const actions = document.getElementById("redirect-actions");
+        const openDiscordBtn = document.getElementById("openDiscordBtn");
+        const backHomeBtn = document.getElementById("backHomeBtn");
 
-    debugLog("log", "redirect_actions_shown", {
-        inGuild: normalizedInGuild,
-        discordHref,
-        discordLabel
-    });
+        const normalizedInGuild = typeof inGuild === "boolean" ? inGuild : null;
+        const useInvite = normalizedInGuild === false;
+        const discordHref = useInvite ? DISCORD_INVITE_URL : DISCORD_SERVER_WEB_URL;
+        const discordLabel = useInvite ? "Join Discord" : "Open Discord";
 
-    if (openDiscordBtn) {
-        openDiscordBtn.href = discordHref;
-        openDiscordBtn.target = "_blank";
-        openDiscordBtn.rel = "noopener noreferrer";
-        openDiscordBtn.textContent = discordLabel;
-        openDiscordBtn.onclick = () => {
-            debugLog("log", "open_discord_button_clicked", {
-                href: openDiscordBtn.href,
-                label: discordLabel,
-                inGuild: normalizedInGuild,
-                visibilityState: document.visibilityState
-            });
-            flushDebugLogs();
-        };
-    }
-    if (backHomeBtn) {
-        backHomeBtn.disabled = false;
-        backHomeBtn.onclick = () => {
-            debugLog("log", "back_home_button_clicked", { homeUrl: HOME_URL });
-            flushDebugLogs();
-            window.location.href = HOME_URL;
-        };
-    }
-    if (actions) {
-        actions.style.display = "flex";
-    }
-}
-
-    function attemptDiscordAppProbe(targetUrl, fallbackMs = 1500, onFallback = null) {
-        let appOpened = false;
-        const startTime = performance.now();
-
-        debugLog("log", "discord_probe_start", {
-            targetUrl,
-            fallbackMs,
-            visibilityState: document.visibilityState,
-            hasFocus: document.hasFocus(),
-            userAgent: navigator.userAgent
+        debugLog("log", "redirect_actions_shown", {
+            inGuild: normalizedInGuild,
+            discordHref,
+            discordLabel
         });
 
-        const onVisibilityChange = () => {
-            if (document.hidden) {
-                appOpened = true;
-                clearTimeout(fallbackTimer);
-                debugLog("log", "discord_probe_visibility_hidden", {
-                    elapsedMs: Math.round(performance.now() - startTime)
+        if (openDiscordBtn) {
+            openDiscordBtn.href = discordHref;
+            openDiscordBtn.target = "_blank";
+            openDiscordBtn.rel = "noopener noreferrer";
+            openDiscordBtn.textContent = discordLabel;
+            openDiscordBtn.onclick = () => {
+                debugLog("log", "open_discord_button_clicked", {
+                    href: openDiscordBtn.href,
+                    label: discordLabel,
+                    inGuild: normalizedInGuild,
+                    visibilityState: document.visibilityState
                 });
                 flushDebugLogs();
-            }
-        };
-
-        const onBlur = () => {
-            debugLog("log", "discord_probe_window_blur", {
-                elapsedMs: Math.round(performance.now() - startTime),
-                hidden: document.hidden
-            });
-        };
-
-        document.addEventListener("visibilitychange", onVisibilityChange, { once: true });
-        window.addEventListener("blur", onBlur, { once: true });
-
-        const fallbackTimer = setTimeout(() => {
-            document.removeEventListener("visibilitychange", onVisibilityChange);
-            window.removeEventListener("blur", onBlur);
-
-            debugLog("warn", "discord_probe_fallback_triggered", {
-                appOpened,
-                visibilityState: document.visibilityState,
-                hasFocus: document.hasFocus(),
-                elapsedMs: Math.round(performance.now() - startTime)
-            });
-
-            if (!appOpened && typeof onFallback === "function") {
-                onFallback();
-            }
-            flushDebugLogs();
-        }, fallbackMs);
-
-        try {
-            const probe = document.createElement("iframe");
-            probe.style.display = "none";
-            probe.onload = () => debugLog("log", "discord_probe_iframe_onload", { targetUrl });
-            probe.onerror = (ev) => debugLog("error", "discord_probe_iframe_onerror", { targetUrl, type: ev?.type || "error" });
-            probe.src = targetUrl;
-            document.body.appendChild(probe);
-            debugLog("log", "discord_probe_iframe_appended", { targetUrl });
-
-            setTimeout(() => {
-                probe.remove();
-                debugLog("log", "discord_probe_iframe_removed", { targetUrl });
-            }, 2000);
-        } catch (err) {
-            debugLog("error", "discord_probe_exception", { error: err?.message || String(err) });
+            };
+        }
+        if (backHomeBtn) {
+            backHomeBtn.disabled = false;
+            backHomeBtn.onclick = () => {
+                debugLog("log", "back_home_button_clicked", { homeUrl: HOME_URL });
+                flushDebugLogs();
+                window.location.href = HOME_URL;
+            };
+        }
+        if (actions) {
+            actions.style.display = "flex";
         }
     }
 
@@ -917,6 +845,7 @@ function showRedirectActions(inGuild = null) {
             redirectTimer = null;
         }
 
+        const normalizedInGuild = typeof inGuild === "boolean" ? inGuild : null;
         const el = document.getElementById("status-msg");
         el.style.color = "#22c55e";
 
@@ -926,12 +855,12 @@ function showRedirectActions(inGuild = null) {
             }
         });
 
-        const targetDiscordHref = inGuild === false ? DISCORD_INVITE_URL : DISCORD_SERVER_APP_URL;
-        debugLog("log", "success_state_entered", { message, inGuild, targetDiscordHref });
-        showRedirectActions(targetDiscordHref);
+        const targetDiscordHref = normalizedInGuild === false ? DISCORD_INVITE_URL : DISCORD_SERVER_WEB_URL;
+        debugLog("log", "success_state_entered", { message, inGuild: normalizedInGuild, targetDiscordHref });
+        showRedirectActions(normalizedInGuild);
 
         let remaining = 3;
-        const label = inGuild === false ? "Opening Discord invite" : "Opening Discord server";
+        const label = normalizedInGuild === false ? "Opening Discord invite" : "Opening Discord server";
         el.innerText = `${message} ${label} in ${remaining}s...`;
 
         redirectTimer = setInterval(() => {
@@ -939,19 +868,9 @@ function showRedirectActions(inGuild = null) {
             if (remaining <= 0) {
                 clearInterval(redirectTimer);
                 redirectTimer = null;
-
-                if (inGuild === false) {
-                    el.innerText = `${message} Use the buttons below if the invite didn't open.`;
-                    debugLog("log", "invite_redirect_triggered", { url: DISCORD_INVITE_URL });
-                    flushDebugLogs();
-                    window.location.href = DISCORD_INVITE_URL;
-                    return;
-                }
-
-                el.innerText = `${message} Attempting to open Discord...`;
-                attemptDiscordAppProbe(DISCORD_SERVER_APP_URL, 1500, () => {
-                    el.innerText = `${message} Click Open Discord to join the server or Back Home to return.`;
-                });
+                el.innerText = `${message} Use Open Discord to open the server or Back Home to return.`;
+                debugLog("log", "auto_redirect_skipped_for_web_handoff", { targetDiscordHref });
+                flushDebugLogs();
             } else {
                 el.innerText = `${message} ${label} in ${remaining}s...`;
             }
