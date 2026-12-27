@@ -182,7 +182,7 @@
 
         .btn-stack, .input-group { display: flex; flex-direction: column; gap: 12px; }
 
-        .discord-btn, .meta-btn, .submit-btn, .secondary-btn {
+        .discord-btn, .meta-btn, .submit-btn, .secondary-btn, .action-link-btn {
             border: none;
             padding: 14px 20px;
             border-radius: 12px;
@@ -190,15 +190,19 @@
             font-size: 0.98rem;
             cursor: pointer;
             width: 100%;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
         }
 
-        .discord-btn:hover, .meta-btn:hover:not(:disabled), .submit-btn:hover:not(:disabled) {
+        .discord-btn:hover, .meta-btn:hover:not(:disabled), .submit-btn:hover:not(:disabled), .action-link-btn:hover {
             transform: translateY(-1px);
         }
 
-        .discord-btn { background: var(--discord-btn); color: #fff; }
-        .discord-btn:hover { background: var(--discord-btn-hover); }
+        .discord-btn, .action-link-btn { background: var(--discord-btn); color: #fff; }
+        .discord-btn:hover, .action-link-btn:hover { background: var(--discord-btn-hover); }
 
         .meta-btn { background: var(--meta-btn); color: #fff; }
         .meta-btn:hover:not(:disabled) { background: var(--meta-btn-hover); }
@@ -229,6 +233,17 @@
 
         .option-title { font-size: 0.95rem; font-weight: 800; }
         .option-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+
+        .locked-banner {
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            background: rgba(239, 68, 68, 0.1);
+            color: #fca5a5;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            text-align: left;
+        }
 
         .code-panel {
             margin-top: 6px;
@@ -279,6 +294,18 @@
             line-height: 1.45;
         }
 
+        #redirect-actions {
+            display: none;
+            gap: 12px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        #redirect-actions .action-link-btn,
+        #redirect-actions .secondary-btn {
+            flex: 1 1 140px;
+        }
+
         button:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }
     </style>
 </head>
@@ -301,7 +328,7 @@
         </div>
 
         <h2>Link Your VBR Account</h2>
-        <p class="subtitle">Sign in with Discord first, then connect your Volleyball Revengers profile using Meta ID or a 6-digit code.</p>
+        <p class="subtitle">Sign in with Discord first, then connect your Volleyball Revengers profile using Meta ID or a 6-digit code. Each Discord account can only link to one VBR account.</p>
 
         <!-- Step 1: Discord Login -->
         <div id="step-discord" class="btn-stack">
@@ -316,34 +343,38 @@
                 <img id="avatar" class="user-avatar" src="" alt="Avatar">
                 <div style="text-align: left;">
                     <div id="username" style="font-weight: 800; font-size: 0.95rem;"></div>
-                    <div style="font-size: 0.75rem; color: var(--text-muted);">Discord authenticated</div>
+                    <div id="link-state-label" style="font-size: 0.75rem; color: var(--text-muted);">Discord authenticated</div>
                 </div>
             </div>
 
-            <div class="option-card">
-                <button class="meta-btn" id="metaSignInBtn" type="button" onclick="linkViaMeta()">
-                    Link via Meta ID
-                </button>
-                <span class="option-desc" id="metaStatusNote">Uses your Meta ID to find and link your account to discord.</span>
-            </div>
+            <div id="already-linked-banner" class="locked-banner" style="display: none;"></div>
 
-            <div class="option-card">
-                <button class="submit-btn" type="button" onclick="showCodePanel()">
-                    Link via In-game Code
-                </button>
-                <span class="option-desc">Enter the 6-digit code shown inside Volleyball Revengers.</span>
+            <div id="link-options" class="input-group">
+                <div class="option-card">
+                    <button class="meta-btn" id="metaSignInBtn" type="button" onclick="linkViaMeta()">
+                        Link via Meta ID
+                    </button>
+                    <span class="option-desc" id="metaStatusNote">Uses your Meta ID to find and link your account to Discord.</span>
+                </div>
 
-                <div id="code-panel" class="code-panel">
-                    <input type="text" id="link-code" class="code-input" maxlength="7" placeholder="123-456" oninput="formatCodeInput(this)">
-                    <button class="secondary-btn" type="button" onclick="verifyAndLinkCode()">Confirm 6-Digit Code</button>
+                <div class="option-card">
+                    <button class="submit-btn" id="codeOptionBtn" type="button" onclick="showCodePanel()">
+                        Link via In-game Code
+                    </button>
+                    <span class="option-desc">Enter the 6-digit code shown inside Volleyball Revengers.</span>
+
+                    <div id="code-panel" class="code-panel">
+                        <input type="text" id="link-code" class="code-input" maxlength="7" placeholder="123-456" oninput="formatCodeInput(this)">
+                        <button class="secondary-btn" id="confirmCodeBtn" type="button" onclick="verifyAndLinkCode()">Confirm 6-Digit Code</button>
+                    </div>
                 </div>
             </div>
         </div>
 
         <div id="status-msg" class="status-box"></div>
-        <div id="redirect-actions" style="display: none; gap: 12px; margin-top: 12px; flex-wrap: wrap;">
-    <a id="openDiscordBtn" href="discord://-/channels/1024744333250920510/1477846953101496400">Open Discord</a>
-    <button id="backHomeBtn" type="button">Back Home</button>
+        <div id="redirect-actions">
+            <a id="openDiscordBtn" class="action-link-btn" href="discord://-/channels/1024744333250920510/1477846953101496400">Open Discord</a>
+            <button id="backHomeBtn" class="secondary-btn" type="button">Back Home</button>
         </div>
     </div>
 </main>
@@ -356,8 +387,9 @@
     const DISCORD_SERVER_APP_URL = "discord://-/channels/1024744333250920510/1477846953101496400";
     const DISCORD_INVITE_URL = "https://discord.gg/uNxfvJCVCm";
     const HOME_URL = "https://fpzard-eng.github.io/Volleyball-Revengers/home";
-    
+
     let discordUserData = null;
+    let isAlreadyLinked = false;
 
     if (typeof PlayFab !== "undefined") {
         PlayFab.settings.titleId = PLAYFAB_TITLE_ID;
@@ -386,9 +418,14 @@
             else if (stepNum === activeStep) pill.classList.add("active");
         });
     }
-    
-    window.onload = function() {
+
+    window.addEventListener("DOMContentLoaded", () => {
         const params = new URLSearchParams(window.location.search);
+        const conflictError = params.get("conflict") || params.get("already_linked");
+        if (conflictError) {
+            lockAlreadyLinked(decodeURIComponent(conflictError) || "This Discord account is already linked to a VBR account.");
+            return;
+        }
         if (params.get("linked") === "meta") {
             setStep(3);
             handleSuccessState("Meta account linked!");
@@ -404,11 +441,40 @@
             history.replaceState(null, "", window.location.pathname + window.location.search);
             fetchDiscordUser(accessToken);
         }
-    };
+    });
+
+    function lockAlreadyLinked(message, playFabId = null) {
+        isAlreadyLinked = true;
+        setStep(3);
+
+        document.getElementById("step-discord").style.display = "none";
+        document.getElementById("step-method").style.display = "flex";
+        document.getElementById("link-options").style.display = "none";
+        document.getElementById("code-panel").style.display = "none";
+
+        const banner = document.getElementById("already-linked-banner");
+        const idText = playFabId ? ` (PlayFab ID: ${playFabId})` : "";
+        banner.textContent = `${message}${idText} Run /unlink-meta in Discord first if you need to change it.`;
+        banner.style.display = "block";
+
+        document.getElementById("link-state-label").textContent = "Already linked (1-to-1 lock active)";
+        showError("Linking blocked: this Discord account is already linked.");
+        showRedirectActions(DISCORD_SERVER_APP_URL);
+    }
 
     function loginWithDiscord() {
         const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
         window.location.href = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&redirect_uri=${redirectUri}&response_type=token&scope=identify`;
+    }
+
+    async function checkExistingLink(discordId) {
+        try {
+            const res = await fetch(`${BOT_SERVER_URL}/api/user-info?discordId=${encodeURIComponent(discordId)}`);
+            if (!res.ok) return null;
+            return await res.json();
+        } catch {
+            return null;
+        }
     }
 
     function fetchDiscordUser(token) {
@@ -417,47 +483,70 @@
             headers: { authorization: `Bearer ${token}` }
         })
         .then(res => res.json())
-        .then(user => {
+        .then(async user => {
             if (!user || !user.id) throw new Error("Invalid Discord user response.");
             discordUserData = user;
-            setStep(2);
+
             document.getElementById("step-discord").style.display = "none";
             document.getElementById("step-method").style.display = "flex";
             document.getElementById("username").innerText = user.username;
             document.getElementById("avatar").src = user.avatar
                 ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`
                 : "https://cdn.discordapp.com/embed/avatars/0.png";
+
+            setStatus("Checking existing account link...");
+            const linkInfo = await checkExistingLink(user.id);
+            if (linkInfo?.linked) {
+                lockAlreadyLinked("Your Discord account is already linked to a VBR profile.", linkInfo.playFabId);
+                return;
+            }
+
+            setStep(2);
             setStatus("");
         })
         .catch(() => showError("Failed to fetch your Discord profile. Please try again."));
     }
 
     function showCodePanel() {
+        if (isAlreadyLinked) {
+            lockAlreadyLinked("Your Discord account is already linked.");
+            return;
+        }
         document.getElementById("code-panel").style.display = "flex";
         document.getElementById("link-code").focus();
         setStatus("");
     }
 
-    function linkViaMeta() {
-    if (!discordUserData?.id) {
-        showError("Please sign in with Discord first.");
-        return;
+    async function linkViaMeta() {
+        if (!discordUserData?.id) {
+            showError("Please sign in with Discord first.");
+            return;
+        }
+        if (isAlreadyLinked) {
+            lockAlreadyLinked("Your Discord account is already linked.");
+            return;
+        }
+
+        const linkInfo = await checkExistingLink(discordUserData.id);
+        if (linkInfo?.linked) {
+            lockAlreadyLinked("Your Discord account is already linked to a VBR profile.", linkInfo.playFabId);
+            return;
+        }
+
+        const state = `${discordUserData.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        try {
+            sessionStorage.setItem("vbr_pending_discord_id", String(discordUserData.id));
+        } catch {}
+
+        const params = new URLSearchParams({
+            organization_id: META_ORG_ID,
+            redirect_uri: `${BOT_SERVER_URL}/auth/meta/callback`,
+            state
+        });
+        setStatus("Redirecting to Meta Horizon SSO...");
+        window.location.href = `https://auth.oculus.com/sso/?${params.toString()}`;
     }
 
-    const state = `${discordUserData.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    try {
-        sessionStorage.setItem("vbr_pending_discord_id", String(discordUserData.id));
-    } catch {}
-
-    const params = new URLSearchParams({
-        organization_id: META_ORG_ID,
-        redirect_uri: `${BOT_SERVER_URL}/auth/meta/callback`,
-        state
-    });
-    setStatus("Redirecting to Meta Horizon SSO...");
-    window.location.href = `https://auth.oculus.com/sso/?${params.toString()}`;
-}
-    
     function formatCodeInput(input) {
         const raw = input.value.replace(/[^0-9]/g, "");
         input.value = raw.length > 3 ? `${raw.slice(0, 3)}-${raw.slice(3, 6)}` : raw;
@@ -466,6 +555,16 @@
     async function verifyAndLinkCode() {
         if (!discordUserData?.id) {
             showError("Please sign in with Discord first.");
+            return;
+        }
+        if (isAlreadyLinked) {
+            lockAlreadyLinked("Your Discord account is already linked.");
+            return;
+        }
+
+        const linkInfo = await checkExistingLink(discordUserData.id);
+        if (linkInfo?.linked) {
+            lockAlreadyLinked("Your Discord account is already linked to a VBR profile.", linkInfo.playFabId);
             return;
         }
 
@@ -485,7 +584,7 @@
                 body: JSON.stringify({
                     TitleId: PLAYFAB_TITLE_ID,
                     CustomId: customId,
-                    CreateAccount: true
+                    CreateAccount: false
                 })
             });
 
@@ -516,9 +615,14 @@
             const data = await cloudScriptResponse.json();
             const resData = data.data?.FunctionResult;
 
-            if (data.code === 200 && (resData?.success || resData?.alreadyLinked)) {
+            if (data.code === 200 && resData?.alreadyLinked) {
+                lockAlreadyLinked(resData?.message || "This account is already linked.", resData?.linkedPlayerId || null);
+                return;
+            }
+
+            if (data.code === 200 && resData?.success) {
                 setStep(3);
-                handleSuccessState(resData?.alreadyLinked ? "Account already linked!" : "Successfully linked!");
+                handleSuccessState("Successfully linked!");
             } else {
                 showError(resData?.message || data.errorMessage || "Invalid or expired 6-digit code.");
             }
@@ -538,81 +642,81 @@
         el.style.color = "#ef4444";
         el.innerText = msg;
     }
-    
-function showRedirectActions(discordHref = DISCORD_SERVER_APP_URL) {
-    const actions = document.getElementById("redirect-actions");
-    const openDiscordBtn = document.getElementById("openDiscordBtn");
-    const backHomeBtn = document.getElementById("backHomeBtn");
 
-    if (openDiscordBtn) {
-        openDiscordBtn.href = discordHref;
-        openDiscordBtn.disabled = false;
-    }
-    if (backHomeBtn) {
-        backHomeBtn.disabled = false;
-        backHomeBtn.onclick = () => {
-            window.location.href = HOME_URL;
-        };
-    }
-    if (actions) {
-        actions.style.display = "flex";
-    }
-}
+    function showRedirectActions(discordHref = DISCORD_SERVER_APP_URL) {
+        const actions = document.getElementById("redirect-actions");
+        const openDiscordBtn = document.getElementById("openDiscordBtn");
+        const backHomeBtn = document.getElementById("backHomeBtn");
 
-function handleSuccessState(message, { inGuild = null } = {}) {
-    const el = document.getElementById("status-msg");
-    el.style.color = "#22c55e";
-
-    document.querySelectorAll("button, input").forEach(node => {
-        if (node.id !== "themeBtn" && node.id !== "backHomeBtn") node.disabled = true;
-    });
-
-    const targetDiscordHref = inGuild === false ? DISCORD_INVITE_URL : DISCORD_SERVER_APP_URL;
-    showRedirectActions(targetDiscordHref);
-
-    let remaining = 3;
-    const label = inGuild === false ? "Opening Discord invite" : "Opening Discord server";
-    el.innerText = `${message} ${label} in ${remaining}s...`;
-
-    const timer = setInterval(() => {
-        remaining -= 1;
-        if (remaining <= 0) {
-            clearInterval(timer);
-
-            if (inGuild === false) {
-                el.innerText = `${message} Use the buttons below if the invite didn't open.`;
-                window.location.href = DISCORD_INVITE_URL;
-                return;
-            }
-
-            el.innerText = `${message} Attempting to open Discord...`;
-
-            let appOpened = false;
-            const onVisibilityChange = () => {
-                if (document.hidden) {
-                    appOpened = true;
-                    clearTimeout(fallbackTimer);
-                }
-            };
-            document.addEventListener("visibilitychange", onVisibilityChange, { once: true });
-
-            const fallbackTimer = setTimeout(() => {
-                document.removeEventListener("visibilitychange", onVisibilityChange);
-                if (!appOpened) {
-                    el.innerText = `${message} Click Open Discord to join the server or Back Home to return.`;
-                }
-            }, 1500);
-
-            const probe = document.createElement("iframe");
-            probe.style.display = "none";
-            probe.src = DISCORD_SERVER_APP_URL;
-            document.body.appendChild(probe);
-            setTimeout(() => probe.remove(), 2000);
-        } else {
-            el.innerText = `${message} ${label} in ${remaining}s...`;
+        if (openDiscordBtn) {
+            openDiscordBtn.href = discordHref;
+            openDiscordBtn.disabled = false;
         }
-    }, 1000);
-}
+        if (backHomeBtn) {
+            backHomeBtn.disabled = false;
+            backHomeBtn.onclick = () => {
+                window.location.href = HOME_URL;
+            };
+        }
+        if (actions) {
+            actions.style.display = "flex";
+        }
+    }
+
+    function handleSuccessState(message, { inGuild = null } = {}) {
+        const el = document.getElementById("status-msg");
+        el.style.color = "#22c55e";
+
+        document.querySelectorAll("button, input").forEach(node => {
+            if (node.id !== "themeBtn" && node.id !== "backHomeBtn") node.disabled = true;
+        });
+
+        const targetDiscordHref = inGuild === false ? DISCORD_INVITE_URL : DISCORD_SERVER_APP_URL;
+        showRedirectActions(targetDiscordHref);
+
+        let remaining = 3;
+        const label = inGuild === false ? "Opening Discord invite" : "Opening Discord server";
+        el.innerText = `${message} ${label} in ${remaining}s...`;
+
+        const timer = setInterval(() => {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(timer);
+
+                if (inGuild === false) {
+                    el.innerText = `${message} Use the buttons below if the invite didn't open.`;
+                    window.location.href = DISCORD_INVITE_URL;
+                    return;
+                }
+
+                el.innerText = `${message} Attempting to open Discord...`;
+
+                let appOpened = false;
+                const onVisibilityChange = () => {
+                    if (document.hidden) {
+                        appOpened = true;
+                        clearTimeout(fallbackTimer);
+                    }
+                };
+                document.addEventListener("visibilitychange", onVisibilityChange, { once: true });
+
+                const fallbackTimer = setTimeout(() => {
+                    document.removeEventListener("visibilitychange", onVisibilityChange);
+                    if (!appOpened) {
+                        el.innerText = `${message} Click Open Discord to join the server or Back Home to return.`;
+                    }
+                }, 1500);
+
+                const probe = document.createElement("iframe");
+                probe.style.display = "none";
+                probe.src = DISCORD_SERVER_APP_URL;
+                document.body.appendChild(probe);
+                setTimeout(() => probe.remove(), 2000);
+            } else {
+                el.innerText = `${message} ${label} in ${remaining}s...`;
+            }
+        }, 1000);
+    }
 </script>
 </body>
 </html>
