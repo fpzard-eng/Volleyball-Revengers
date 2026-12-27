@@ -444,12 +444,12 @@ function normalizeCfs(src, fallback) {
     };
 }
 
-function normalizeRankCardStyle(src, isBooster, legacyBgHex) {
+function normalizeRankCardStyle(src, _isBooster, legacyBgHex) {
     const bars = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind', 'segmented', 'neon'];
     const wings = ['holo', 'solid', 'split', 'chevron', 'prism', 'cyber', 'wave', 'dual-slash'];
     const rings = ['accent', 'gold', 'double', 'dashed', 'halo', 'segmented', 'pulse-ring'];
     const d = RANK_CARD_STYLE_DEFAULTS;
-    const style = {
+    return {
         text: normalizeCfs(src?.text, d.text),
         glowEnabled: typeof src?.glowEnabled === 'boolean' ? src.glowEnabled : d.glowEnabled,
         glow: normalizeCfs(src?.glow, d.glow),
@@ -460,64 +460,59 @@ function normalizeRankCardStyle(src, isBooster, legacyBgHex) {
         wingStyle: wings.includes(src?.wingStyle) ? src.wingStyle : d.wingStyle,
         ring: normalizeCfs(src?.ring, d.ring),
         ringStyle: rings.includes(src?.ringStyle) ? src.ringStyle : d.ringStyle,
-        bgColor: isBooster
-            ? normalizeCfs(src?.bgColor, { ...d.bgColor, c1: normalizeHexColor(legacyBgHex, d.bgColor.c1) })
-            : { ...d.bgColor },
-        bgImageUrl: isBooster ? sanitizeHttpsImageUrl(src?.bgImageUrl) : '',
+        bgColor: normalizeCfs(src?.bgColor, { ...d.bgColor, c1: normalizeHexColor(legacyBgHex, d.bgColor.c1) }),
+        bgImageUrl: sanitizeHttpsImageUrl(src?.bgImageUrl),
         bgFit: src?.bgFit === 'contain' ? 'contain' : 'cover',
         focalY: typeof src?.focalY === 'number' ? Math.max(0, Math.min(1, src.focalY)) : d.focalY,
         scrim: typeof src?.scrim === 'number' ? Math.max(0.15, Math.min(0.85, src.scrim)) : d.scrim,
         showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : d.showGrid,
         showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : d.showWatermark
     };
-    return style;
 }
 
-async function getRankCardConfig(guildId, userId, isBooster = true) {
+async function getRankCardConfig(guildId, userId) {
     const key = `RankCard_${guildId}_${userId}`;
     return new Promise((resolve) => {
         PlayFabServer.GetTitleInternalData({ Keys: [key] }, (error, result) => {
             if (error || !result?.data?.Data?.[key]) {
                 return resolve({
                     ...RANK_CARD_DEFAULTS,
-                    style: normalizeRankCardStyle(null, isBooster)
+                    style: normalizeRankCardStyle(null, true)
                 });
             }
             try {
                 const parsed = JSON.parse(result.data.Data[key]);
                 const xpBarColor = normalizeHexColor(parsed.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor);
                 const fontColor = normalizeHexColor(parsed.fontColor, RANK_CARD_DEFAULTS.fontColor);
-                const bgColor = isBooster
-                    ? normalizeHexColor(parsed.bgColor, RANK_CARD_DEFAULTS.bgColor)
-                    : RANK_CARD_DEFAULTS.bgColor;
-                const bgImageUrl = isBooster ? sanitizeHttpsImageUrl(parsed.bgImageUrl) : '';
+                const bgColor = normalizeHexColor(parsed.bgColor, RANK_CARD_DEFAULTS.bgColor);
+                const bgImageUrl = sanitizeHttpsImageUrl(parsed.bgImageUrl);
                 resolve({
                     xpBarColor,
                     fontColor,
                     bgColor,
                     bgImageUrl,
-                    style: normalizeRankCardStyle(parsed.style, isBooster, bgColor)
+                    style: normalizeRankCardStyle(parsed.style, true, bgColor)
                 });
             } catch (_) {
                 resolve({
                     ...RANK_CARD_DEFAULTS,
-                    style: normalizeRankCardStyle(null, isBooster)
+                    style: normalizeRankCardStyle(null, true)
                 });
             }
         });
     });
 }
 
-async function saveRankCardConfig(guildId, userId, config, isBooster = true) {
+async function saveRankCardConfig(guildId, userId, config) {
     const key = `RankCard_${guildId}_${userId}`;
-    const bgColor = isBooster ? normalizeHexColor(config.bgColor, RANK_CARD_DEFAULTS.bgColor) : RANK_CARD_DEFAULTS.bgColor;
-    const bgImageUrl = isBooster ? sanitizeHttpsImageUrl(config.bgImageUrl) : '';
+    const bgColor = normalizeHexColor(config.bgColor, RANK_CARD_DEFAULTS.bgColor);
+    const bgImageUrl = sanitizeHttpsImageUrl(config.bgImageUrl);
     const value = JSON.stringify({
         xpBarColor: normalizeHexColor(config.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor),
         fontColor: normalizeHexColor(config.fontColor, RANK_CARD_DEFAULTS.fontColor),
         bgColor,
         bgImageUrl,
-        style: normalizeRankCardStyle(config.style, isBooster, bgColor)
+        style: normalizeRankCardStyle(config.style, true, bgColor)
     });
 
     return new Promise((resolve) => {
@@ -899,12 +894,10 @@ async function renderLevelRankCard({
     const ctx = canvas.getContext('2d');
 
     const legacyBgHex = normalizeHexColor(cardConfig?.bgColor, RANK_CARD_DEFAULTS.bgColor);
-    const style = normalizeRankCardStyle(cardConfig?.style, Boolean(isBooster), legacyBgHex);
+    const style = normalizeRankCardStyle(cardConfig?.style, true, legacyBgHex);
     const fontColor = normalizeHexColor(cardConfig?.fontColor ?? style.text?.c1, RANK_CARD_DEFAULTS.fontColor);
-    const bgImageUrl = Boolean(isBooster)
-        ? sanitizeHttpsImageUrl(style.bgImageUrl || cardConfig?.bgImageUrl)
-        : '';
-
+    const bgImageUrl = sanitizeHttpsImageUrl(style.bgImageUrl || cardConfig?.bgImageUrl);
+    
     ctx.fillStyle = buildCfsPaint(ctx, style.bgColor, 0, 0, width, height, legacyBgHex);
     ctx.fillRect(0, 0, width, height);
 
@@ -1277,7 +1270,7 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    if (req.method === 'GET' && req.url.startsWith('/api/rank-card')) {
+        if (req.method === 'GET' && req.url.startsWith('/api/rank-card')) {
         try {
             const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
             const guildId = String(parsedUrl.searchParams.get('guildId') || DEFAULT_GUILD_ID).trim();
@@ -1287,31 +1280,18 @@ const server = http.createServer(async (req, res) => {
                 return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
             }
 
-            const isBooster = await getMemberBoosterStatus(guildId, discordId);
-            const savedCard = await getRankCardConfig(guildId, discordId, isBooster);
-            const normalizedStyle = normalizeRankCardStyle(savedCard.style, isBooster, savedCard.bgColor);
+            const savedCard = await getRankCardConfig(guildId, discordId);
+            const normalizedStyle = normalizeRankCardStyle(savedCard.style, true, savedCard.bgColor);
 
-            const card = isBooster
-                ? {
-                    xpBarColor: savedCard.xpBarColor,
-                    fontColor: savedCard.fontColor,
-                    bgColor: savedCard.bgColor,
-                    bgImageUrl: savedCard.bgImageUrl,
-                    style: normalizedStyle
-                }
-                : {
-                    xpBarColor: savedCard.xpBarColor,
-                    fontColor: savedCard.fontColor,
-                    bgColor: RANK_CARD_DEFAULTS.bgColor,
-                    bgImageUrl: '',
-                    style: {
-                        ...normalizedStyle,
-                        bgColor: { ...RANK_CARD_STYLE_DEFAULTS.bgColor },
-                        bgImageUrl: ''
-                    }
-                };
+            const card = {
+                xpBarColor: savedCard.xpBarColor,
+                fontColor: savedCard.fontColor,
+                bgColor: savedCard.bgColor,
+                bgImageUrl: savedCard.bgImageUrl,
+                style: normalizedStyle
+            };
 
-            return sendJson(res, headers, 200, { ok: true, isBooster, card });
+            return sendJson(res, headers, 200, { ok: true, isBooster: true, card });
         } catch (err) {
             console.error('[API Rank Card GET Error]:', err);
             return sendJson(res, headers, 500, { ok: false, error: 'Failed to load rank card config.' });
@@ -1328,15 +1308,10 @@ const server = http.createServer(async (req, res) => {
                 return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
             }
 
-            const isBooster = await getMemberBoosterStatus(guildId, discordId);
-            const existing = await getRankCardConfig(guildId, discordId, isBooster);
+            const existing = await getRankCardConfig(guildId, discordId);
 
-            const nextBgColor = isBooster
-                ? normalizeHexColor(body.bgColor ?? body.style?.bgColor?.c1, existing.bgColor)
-                : RANK_CARD_DEFAULTS.bgColor;
-            const nextBgImageUrl = isBooster
-                ? sanitizeHttpsImageUrl(body.bgImageUrl ?? body.style?.bgImageUrl)
-                : '';
+            const nextBgColor = normalizeHexColor(body.bgColor ?? body.style?.bgColor?.c1, existing.bgColor);
+            const nextBgImageUrl = sanitizeHttpsImageUrl(body.bgImageUrl ?? body.style?.bgImageUrl);
 
             const mergedStyleSource = {
                 ...(existing.style || {}),
@@ -1355,14 +1330,9 @@ const server = http.createServer(async (req, res) => {
                     c1: normalizeHexColor(body.xpBarColor, existing.xpBarColor)
                 };
             }
-            if (!isBooster) {
-                mergedStyleSource.bgColor = { ...RANK_CARD_STYLE_DEFAULTS.bgColor };
-                mergedStyleSource.bgImageUrl = '';
-            } else {
-                mergedStyleSource.bgImageUrl = nextBgImageUrl;
-            }
+            mergedStyleSource.bgImageUrl = nextBgImageUrl;
 
-            const normalizedStyle = normalizeRankCardStyle(mergedStyleSource, isBooster, nextBgColor);
+            const normalizedStyle = normalizeRankCardStyle(mergedStyleSource, true, nextBgColor);
 
             const nextConfig = {
                 xpBarColor: normalizeHexColor(body.xpBarColor ?? normalizedStyle.xpBar.c1, existing.xpBarColor),
@@ -1372,14 +1342,14 @@ const server = http.createServer(async (req, res) => {
                 style: normalizedStyle
             };
 
-            const saved = await saveRankCardConfig(guildId, discordId, nextConfig, isBooster);
+            const saved = await saveRankCardConfig(guildId, discordId, nextConfig);
             if (!saved) {
                 return sendJson(res, headers, 500, { ok: false, error: 'Failed to persist rank card config.' });
             }
 
             return sendJson(res, headers, 200, {
                 ok: true,
-                isBooster,
+                isBooster: true,
                 card: nextConfig
             });
         } catch (err) {
@@ -3525,31 +3495,22 @@ client.on('interactionCreate', async (interaction) => {
             const guildId = interaction.guild.id;
             const userId = targetUser.id;
 
-            const [data, rankedEntries, isBooster] = await Promise.all([
+            const [data, rankedEntries] = await Promise.all([
                 getUserXP(guildId, userId),
-                getGuildLevelLeaderboardEntries(guildId),
-                getMemberBoosterStatus(guildId, userId)
+                getGuildLevelLeaderboardEntries(guildId)
             ]);
 
-            const rawCardConfig = await getRankCardConfig(guildId, userId, isBooster);
+            const rawCardConfig = await getRankCardConfig(guildId, userId, true);
             const normalizedStyle = normalizeRankCardStyle(
                 rawCardConfig?.style,
-                isBooster,
+                true,
                 rawCardConfig?.bgColor
             );
 
-            const cardConfig = isBooster
-                ? { ...rawCardConfig, style: normalizedStyle }
-                : {
-                    ...rawCardConfig,
-                    bgColor: RANK_CARD_DEFAULTS.bgColor,
-                    bgImageUrl: '',
-                    style: {
-                        ...normalizedStyle,
-                        bgColor: { ...RANK_CARD_STYLE_DEFAULTS.bgColor },
-                        bgImageUrl: ''
-                    }
-                };
+            const cardConfig = {
+                ...rawCardConfig,
+                style: normalizedStyle
+            };
 
             const neededXP = getXPForLevel(data.level);
             const rankPos = rankedEntries.findIndex((e) => e.userId === userId);
@@ -3562,7 +3523,7 @@ client.on('interactionCreate', async (interaction) => {
                 neededXP,
                 rankText,
                 cardConfig,
-                isBooster
+                isBooster: true
             });
 
             const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
