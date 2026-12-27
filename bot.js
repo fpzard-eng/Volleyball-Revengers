@@ -3040,8 +3040,8 @@ client.on('interactionCreate', async (interaction) => {
             const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
             return interaction.editReply({ embeds: [], files: [rankCardAttachment] });
         }
-        
-        if (commandName === 'leaderboard') {
+
+                if (commandName === 'leaderboard') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
@@ -3095,13 +3095,38 @@ client.on('interactionCreate', async (interaction) => {
                 rows
             });
 
-            const lbAttachment = new AttachmentBuilder(lbBuffer, {
-                name: `vbr-leaderboard-${boardType.toLowerCase()}.png`
-            });
+            const fileName = `vbr-leaderboard-${boardType.toLowerCase()}.png`;
+            const lbAttachment = new AttachmentBuilder(lbBuffer, { name: fileName });
 
-            return interaction.editReply({ embeds: [], files: [lbAttachment] });
+            const boardColors = {
+                Level: '#00D4FF',
+                PlayerElo: '#FFD700',
+                'Aero-Coins': '#FFE066',
+                Kills: '#FF4B4B',
+                MVP: '#F5B700',
+                Wins: '#00FF7F',
+                Blocks: '#1E90D8',
+                Assists: '#38BDF8'
+            };
+
+            const topEntry = rows[0];
+            const topSummary = topEntry
+                ? (boardType === 'Level'
+                    ? `👑 **#1:** @${String(topEntry.name || 'Player').replace(/^@/, '')} — **LVL ${topEntry.level ?? 0}**`
+                    : `👑 **#1:** **${topEntry.name || 'Player'}** — **${topEntry.valueText || '0'}**`)
+                : '*No entries recorded yet.*';
+
+            const lbEmbed = new EmbedBuilder()
+                .setTitle(`🏆 Top 10 Leaderboard • ${boardType}`)
+                .setDescription(topSummary)
+                .setColor(boardColors[boardType] || '#FFD700')
+                .setImage(`attachment://${fileName}`)
+                .setFooter({'Volleyball Revengers • Official Rankings'})
+                .setTimestamp();
+
+            return interaction.editReply({ embeds: [lbEmbed], files: [lbAttachment] });
         }
-        
+
         if (commandName === 'rewards') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
