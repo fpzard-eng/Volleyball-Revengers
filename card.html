@@ -434,7 +434,7 @@
             </svg>
             Login with Discord
           </button>
-          <button class="btn-secondary" id="logoutBtn" type="button" hidden>Sign Out</button>
+          <button class="btn-secondary" id="logoutBtn" type="button" hidden disabled>Sign Out</button>
         </div>
         <div class="hint">Discord OAuth verifies your account and loads your saved rank card automatically.</div>
       </div>
@@ -1243,7 +1243,10 @@
       els.authUsername.textContent = meta.authenticated ? meta.username : "Not signed in";
       els.authIdDisplay.textContent = meta.authenticated ? meta.discordId : "—";
       els.authAvatar.src = meta.avatarUrl || "logo.png";
+      els.discordLoginBtn.hidden = meta.authenticated;
+      els.discordLoginBtn.disabled = meta.authenticated;
       els.logoutBtn.hidden = !meta.authenticated;
+      els.logoutBtn.disabled = !meta.authenticated;
 
       if (meta.authenticated && !meta.linked) {
         els.linkBanner.hidden = false;
@@ -1298,6 +1301,7 @@
 
     els.logoutBtn.addEventListener("click", () => {
       try { sessionStorage.removeItem(SESSION_STORAGE_KEY); sessionStorage.removeItem(OAUTH_STATE_KEY); } catch {}
+      els.discordLoginBtn.disabled = false;
       store.setMeta({ authenticated: false, linked: false, inGuild: null, linkedPlayFabId: "", loaded: false, discordId: "", avatarImage: null, avatarUrl: "", stage: "auth" });
       store.setLastSaved(null);
       setStatus("Signed out of Discord.");
