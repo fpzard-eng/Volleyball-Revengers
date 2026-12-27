@@ -785,7 +785,14 @@ const commands = [
     new SlashCommandBuilder().setName('about').setDescription('Displays information about Volleyball Revengers and development status'),
     new SlashCommandBuilder().setName('info').setDescription('Generates a categorized listing of all slash commands'),
     new SlashCommandBuilder().setName('website').setDescription('Get the official Volleyball Revengers website link'),
-    new SlashCommandBuilder().setName('level').setDescription('View your XP, level, rank, and username profile card'),
+    new SlashCommandBuilder()
+        .setName('level')
+        .setDescription('View XP, level, rank, milestone progress, and profile card')
+        .addUserOption((opt) =>
+            opt.setName('user')
+                .setDescription('Discord user to inspect (optional)')
+                .setRequired(false)
+        ),
     new SlashCommandBuilder()
         .setName('leaderboard')
         .setDescription('View the Top 10 players in a specific leaderboard category')
@@ -1791,6 +1798,67 @@ async function enforceAccountLink(interaction, targetUser = null) {
     return user;
 }
 
+function buildProgressBar(current, total, length = 12) {
+    const safeTotal = Math.max(1, Number(total) || 1);
+    const ratio = Math.max(0, Math.min(1, (Number(current) || 0) / safeTotal));
+    const filled = Math.round(ratio * length);
+    return `${'█'.repeat(filled)}${'░'.repeat(length - filled)} ${Math.round(ratio * 100)}%`;
+}
+
+async function getGuildLevelLeaderboardEntries(guildId, maxHydrate = 100) {
+    const entriesByUser = new Map();
+
+    userXPCache.forEach((val, key) => {
+        const [gId, uId] = key.split('_');
+        if (gId === guildId && uId) {
+            entriesByUser.set(uId, {
+                userId: uId,
+                xp: Number(val.xp) || 0,
+                level: Number(val.level) || 0,
+                pendingAeroCoins: Number(val.pendingAeroCoins) || 0
+            });
+        }
+    });
+
+    const titleData = await new Promise((resolve) => {
+        PlayFabServer.GetTitleInternalData({}, (err, res) => {
+            if (err || !res?.data?.Data) return resolve({});
+            resolve(res.data.Data);
+        });
+    });
+
+    const prefix = `LevelData_${guildId}_`;
+    let hydrated = 0;
+    for (const [key, raw] of Object.entries(titleData)) {
+        if (!key.startsWith(prefix)) continue;
+        const uId = key.slice(prefix.length);
+        if (!uId || entriesByUser.has(uId)) continue;
+        if (hydrated >= maxHydrate) break;
+
+        try {
+            const parsed = JSON.parse(raw);
+            const entry = {
+                userId: uId,
+                xp: Number(parsed.xp) || 0,
+                level: Number(parsed.level) || 0,
+                pendingAeroCoins: Number(parsed.pendingAeroCoins) || 0
+            };
+            entriesByUser.set(uId, entry);
+            userXPCache.set(`${guildId}_${uId}`, {
+                xp: entry.xp,
+                level: entry.level,
+                pendingAeroCoins: entry.pendingAeroCoins,
+                claimedMilestones: Array.isArray(parsed.claimedMilestones) ? parsed.claimedMilestones : []
+            });
+            hydrated += 1;
+        } catch (_) {}
+    }
+
+    return [...entriesByUser.values()].sort((a, b) =>
+        b.level !== a.level ? b.level - a.level : b.xp - a.xp
+    );
+}
+
 const PLAYFAB_ID_REGEX = /^[A-Fa-f0-9]{14,16}$/;
 
 function isValidPlayFabId(value) {
@@ -2438,35 +2506,58 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.editReply({ content: '🌐 **Official VBR Website:** https://fpzard-eng.github.io/Volleyball-Revengers/home' });
         }
 
-        if (commandName === 'level') {
+                if (commandName === 'level') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
-            const guildId = interaction.guild.id;
-            const userId = interaction.user.id;
-            const data = await getUserXP(guildId, userId);
-            const neededXP = getXPForLevel(data.level);
 
-            const serverEntries = [];
-            userXPCache.forEach((val, k) => {
-                const [gId, uId] = k.split('_');
-                if (gId === guildId) serverEntries.push({ userId: uId, ...val });
-            });
-            serverEntries.sort((a, b) => (b.level !== a.level ? b.level - a.level : b.xp - a.xp));
-            const rankPos = serverEntries.findIndex((e) => e.userId === userId);
-            const formattedRank = rankPos !== -1 ? `#${rankPos + 1}` : 'Unranked';
+            const targetUser = interaction.options.getUser('user') || interaction.user;
+            const guildId = interaction.guild.id;
+            const userId = targetUser.id;
+
+            const [data, rankedEntries, linkedInfo] = await Promise.all([
+                getUserXP(guildId, userId),
+                getGuildLevelLeaderboardEntries(guildId),
+                getPlayFabUserByDiscordId(userId)
+            ]);
+
+            const neededXP = getXPForLevel(data.level);
+            const remainingXP = Math.max(0, neededXP - data.xp);
+            const rankPos = rankedEntries.findIndex((e) => e.userId === userId);
+            const formattedRank = rankPos !== -1 ? `#${rankPos + 1} / ${rankedEntries.length}` : 'Unranked';
+
+            const nextMilestone = data.level < 100
+                ? (Math.floor(data.level / 10) + 1) * 10
+                : null;
+            const milestoneText = nextMilestone
+                ? `Level **${nextMilestone}** (${nextMilestone - data.level} level${nextMilestone - data.level === 1 ? '' : 's'} away)`
+                : 'Max milestone tier (Level 100) reached';
+
+            const pendingAC = Number(data.pendingAeroCoins) || 0;
+            const linkStatusText = linkedInfo?.user
+                ? `Linked (\`${linkedInfo.user.PlayFabId}\`)`
+                : pendingAC > 0
+                    ? `Unlinked • **${pendingAC.toLocaleString()} AC** queued`
+                    : 'Unlinked';
 
             const levelCardEmbed = new EmbedBuilder()
-                .setTitle(`🎴 Profile Card: ${interaction.user.username}`)
+                .setTitle(`🎴 Profile Card: ${targetUser.username}`)
                 .setColor('#00D4FF')
-                .setThumbnail(interaction.user.displayAvatarURL({ dynamic: true }))
+                .setThumbnail(targetUser.displayAvatarURL({ dynamic: true }))
                 .addFields(
-                    { name: '👤 Username', value: `**${interaction.user.username}**`, inline: true },
+                    { name: '👤 User', value: `${targetUser}`, inline: true },
                     { name: '🏅 Server Rank', value: `\`${formattedRank}\``, inline: true },
                     { name: '⭐ Level', value: `\`Level ${data.level}\``, inline: true },
-                    { name: '✨ Experience (XP)', value: `\`${data.xp} / ${neededXP} XP\``, inline: false }
+                    {
+                        name: '✨ Experience Progress',
+                        value: `\`${buildProgressBar(data.xp, neededXP)}\`\n\`${data.xp} / ${neededXP} XP\` (${remainingXP} XP to next level)`,
+                        inline: false
+                    },
+                    { name: '🎯 Next Milestone', value: milestoneText, inline: true },
+                    { name: '🔗 VBR Account', value: linkStatusText, inline: true }
                 )
-                .setFooter({ text: 'Volleyball Revengers • Player Level System' });
+                .setFooter({ text: 'Volleyball Revengers • Player Level System' })
+                .setTimestamp();
 
             return interaction.editReply({ embeds: [levelCardEmbed] });
         }
@@ -2554,7 +2645,7 @@ client.on('interactionCreate', async (interaction) => {
     });
 }
 
-        if (commandName === 'unlink-meta') {
+if (commandName === 'unlink-meta') {
     if (!await checkPermission(interaction, 'verified')) {
         return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
     }
@@ -2816,7 +2907,7 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.editReply({ embeds: [onlineEmbed] });
         }
 
-                if (commandName === 'ban-player') {
+        if (commandName === 'ban-player') {
             if (!await checkPermission(interaction, 'mod')) {
                 return interaction.editReply({ content: '❌ You require Moderation permissions to use this command.' });
             }
