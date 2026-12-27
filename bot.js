@@ -734,6 +734,45 @@ if (req.method === 'POST' && req.url === '/auth/link/meta') {
     }
 }
 
+    if (req.method === 'GET' && req.url.startsWith('/api/user-info')) {
+    try {
+        const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+        const discordId = String(parsedUrl.searchParams.get('discordId') || '').replace(/\D/g, '').trim();
+        const guildId = String(parsedUrl.searchParams.get('guildId') || '1024744333250920510').trim();
+        if (!discordId) {
+            return sendJson(res, headers, 400, { success: false, linked: false, inGuild: null, error: 'Missing discordId.' });
+        }
+
+        let inGuild = null;
+        const guild = guildId ? await client.guilds.fetch(guildId).catch(() => null) : null;
+        if (guild) {
+            const member = await guild.members.fetch(discordId).catch(() => null);
+            inGuild = Boolean(member);
+        }
+
+        const { user, reason, playFabId } = await getPlayFabUserByDiscordId(discordId);
+        if (!user) {
+            return sendJson(res, headers, 200, {
+                success: false,
+                linked: false,
+                inGuild,
+                reason,
+                playFabId: playFabId || null
+            });
+        }
+
+        return sendJson(res, headers, 200, {
+            success: true,
+            linked: true,
+            inGuild,
+            playFabId: user.PlayFabId,
+            displayName: user.TitleInfo?.DisplayName || null
+        });
+    } catch (err) {
+        return sendJson(res, headers, 500, { success: false, linked: false, inGuild: null, error: err.message });
+    }
+}
+
     res.writeHead(200, { ...headers, 'Content-Type': 'text/plain' });
     res.end('VBR Assistant Coach Bot is running 24/7!');
 }).listen(PORT, () => {
