@@ -498,7 +498,6 @@ async function renderLevelRankCard({
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
-    // 1. Unique Volleyball Revengers backdrop (deep ocean -> court slate -> horizon glow)
     const skyGrad = ctx.createLinearGradient(0, 0, width, height);
     skyGrad.addColorStop(0, '#071324');
     skyGrad.addColorStop(0.55, '#0E223D');
@@ -506,7 +505,6 @@ async function renderLevelRankCard({
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle island/horizon radial glow behind the avatar & stats
     const horizonGlow = ctx.createRadialGradient(250, 210, 12, 250, 210, 420);
     horizonGlow.addColorStop(0, 'rgba(0, 212, 255, 0.22)');
     horizonGlow.addColorStop(0.6, 'rgba(30, 144, 216, 0.08)');
@@ -514,7 +512,6 @@ async function renderLevelRankCard({
     ctx.fillStyle = horizonGlow;
     ctx.fillRect(0, 0, width, height);
 
-    // Faint volleyball net mesh in the dark zone
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
     ctx.lineWidth = 1;
@@ -532,7 +529,6 @@ async function renderLevelRankCard({
     }
     ctx.restore();
 
-    // Pushed-right flipped diagonal wing (\: top 730 -> bottom 845)
     const wingTopX = 730;
     const wingBotX = 845;
 
@@ -550,7 +546,6 @@ async function renderLevelRankCard({
     ctx.fillStyle = wingGrad;
     ctx.fill();
 
-    // Gold strike line along the flipped diagonal cut
     ctx.strokeStyle = '#FFD700';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -558,7 +553,6 @@ async function renderLevelRankCard({
     ctx.lineTo(wingBotX, height);
     ctx.stroke();
 
-    // Secondary thin electric-blue accent stripe
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -567,7 +561,6 @@ async function renderLevelRankCard({
     ctx.stroke();
     ctx.restore();
 
-    // Compact VBR badge on the right wing
     ctx.save();
     ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
     ctx.font = 'bold 42px Sans';
@@ -576,7 +569,6 @@ async function renderLevelRankCard({
     ctx.fillText('VBR', width - 22, height / 2);
     ctx.restore();
 
-    // Outer rounded frame stroke
     ctx.save();
     drawRoundedRectPath(ctx, 2, 2, width - 4, height - 4, 14);
     ctx.strokeStyle = 'rgba(0, 212, 255, 0.35)';
@@ -584,15 +576,13 @@ async function renderLevelRankCard({
     ctx.stroke();
     ctx.restore();
 
-    // 2. Shrunk circular avatar
     const avatarSize = 128;
     const avatarX = 38;
     const avatarY = (height - avatarSize) / 2;
     await drawCircularAvatar(ctx, user, avatarX, avatarY, avatarSize, '#00D4FF');
 
-    // 3. Name + gold underline (scaled to fit cleanly inside the dark zone)
     const textX = 196;
-    const maxDarkRight = wingTopX - 36; // ~694px safe clearance
+    const maxDarkRight = wingTopX - 36;
     const handle = `@${String(user.username || 'player').slice(0, 22)}`;
 
     ctx.textAlign = 'left';
@@ -606,7 +596,6 @@ async function renderLevelRankCard({
     ctx.fillStyle = '#FFD700';
     ctx.fillRect(textX, 90, handleWidth, 3.5);
 
-    // 4. Scaled single-line stats row
     const safeXp = Math.max(0, Number(xp) || 0);
     const safeNeeded = Math.max(1, Number(neededXP) || 1);
     const cleanRank = String(rankText || 'Unranked').replace(/^#/, '');
@@ -616,10 +605,9 @@ async function renderLevelRankCard({
     ctx.font = 'bold 23px Sans';
     ctx.fillText(statsLine, textX, 136);
 
-    // 5. Scaled XP bar (clear of the gold strike line at every Y)
     const barX = textX;
     const barY = 164;
-    const barW = maxDarkRight - textX; // 498px
+    const barW = maxDarkRight - textX;
     const barH = 24;
     const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
 
@@ -686,16 +674,13 @@ async function renderLevelUpImage({ user, isMilestone, statusLines = [] }) {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
 
-    // Member Name
     ctx.fillStyle = '#F8FAFC';
     ctx.font = 'bold 46px Sans';
     ctx.fillText(String(user.username || 'Player').slice(0, 22), textX, 78);
 
-    // Subtle divider under member name
     ctx.fillStyle = isMilestone ? LEVEL_CARD_PALETTE.gold : LEVEL_CARD_PALETTE.electricBlue;
     ctx.fillRect(textX, 94, 420, 3);
 
-    // Status block inside the card
     const [headline = '', levelRange = '', rewardLine = ''] = statusLines;
 
     ctx.fillStyle = isMilestone ? LEVEL_CARD_PALETTE.goldBright : LEVEL_CARD_PALETTE.electricBlue;
@@ -724,7 +709,6 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
-    // 1. Unique Volleyball Revengers backdrop (ocean depth -> court slate -> horizon glow)
     const bgGrad = ctx.createLinearGradient(0, 0, width, height);
     bgGrad.addColorStop(0, '#061121');
     bgGrad.addColorStop(0.5, '#0C203B');
@@ -732,7 +716,6 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Ambient electric-blue & gold radial glows
     const blueGlow = ctx.createRadialGradient(width * 0.22, height * 0.15, 20, width * 0.22, height * 0.15, width * 0.65);
     blueGlow.addColorStop(0, 'rgba(0, 212, 255, 0.18)');
     blueGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -745,7 +728,6 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
     ctx.fillStyle = goldGlow;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle angled volleyball net mesh across the backdrop
     ctx.save();
     ctx.strokeStyle = 'rgba(0, 212, 255, 0.045)';
     ctx.lineWidth = 1;
@@ -763,7 +745,6 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
     }
     ctx.restore();
 
-    // Right-edge VBR accent ribbon (electric blue + gold strike line)
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(width - 28, 0);
@@ -783,16 +764,16 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
     ctx.restore();
 
     const rankColors = [
-        '#FFD700', // #1
-        '#CBD5E1', // #2
-        '#F59E0B', // #3
-        '#F8FAFC', // #4
-        '#F8FAFC', // #5
-        '#F8FAFC', // #6
-        '#F8FAFC', // #7
-        '#F8FAFC', // #8
-        '#F8FAFC', // #9
-        '#F8FAFC'  // #10
+        '#FFD700',
+        '#CBD5E1',
+        '#F59E0B',
+        '#F8FAFC',
+        '#F8FAFC',
+        '#F8FAFC',
+        '#F8FAFC',
+        '#F8FAFC',
+        '#F8FAFC',
+        '#F8FAFC'
     ];
 
     for (let i = 0; i < count; i++) {
@@ -800,15 +781,12 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
         const y = i * (rowHeight + rowGap);
         const rankColor = rankColors[i] || '#F8FAFC';
 
-        // Translucent dark slate strip so the VBR backdrop shows through
         ctx.fillStyle = i === 0 ? 'rgba(255, 215, 0, 0.11)' : 'rgba(13, 22, 36, 0.78)';
         ctx.fillRect(0, y, width, rowHeight);
 
-        // Left accent bar per row (gold for #1, electric blue for others)
         ctx.fillStyle = i === 0 ? '#FFD700' : 'rgba(0, 212, 255, 0.55)';
         ctx.fillRect(rowHeight, y, 4, rowHeight);
 
-        // Square avatar flush to left edge
         const avatarSize = rowHeight;
         const avatarImg = entry?.avatarUrl ? await fetchAvatarSafe(entry.avatarUrl) : null;
         if (avatarImg) {
@@ -857,7 +835,6 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
             ctx.font = 'bold 36px Sans';
             ctx.fillText(levelLabel, afterNameX + dot2W + 28, textY);
 
-            // Thin XP bar along bottom of row
             const barX = textX;
             const barY = y + rowHeight - 13;
             const barW = width - textX - 64;
@@ -1400,18 +1377,6 @@ const commands = [
         .setName('account')
         .setDescription('View profile, stats, and physical attributes')
         .addUserOption((opt) => opt.setName('target').setDescription('Player profile to view (optional)').setRequired(false)),
-    new SlashCommandBuilder()
-        .setName('club')
-        .setDescription('View your current club details, invites, and manage link')
-        .addUserOption((opt) => opt.setName('target').setDescription("Check another player's club (optional)").setRequired(false)),
-    new SlashCommandBuilder()
-        .setName('party')
-        .setDescription('View active party details and pending invites')
-        .addUserOption((opt) => opt.setName('target').setDescription("Check another player's party (optional)").setRequired(false)),
-    new SlashCommandBuilder()
-        .setName('friends')
-        .setDescription('View your friends list and pending requests')
-        .addUserOption((opt) => opt.setName('target').setDescription("Check another player's friends list (optional)").setRequired(false)),
     new SlashCommandBuilder().setName('club-info').setDescription('Learn information about what clubs are in Volleyball Revengers'),
     new SlashCommandBuilder().setName('nt-info').setDescription('Learn about the National Tournament'),
     new SlashCommandBuilder().setName('online-players').setDescription('Show current global online player count'),
@@ -2623,7 +2588,7 @@ client.on('messageCreate', async (message) => {
             .setTitle('🏐 VBR Assistant Coach • Commands Menu')
             .setDescription(`Current prefix: \`${prefix}\` (Change using \`/settings\`)\nUse slash commands (\`/\`) or prefix commands (\`${prefix}\`).`)
             .addFields(
-                { name: '👥 Player Commands', value: '`/about`, `/info`, `/level`, `/leaderboard`, `/rewards`, `/account`, `/club`, `/party`, `/friends`, `/is-linked`, `/check-status`, `/online-players`, `/report`' },
+                { name: '👥 Player Commands', value: '`/about`, `/info`, `/level`, `/leaderboard`, `/rewards`, `/account`, `/is-linked`, `/check-status`, `/online-players`, `/report`' },
                 { name: '🛡️ Staff & Moderation', value: '`/ban-player`, `/mute-player`, `/lookup`, `/staff-break`' },
                 { name: '⚙️ Server Management', value: '`/settings`, `/msg`' }
             )
@@ -3028,9 +2993,9 @@ client.on('interactionCreate', async (interaction) => {
         return interaction.update({ embeds: [currentEmbed], components: isResolve ? [updatedRow] : interaction.message.components });
     }
 
-    const EPHEMERAL_COMMANDS = new Set([  
+    const EPHEMERAL_COMMANDS = new Set([
         'ban-player',
-        'mute-player',   
+        'mute-player',
         'lookup',
         'staff-break',
         'settings',
@@ -3045,7 +3010,7 @@ client.on('interactionCreate', async (interaction) => {
         'about',
         'info'
     ]);
-    
+
     if (!interaction.isChatInputCommand()) return;
 
     const isEphemeral = EPHEMERAL_COMMANDS.has(interaction.commandName);
@@ -3073,7 +3038,7 @@ client.on('interactionCreate', async (interaction) => {
                 .setDescription(`The server prefix is set to \`${config.prefix}\`. Below is the complete catalog of commands:`)
                 .addFields(
                     { name: '👥 Public & Levels', value: '• `/about` — Game overview\n• `/info` — Slash directory\n• `/level` — Check server rank card\n• `/leaderboard` — View Top 10 leaderboards\n• `/rewards` — Locker Room perks\n• `/link` — Link Discord to PlayFab' },
-                    { name: '🎉 Social & Competitive', value: '• `/club` — Club hub & invites\n• `/party` — Party hub & invites\n• `/friends` — Friend requests & roster\n• `/online-players` — Live online counter' }
+                    { name: '🎉 Competitive & Info', value: '• `/club-info` — Club overview\n• `/nt-info` — National Tournament info\n• `/online-players` — Live online counter' }
                 )
                 .setColor('#00D4FF');
             return interaction.editReply({ embeds: [infoEmbed] });
@@ -3186,10 +3151,10 @@ client.on('interactionCreate', async (interaction) => {
             const lbEmbed = new EmbedBuilder()
                 .setTitle(`🏆 ${boardType} Leaderboard`)
                 .setColor(boardColors[boardType] || '#FFD700')
-                .setImage(`attachment://${fileName}`)
+                .setImage(`attachment://${fileName}`);
             return interaction.editReply({ embeds: [lbEmbed], files: [lbAttachment] });
         }
-        
+
         if (commandName === 'rewards') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
@@ -3367,86 +3332,6 @@ client.on('interactionCreate', async (interaction) => {
                 .setTimestamp();
 
             return interaction.editReply({ embeds: [accountEmbed] });
-        }
-
-        if (commandName === 'club') {
-            if (!await checkPermission(interaction, 'verified')) {
-                return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
-            }
-            const targetDiscordUser = interaction.options.getUser('target') || interaction.user;
-            const user = await enforceAccountLink(interaction, targetDiscordUser);
-            if (!user) return;
-
-            const userData = await getPlayerData(user.PlayFabId);
-            const clubName = userData.ClubName?.Value || 'Free Agent (No Club)';
-            const pendingInvites = userData.ClubInvites?.Value ? JSON.parse(userData.ClubInvites.Value) : [];
-
-            const clubEmbed = new EmbedBuilder()
-                .setTitle(`🛡️ Club Details: ${user.TitleInfo?.DisplayName || targetDiscordUser.username}`)
-                .setColor('#1E90D8')
-                .addFields(
-                    { name: '🏷️ Current Club', value: `**${clubName}**`, inline: false },
-                    { name: '📩 Pending Invites', value: pendingInvites.length > 0 ? pendingInvites.join(', ') : 'None', inline: false },
-                    { name: '🌐 Management Portal', value: 'Manage invitations, view stats, and access settings at:\nhttps://fpzard-eng.github.io/Volleyball-Revengers/club', inline: false }
-                )
-                .setFooter({ text: 'Volleyball Revengers • Club Hub' });
-
-            return interaction.editReply({ embeds: [clubEmbed] });
-        }
-
-        if (commandName === 'party') {
-            if (!await checkPermission(interaction, 'verified')) {
-                return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
-            }
-            const targetDiscordUser = interaction.options.getUser('target') || interaction.user;
-            const user = await enforceAccountLink(interaction, targetDiscordUser);
-            if (!user) return;
-
-            const [userData, inbox] = await Promise.all([
-                getPlayerData(user.PlayFabId),
-                executeCloudScript('getInboxData', {}, user.PlayFabId)
-            ]);
-
-            const partyStatus = userData.ActivePartyId?.Value ? `In Party (\`${userData.ActivePartyId.Value}\`)` : 'Not in a Party';
-            const partyInvites = Array.isArray(inbox)
-                ? inbox.filter((item) => item.Type === 1).map((inv) => `From **${inv.SenderDisplayName}** (ID: \`${inv.PayloadId}\`)`)
-                : [];
-
-            const partyEmbed = new EmbedBuilder()
-                .setTitle(`🎉 Party Hub: ${user.TitleInfo?.DisplayName || targetDiscordUser.username}`)
-                .setColor('#FF007F')
-                .addFields(
-                    { name: '👥 Party Status', value: `**${partyStatus}**`, inline: false },
-                    { name: '📩 Pending Party Invites', value: partyInvites.length > 0 ? partyInvites.join('\n') : 'None', inline: false }
-                )
-                .setFooter({ text: 'Volleyball Revengers • Party Hub' });
-
-            return interaction.editReply({ embeds: [partyEmbed] });
-        }
-
-        if (commandName === 'friends') {
-            if (!await checkPermission(interaction, 'verified')) {
-                return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
-            }
-            const targetDiscordUser = interaction.options.getUser('target') || interaction.user;
-            const user = await enforceAccountLink(interaction, targetDiscordUser);
-            if (!user) return;
-
-            const userData = await getPlayerData(user.PlayFabId);
-            const friendList = userData.FriendList?.Value ? JSON.parse(userData.FriendList.Value) : [];
-            const pendingRequests = userData.FriendRequests?.Value ? JSON.parse(userData.FriendRequests.Value) : [];
-
-            const friendsEmbed = new EmbedBuilder()
-                .setTitle(`🤝 Friends Overview: ${user.TitleInfo?.DisplayName || targetDiscordUser.username}`)
-                .setColor('#00FF7F')
-                .addFields(
-                    { name: `👥 Friends (${friendList.length})`, value: friendList.length > 0 ? friendList.slice(0, 10).join(', ') : 'No friends added yet.', inline: false },
-                    { name: '📩 Pending Requests', value: pendingRequests.length > 0 ? pendingRequests.join(', ') : 'None', inline: false },
-                    { name: '🌐 Manage Friends', value: 'Add or remove friends on the dashboard:\nhttps://fpzard-eng.github.io/Volleyball-Revengers/friends', inline: false }
-                )
-                .setFooter({ text: 'Volleyball Revengers • Social Network' });
-
-            return interaction.editReply({ embeds: [friendsEmbed] });
         }
 
         if (commandName === 'club-info') {
