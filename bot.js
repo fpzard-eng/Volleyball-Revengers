@@ -828,20 +828,20 @@ const commands = [
     new SlashCommandBuilder().setName('online-players').setDescription('Show current global online player count'),
     new SlashCommandBuilder()
         .setName('ban-player')
-        .setDescription('Bans a player in-game via PlayFab')
-        .addStringOption((opt) => opt.setName('player').setDescription('PlayFab ID, Username, or Discord Mention').setRequired(true))
+        .setDescription('Bans a player in-game via PlayFab ID')
+        .addStringOption((opt) => opt.setName('player').setDescription('PlayFab ID only').setRequired(true))
         .addStringOption((opt) => opt.setName('duration').setDescription('Ban duration in hours').setRequired(true))
         .addStringOption((opt) => opt.setName('reason').setDescription('Reason for in-game ban').setRequired(true)),
     new SlashCommandBuilder()
         .setName('mute-player')
-        .setDescription('Bans a player from in-game Voice Chat')
-        .addStringOption((opt) => opt.setName('player').setDescription('PlayFab ID, Username, or Discord Mention').setRequired(true))
+        .setDescription('Bans a player from in-game Voice Chat via PlayFab ID')
+        .addStringOption((opt) => opt.setName('player').setDescription('PlayFab ID only').setRequired(true))
         .addStringOption((opt) => opt.setName('duration').setDescription('Mute duration in hours').setRequired(true))
         .addStringOption((opt) => opt.setName('reason').setDescription('Reason for VC mute').setRequired(true)),
     new SlashCommandBuilder()
         .setName('lookup')
-        .setDescription('Looks up a player based on Username, Discord Account, or Game ID')
-        .addStringOption((opt) => opt.setName('player').setDescription('Username, Discord ID/Mention, or PlayFab ID').setRequired(true)),
+        .setDescription('Looks up a player by Username (partial list), Discord Mention, or PlayFab ID')
+        .addStringOption((opt) => opt.setName('player').setDescription('Username, Discord @mention/ID, or PlayFab ID').setRequired(true)),
     new SlashCommandBuilder()
         .setName('staff-break')
         .setDescription('Puts you on break and notifies the staff breaks channel')
@@ -1784,6 +1784,169 @@ async function enforceAccountLink(interaction, targetUser = null) {
     return user;
 }
 
+const PLAYFAB_ID_REGEX = /^[A-Fa-f0-9]{14,16}$/;
+
+function isValidPlayFabId(value) {
+    return PLAYFAB_ID_REGEX.test(String(value || '').trim());
+}
+
+function getUserAccountByPlayFabId(playFabId) {
+    return new Promise((resolve) => {
+        PlayFabServer.GetUserAccountInfo({ PlayFabId: String(playFabId).trim() }, (err, res) => {
+            if (err || !res?.data?.UserInfo) return resolve(null);
+            resolve(res.data.UserInfo);
+        });
+    });
+}
+
+function fetchLeaderboardCandidateIds(statName, maxResults = 100) {
+    return new Promise((resolve) => {
+        PlayFabServer.GetLeaderboard({
+            StatisticName: statName,
+            StartPosition: 0,
+            MaxResultsCount: maxResults
+        }, (err, res) => {
+            if (err || !Array.isArray(res?.data?.Leaderboard)) return resolve([]);
+            resolve(res.data.Leaderboard.map((entry) => ({
+                playFabId: entry.PlayFabId,
+                displayName: entry.DisplayName || null
+            })));
+        });
+    });
+}
+
+function fetchMappedDiscordPlayFabIds() {
+    return new Promise((resolve) => {
+        PlayFabServer.GetTitleInternalData({}, (err, res) => {
+            if (err || !res?.data?.Data) return resolve([]);
+            const entries = [];
+            for (const [key, val] of Object.entries(res.data.Data)) {
+                if (key.startsWith('DiscordUserMap_') && val) {
+                    const discordId = key.replace('DiscordUserMap_', '');
+                    entries.push({ playFabId: String(val).trim(), discordId });
+                }
+            }
+            resolve(entries);
+        });
+    });
+}
+
+async function searchPlayFabUsersByUsername(query, limit = 15) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return [];
+
+    const statsToScan = ['PlayerElo', 'Kills', 'Wins', 'MVP', 'Blocks', 'Assists', 'AeroCoins_Stat'];
+    const [boardLists, linkedMaps] = await Promise.all([
+        Promise.all(statsToScan.map((stat) => fetchLeaderboardCandidateIds(stat, 100))),
+        fetchMappedDiscordPlayFabIds()
+    ]);
+
+    const candidateMap = new Map(); // playFabId -> { playFabId, displayName, discordId }
+    for (const list of boardLists) {
+        for (const item of list) {
+            if (!item.playFabId) continue;
+            candidateMap.set(item.playFabId, {
+                playFabId: item.playFabId,
+                displayName: item.displayName,
+                discordId: candidateMap.get(item.playFabId)?.discordId || null
+            });
+        }
+    }
+    for (const mapEntry of linkedMaps) {
+        if (!mapEntry.playFabId) continue;
+        const existing = candidateMap.get(mapEntry.playFabId) || { playFabId: mapEntry.playFabId, displayName: null };
+        existing.discordId = mapEntry.discordId;
+        candidateMap.set(mapEntry.playFabId, existing);
+    }
+
+    const candidates = [...candidateMap.values()];
+    const matches = [];
+
+    // Fast pass on cached leaderboard display names
+    const needsAccountFetch = [];
+    for (const c of candidates) {
+        if (c.displayName && c.displayName.toLowerCase().includes(q)) {
+            matches.push(c);
+        } else {
+            needsAccountFetch.push(c);
+        }
+    }
+
+    // Hydrate remaining candidates in bounded batches so accounts not on leaderboards still match
+    const BATCH_SIZE = 10;
+    for (let i = 0; i < needsAccountFetch.length && matches.length < limit; i += BATCH_SIZE) {
+        const batch = needsAccountFetch.slice(i, i + BATCH_SIZE);
+        const accounts = await Promise.all(batch.map((b) => getUserAccountByPlayFabId(b.playFabId)));
+        accounts.forEach((acc, idx) => {
+            if (!acc) return;
+            const name = acc.TitleInfo?.DisplayName || acc.Username || '';
+            if (name.toLowerCase().includes(q)) {
+                matches.push({
+                    playFabId: acc.PlayFabId,
+                    displayName: name || 'Unknown',
+                    discordId: batch[idx].discordId || null
+                });
+            }
+        });
+    }
+
+    return matches.slice(0, limit);
+}
+
+async function buildLookupDetailMessage(pfUser, fallbackDiscordId = null) {
+    const [stats, userData] = await Promise.all([
+        getPlayerStats(pfUser.PlayFabId),
+        getPlayerData(pfUser.PlayFabId)
+    ]);
+
+    const displayName = pfUser.TitleInfo?.DisplayName || 'Unknown Player';
+    const linkedDiscordId = userData.DiscordUserId?.Value || fallbackDiscordId || null;
+    const clubName = userData.ClubName?.Value || 'Free Agent';
+    const presence = userData.PresenceStatus?.Value || 'Offline';
+    const createdTs = pfUser.Created ? Math.floor(new Date(pfUser.Created).getTime() / 1000) : null;
+
+    const embed = new EmbedBuilder()
+        .setTitle(`🔍 Player Profile • ${displayName}`)
+        .setColor('#00D4FF')
+        .addFields(
+            { name: '🆔 PlayFab ID', value: `\`${pfUser.PlayFabId}\``, inline: true },
+            { name: '📡 Presence', value: `**${presence}**`, inline: true },
+            { name: '🛡️ Club', value: `**${clubName}**`, inline: true },
+            {
+                name: '🔗 Linked Discord',
+                value: linkedDiscordId ? `<@${linkedDiscordId}> (\`${linkedDiscordId}\`)` : '*Not Linked*',
+                inline: false
+            },
+            {
+                name: '📈 Competitive Stats',
+                value: [
+                    `• **ELO:** \`${stats.PlayerElo ?? 0}\``,
+                    `• **Matches:** \`${stats.MatchesPlayed ?? 0}\``,
+                    `• **Wins:** \`${stats.Wins ?? 0}\``,
+                    `• **MVPs:** \`${stats.MVP ?? 0}\``
+                ].join('\n'),
+                inline: true
+            },
+            {
+                name: '🏐 Box Score',
+                value: [
+                    `• **Kills:** \`${stats.Kills ?? 0}\``,
+                    `• **Blocks:** \`${stats.Blocks ?? 0}\``,
+                    `• **Assists:** \`${stats.Assists ?? 0}\``
+                ].join('\n'),
+                inline: true
+            }
+        )
+        .setFooter({ text: 'Volleyball Revengers • Staff Lookup' })
+        .setTimestamp();
+
+    if (createdTs) {
+        embed.spliceFields(1, 0, { name: '📅 Created', value: `<t:${createdTs}:R>`, inline: true });
+    }
+
+    return { embeds: [embed] };
+}
+
 process.on('unhandledRejection', (error) => console.error('[Unhandled Rejection]:', error));
 process.on('uncaughtException', (error) => console.error('[Uncaught Exception]:', error));
 
@@ -2023,6 +2186,17 @@ client.on('interactionCreate', async (interaction) => {
     await deleteVerificationMessageByUser(interaction.guild, interaction.user.id, 0);
     return interaction.editReply({ embeds: [successEmbed], components: [] });
 }
+
+    if (interaction.isStringSelectMenu() && interaction.customId === 'lookup_pick_player') {
+        await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
+        const playFabId = interaction.values[0];
+        const pfUser = await getUserAccountByPlayFabId(playFabId);
+        if (!pfUser) {
+            return interaction.editReply({ content: `❌ Could not load PlayFab account \`${playFabId}\`.` });
+        }
+        const detail = await buildLookupDetailMessage(pfUser);
+        return interaction.editReply(detail);
+    }
 
 
     if (interaction.isStringSelectMenu() && interaction.customId === 'link_method_select') {
@@ -2604,19 +2778,18 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.editReply({ embeds: [onlineEmbed] });
         }
 
-        if (commandName === 'ban-player') {
+                if (commandName === 'ban-player') {
             if (!await checkPermission(interaction, 'mod')) {
                 return interaction.editReply({ content: '❌ You require Moderation permissions to use this command.' });
             }
-            const playerInput = interaction.options.getString('player');
+            const targetPlayFabId = interaction.options.getString('player').trim();
             const durationHours = parseInt(interaction.options.getString('duration'), 10) || 24;
             const reason = interaction.options.getString('reason');
 
-            let targetPlayFabId = playerInput;
-            if (playerInput.startsWith('<@') && playerInput.endsWith('>')) {
-                const cleanId = playerInput.replace(/[<@!>]/g, '');
-                const { user } = await getPlayFabUserByDiscordId(cleanId);
-                if (user) targetPlayFabId = user.PlayFabId;
+            if (!isValidPlayFabId(targetPlayFabId)) {
+                return interaction.editReply({
+                    content: '❌ `/ban-player` only accepts a valid **PlayFab ID** (Discord mentions and usernames are not supported).'
+                });
             }
 
             const banResult = await new Promise((resolve) => {
@@ -2652,15 +2825,14 @@ client.on('interactionCreate', async (interaction) => {
             if (!await checkPermission(interaction, 'staff')) {
                 return interaction.editReply({ content: '❌ You must be a Staff member to use this command.' });
             }
-            const playerInput = interaction.options.getString('player');
+            const targetPlayFabId = interaction.options.getString('player').trim();
             const duration = interaction.options.getString('duration');
             const reason = interaction.options.getString('reason');
 
-            let targetPlayFabId = playerInput;
-            if (playerInput.startsWith('<@') && playerInput.endsWith('>')) {
-                const cleanId = playerInput.replace(/[<@!>]/g, '');
-                const { user } = await getPlayFabUserByDiscordId(cleanId);
-                if (user) targetPlayFabId = user.PlayFabId;
+            if (!isValidPlayFabId(targetPlayFabId)) {
+                return interaction.editReply({
+                    content: '❌ `/mute-player` only accepts a valid **PlayFab ID** (Discord mentions and usernames are not supported).'
+                });
             }
 
             await executeCloudScript('blockPlayerSignal', { TargetId: targetPlayFabId });
@@ -2669,7 +2841,7 @@ client.on('interactionCreate', async (interaction) => {
                 .setTitle('🎙️ In-Game Voice Chat Muted')
                 .setColor('#FF9900')
                 .addFields(
-                    { name: 'Target Player', value: `\`${targetPlayFabId}\``, inline: true },
+                    { name: 'Target PlayFab ID', value: `\`${targetPlayFabId}\``, inline: true },
                     { name: 'Duration', value: duration, inline: true },
                     { name: 'Reason', value: reason, inline: false }
                 );
@@ -2682,42 +2854,78 @@ client.on('interactionCreate', async (interaction) => {
             });
             return interaction.editReply({ embeds: [muteEmbed] });
         }
-
+        
         if (commandName === 'lookup') {
-            const playerInput = interaction.options.getString('player').replace(/[<@!>]/g, '');
-            let pfUser = null;
-
-            if (/^\d{17,20}$/.test(playerInput)) {
-                const res = await getPlayFabUserByDiscordId(playerInput);
-                pfUser = res.user;
+            if (!await checkPermission(interaction, 'staff')) {
+                return interaction.editReply({ content: '❌ You must be a Staff member to use this command.' });
             }
 
-            if (!pfUser) {
-                pfUser = await new Promise((resolve) => {
-                    PlayFabServer.GetUserAccountInfo({ PlayFabId: playerInput }, (err, res) => {
-                        if (!err && res?.data?.UserInfo) return resolve(res.data.UserInfo);
-                        PlayFabServer.GetUserAccountInfo({ TitleDisplayName: playerInput }, (err2, res2) => {
-                            resolve(!err2 && res2?.data?.UserInfo ? res2.data.UserInfo : null);
-                        });
+            const rawInput = interaction.options.getString('player').trim();
+            const mentionMatch = rawInput.match(/^<@!?(\d{17,20})>$/);
+            const discordIdCandidate = mentionMatch ? mentionMatch[1] : (/^\d{17,20}$/.test(rawInput) ? rawInput : null);
+
+            // 1. Discord Mention / ID -> linked PlayFab account
+            if (discordIdCandidate) {
+                const linked = await getPlayFabUserByDiscordId(discordIdCandidate);
+                if (!linked.user) {
+                    return interaction.editReply({
+                        content: `❌ No linked PlayFab account found for <@${discordIdCandidate}> (\`${discordIdCandidate}\`).`
                     });
-                });
+                }
+                const detail = await buildLookupDetailMessage(linked.user, discordIdCandidate);
+                return interaction.editReply(detail);
             }
 
-            if (!pfUser) return interaction.editReply({ content: '❌ No matching player profile found in PlayFab.' });
+            // 2. Exact PlayFab ID
+            if (isValidPlayFabId(rawInput)) {
+                const pfUser = await getUserAccountByPlayFabId(rawInput);
+                if (!pfUser) {
+                    return interaction.editReply({ content: `❌ No PlayFab account found with ID \`${rawInput}\`.` });
+                }
+                const detail = await buildLookupDetailMessage(pfUser);
+                return interaction.editReply(detail);
+            }
 
-            const [stats, userData] = await Promise.all([getPlayerStats(pfUser.PlayFabId), getPlayerData(pfUser.PlayFabId)]);
-            const lookupEmbed = new EmbedBuilder()
-                .setTitle(`🔍 Player Lookup: ${pfUser.TitleInfo?.DisplayName || 'Unknown'}`)
-                .setColor('#00D4FF')
-                .addFields(
-                    { name: 'PlayFab ID', value: `\`${pfUser.PlayFabId}\``, inline: true },
-                    { name: 'Created', value: `<t:${Math.floor(new Date(pfUser.Created).getTime() / 1000)}:R>`, inline: true },
-                    { name: 'Linked Discord ID', value: userData.DiscordUserId?.Value ? `<@${userData.DiscordUserId.Value}> (\`${userData.DiscordUserId.Value}\`)` : '*Unlinked*', inline: false },
-                    { name: 'ELO Rating', value: `${stats.PlayerElo ?? 0}`, inline: true },
-                    { name: 'Total Matches', value: `${stats.MatchesPlayed ?? 0}`, inline: true }
-                );
+            // 3. Username substring search -> list of matching players + quick selector
+            const matches = await searchPlayFabUsersByUsername(rawInput, 15);
+            if (matches.length === 0) {
+                return interaction.editReply({ content: `❌ No players matched username \`${rawInput}\`.` });
+            }
 
-            return interaction.editReply({ embeds: [lookupEmbed] });
+            if (matches.length === 1) {
+                const pfUser = await getUserAccountByPlayFabId(matches[0].playFabId);
+                if (pfUser) {
+                    const detail = await buildLookupDetailMessage(pfUser, matches[0].discordId);
+                    return interaction.editReply(detail);
+                }
+            }
+
+            const listLines = matches.map((m, i) => {
+                const dcPart = m.discordId ? ` • <@${m.discordId}>` : '';
+                return `**${i + 1}.** **${m.displayName || 'Unknown'}** — \`${m.playFabId}\`${dcPart}`;
+            });
+
+            const listEmbed = new EmbedBuilder()
+                .setTitle(`🔎 Username Matches for "${rawInput}"`)
+                .setDescription(listLines.join('\n'))
+                .setColor('#1E90D8')
+                .setFooter({ text: `Showing ${matches.length} match(es) • Select one below to view full profile` })
+                .setTimestamp();
+
+            const selectRow = new ActionRowBuilder().addComponents(
+                new StringSelectMenuBuilder()
+                    .setCustomId('lookup_pick_player')
+                    .setPlaceholder('Select a player to inspect full details...')
+                    .addOptions(
+                        matches.slice(0, 15).map((m, idx) => ({
+                            label: `${idx + 1}. ${(m.displayName || 'Unknown').slice(0, 75)}`,
+                            description: `PlayFab ID: ${m.playFabId}`,
+                            value: m.playFabId
+                        }))
+                    )
+            );
+
+            return interaction.editReply({ embeds: [listEmbed], components: [selectRow] });
         }
 
         if (commandName === 'staff-break') {
