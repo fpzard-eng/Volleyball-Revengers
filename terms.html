@@ -3,76 +3,104 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Terms of Service - Volleyball Revengers</title>
+    <title>Terms of Service — Volleyball Revengers | Lizard Society</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            /* Dark Mode: Blue, White Gradient & Holographic */
-            --bg-main: #060709;
-            --bg-card: rgba(18, 22, 31, 0.85);
-            --bg-card-hover: rgba(28, 34, 48, 0.95);
-            --bg-nav: rgba(10, 12, 16, 0.9);
-            --text-main: #ffffff;
-            --text-muted: #9ba3b4;
-            --border-color: rgba(255, 255, 255, 0.15);
-            --border-glow: rgba(30, 144, 216, 0.6);
-            --accent-glow: rgba(30, 144, 216, 0.4);
-            --shadow-card: 0 20px 40px rgba(0, 0, 0, 0.8), 0 8px 20px rgba(0, 0, 0, 0.6);
-            --shadow-hero: 0 30px 60px rgba(0, 0, 0, 0.9), 0 0 50px rgba(30, 144, 216, 0.35);
-            --shadow-btn: 0 12px 30px rgba(30, 144, 216, 0.5);
-            --shadow-widget: 0 25px 50px rgba(0, 0, 0, 0.85);
-            --holo-gradient: linear-gradient(135deg, #1E90D8 0%, #ffffff 50%, #1E90D8 100%);
-            --btn-gradient: linear-gradient(135deg, #1E90D8 0%, #1572a8 100%);
-            --btn-hover: linear-gradient(135deg, #24a0f0 0%, #1a82c4 100%);
-            --badge-bg: rgba(30, 144, 216, 0.15);
-            --badge-border: rgba(30, 144, 216, 0.4);
+            --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+            --bg-main: #06080d;
+            --bg-card: rgba(16, 21, 31, 0.88);
+            --bg-card-hover: rgba(24, 31, 46, 0.96);
+            --bg-nav: rgba(9, 12, 19, 0.88);
+            --bg-subtle: rgba(255, 255, 255, 0.04);
+            --text-main: #f4f7fb;
+            --text-muted: #98a3b8;
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-glow: rgba(56, 189, 248, 0.55);
+            --accent: #1e90d8;
+            --accent-glow: rgba(30, 144, 216, 0.25);
+            --holo-gradient: linear-gradient(125deg, #38bdf8 0%, #ffffff 48%, #1e90d8 100%);
+            --btn-gradient: linear-gradient(135deg, #259ae6 0%, #136ba3 100%);
+            --badge-bg: rgba(30, 144, 216, 0.14);
+            --badge-border: rgba(56, 189, 248, 0.35);
+
+            --shadow-nav: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px -12px rgba(0, 0, 0, 0.72);
+            --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 6px 16px -6px rgba(0, 0, 0, 0.65);
+            --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 36px -18px rgba(0, 0, 0, 0.82), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
         }
+
         [data-theme="light"] {
-            /* Light Mode: Red, Black Gradient & Holographic */
-            --bg-main: #f9f3f3;
-            --bg-card: rgba(255, 255, 255, 0.95);
-            --bg-card-hover: rgba(255, 255, 255, 1);
-            --bg-nav: rgba(250, 245, 245, 0.95);
+            --bg-main: #f8f4f4;
+            --bg-card: rgba(255, 255, 255, 0.94);
+            --bg-card-hover: #ffffff;
+            --bg-nav: rgba(252, 247, 247, 0.92);
+            --bg-subtle: rgba(15, 23, 42, 0.04);
             --text-main: #0f172a;
-            --text-muted: #64748b;
-            --border-color: rgba(0, 0, 0, 0.15);
-            --border-glow: rgba(220, 38, 38, 0.6);
-            --accent-glow: rgba(220, 38, 38, 0.3);
-            --shadow-card: 0 20px 40px rgba(0, 0, 0, 0.08), 0 8px 20px rgba(0, 0, 0, 0.05);
-            --shadow-hero: 0 25px 50px rgba(0, 0, 0, 0.15), 0 0 40px rgba(220, 38, 38, 0.25);
-            --shadow-btn: 0 12px 30px rgba(220, 38, 38, 0.35);
-            --shadow-widget: 0 25px 50px rgba(0, 0, 0, 0.1);
-            --holo-gradient: linear-gradient(135deg, #dc2626 0%, #000000 50%, #dc2626 100%);
+            --text-muted: #5b667a;
+            --border-color: rgba(15, 23, 42, 0.12);
+            --border-glow: rgba(220, 38, 38, 0.5);
+            --accent: #dc2626;
+            --accent-glow: rgba(220, 38, 38, 0.16);
+            --holo-gradient: linear-gradient(125deg, #dc2626 0%, #111827 50%, #b91c1c 100%);
             --btn-gradient: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
-            --btn-hover: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-            --badge-bg: rgba(220, 38, 38, 0.1);
-            --badge-border: rgba(220, 38, 38, 0.3);
+            --badge-bg: rgba(220, 38, 38, 0.09);
+            --badge-border: rgba(220, 38, 38, 0.28);
+
+            --shadow-nav: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+            --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 14px -8px rgba(15, 23, 42, 0.18);
+            --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 16px 32px -18px rgba(15, 23, 42, 0.16), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease; }
-        
-        body { 
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
-            background-color: var(--bg-main); 
-            color: var(--text-muted); 
-            padding: 40px 20px; 
-            line-height: 1.7; 
-            max-width: 850px; 
-            margin: 0 auto; 
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--border-glow);
+            outline-offset: 2px;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-main);
+            color: var(--text-muted);
+            line-height: 1.72;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
-        body::before { content: ''; position: fixed; top: -15%; left: 50%; transform: translateX(-50%); width: 85vw; height: 550px; background: radial-gradient(circle, var(--accent-glow) 0%, rgba(0,0,0,0) 70%); pointer-events: none; z-index: 0; }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -18%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 88vw;
+            height: 520px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
 
         .holo-text {
+            font-family: var(--font-display);
             background: var(--holo-gradient);
             background-size: 200% auto;
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
-            animation: holoGlow 4s linear infinite;
-            display: inline-block;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
+            animation: holoGlow 5s linear infinite;
+            font-weight: 800;
         }
 
         @keyframes holoGlow {
@@ -80,73 +108,317 @@
             100% { background-position: 200% center; }
         }
 
-        h1 { font-size: 2.5rem; margin-bottom: 5px; color: var(--text-main); }
-        h2 { font-size: 1.3rem; margin-top: 35px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; color: var(--text-main); }
-        p { color: var(--text-muted); font-weight: 600; margin-bottom: 15px; }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 32px;
+            background: var(--bg-nav);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow-nav);
+        }
 
-        a { color: var(--text-main); text-decoration: none; transition: color 0.2s ease; }
-        a:hover { color: var(--border-glow); text-decoration: underline; }
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
 
-        .nav { margin-bottom: 30px; font-weight: 700; }
-        .last-updated { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 30px; font-weight: 600; }
-        ul { margin-top: 8px; padding-left: 20px; }
-        li { margin-bottom: 8px; color: var(--text-muted); font-weight: 600; }
-        
-        .contact-box {
+        .header-logo-img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .logo-text {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-weight: 800;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 10px;
             background: var(--bg-card);
-            backdrop-filter: blur(15px);
             border: 1px solid var(--border-color);
-            border-left: 4px solid var(--border-glow);
-            padding: 20px;
-            margin-top: 15px;
-            border-radius: 0 12px 12px 0;
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.86rem;
+            font-weight: 700;
+            box-shadow: var(--shadow-control);
+            transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .back-btn:hover {
+            border-color: var(--border-glow);
+            background: var(--bg-card-hover);
+            transform: translateY(-1px);
+        }
+
+        .theme-toggle-btn {
+            appearance: none;
+            display: inline-flex;
+            align-items: center;
+            position: relative;
+            width: 74px;
+            height: 36px;
+            padding: 3px;
+            border-radius: 9999px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28), var(--shadow-control);
+            cursor: pointer;
+            user-select: none;
+            transition: border-color 0.2s ease, background 0.25s ease;
+        }
+
+        .theme-toggle-btn:hover { border-color: var(--border-glow); }
+        .theme-toggle-btn:active { transform: scale(0.97); }
+
+        .theme-toggle-option {
+            flex: 1;
+            text-align: center;
+            font-size: 0.85rem;
+            line-height: 1;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .theme-toggle-thumb {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--btn-gradient);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 1;
+        }
+
+        [data-theme="light"] .theme-toggle-thumb { transform: translateX(38px); }
+
+        main.doc-shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 860px;
+            margin: 40px auto 64px;
+            padding: 0 20px;
+            flex: 1;
+        }
+
+        .doc-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 22px;
+            padding: 40px;
             box-shadow: var(--shadow-card);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .doc-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--holo-gradient);
+        }
+
+        h1 {
+            font-size: clamp(2rem, 4.5vw, 2.7rem);
+            letter-spacing: -0.02em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .last-updated {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: var(--badge-bg);
+            border: 1px solid var(--badge-border);
+            padding: 5px 12px;
+            border-radius: 9999px;
+            margin-bottom: 28px;
+        }
+
+        h2 {
+            font-family: var(--font-display);
+            font-size: 1.18rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-top: 32px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        p {
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 14px;
+        }
+
+        p strong, li strong { color: var(--text-main); font-weight: 700; }
+
+        ul {
+            margin: 8px 0 18px;
+            padding-left: 22px;
+        }
+
+        li {
+            margin-bottom: 10px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        a {
+            color: var(--text-main);
+            text-decoration: none;
+            transition: color 0.18s ease;
+        }
+
+        .doc-card a {
+            text-decoration: underline;
+            text-decoration-color: var(--border-glow);
+            text-underline-offset: 3px;
+        }
+
+        .doc-card a:hover { color: var(--accent); }
+
+        .contact-box {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent);
+            padding: 18px 22px;
+            margin-top: 14px;
+            border-radius: 0 14px 14px 0;
             color: var(--text-muted);
         }
-        .contact-box strong { color: var(--text-main); }
+
+        .contact-box strong { color: var(--text-main); font-family: var(--font-display); }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        @media (max-width: 640px) {
+            header { padding: 14px 18px; }
+            .logo-text { display: none; }
+            .doc-card { padding: 26px 20px; border-radius: 18px; }
+        }
     </style>
 </head>
 <body>
+    <header>
+        <a href="home" class="header-brand">
+            <img src="logo.png" alt="Lizard Society Logo" class="header-logo-img">
+            <span class="logo-text holo-text">Volleyball Revengers</span>
+        </a>
+        <div class="nav-actions">
+            <a href="home" class="back-btn">← Home</a>
+            <button
+                type="button"
+                class="theme-toggle-btn"
+                id="themeToggleBtn"
+                role="switch"
+                aria-checked="false"
+                aria-label="Toggle light mode"
+                title="Toggle Dark / Light Mode"
+            >
+                <span class="theme-toggle-thumb" aria-hidden="true"></span>
+                <span class="theme-toggle-option" aria-hidden="true">🌙</span>
+                <span class="theme-toggle-option" aria-hidden="true">☀️</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="doc-shell">
+        <article class="doc-card">
+            <h1 class="holo-text">Terms of Service</h1>
+            <div class="last-updated">Last Updated: August 16, 2026</div>
+
+            <p>These Terms of Service ("Terms") govern your access to and use of <strong>Volleyball Revengers</strong> ("the Game"), developed and operated by <strong>Lizard Society</strong> ("we," "our," or "us"). By downloading, installing, or playing the Game, you agree to be bound by these Terms.</p>
+
+            <h2 class="holo-text">1. Acceptance of Terms &amp; Services</h2>
+            <p>By accessing the Game or utilizing associated network services provided via Microsoft PlayFab, Photon Fusion, and LIV integrations, you confirm that you accept these Terms and agree to comply with them. If you do not agree, you must not access or play the Game.</p>
+
+            <h2 class="holo-text">2. Account &amp; Network Connectivity</h2>
+            <p>Online multiplayer state synchronization, leaderboards, player profiles, and mixed reality capabilities rely on third-party backend systems. You are responsible for maintaining the security of your platform credentials (e.g., Meta Quest account). We reserve the right to suspend or terminate backend access to any user who interferes with server operations or network protocols.</p>
+
+            <h2 class="holo-text">3. Code of Conduct &amp; Fair Play</h2>
+            <p>To ensure a safe, fair, and competitive environment, you agree not to engage in any of the following prohibited behaviors:</p>
+            <ul>
+                <li><strong>Cheating &amp; Exploitation:</strong> Modifying game code, utilizing external automation scripts, or intentionally abusing network latency/bugs to gain an unfair advantage.</li>
+                <li><strong>Server Interference:</strong> Attempting to intercept, disrupt, or reverse-engineer PlayFab backend API endpoints or Photon Fusion multiplayer sessions.</li>
+                <li><strong>Abusive Behavior:</strong> Harassing, threatening, or engaging in toxic conduct toward other players in multiplayer matches or community channels.</li>
+            </ul>
+
+            <h2 class="holo-text">4. Intellectual Property Rights</h2>
+            <p>All title, ownership rights, and intellectual property rights in and to <strong>Volleyball Revengers</strong>—including but not limited to custom C# source code, physics systems, game assets, logos, character models, animations, and branding—are owned exclusively by Lizard Society.</p>
+
+            <h2 class="holo-text">5. Limitation of Liability &amp; Warranty Disclaimer</h2>
+            <p>The Game is provided on an "AS IS" and "AS AVAILABLE" basis without warranties of any kind, either express or implied. Lizard Society does not warrant that multiplayer services will be uninterrupted, error-free, or completely secure. To the maximum extent permitted by applicable law, Lizard Society shall not be liable for any indirect, incidental, or consequential damages resulting from your use or inability to use the Game.</p>
+
+            <h2 class="holo-text">6. Physical Safety Notice</h2>
+            <p>Volleyball Revengers is an active virtual reality title. Players are solely responsible for establishing a safe play space clear of physical objects, pets, walls, and other hazards prior to initiating gameplay. Always adhere to Meta Quest safety guidelines.</p>
+
+            <h2 class="holo-text">7. Contact Information</h2>
+            <p>For questions or concerns regarding these Terms of Service, please contact us at:</p>
+            <div class="contact-box">
+                <strong>Lizard Society</strong><br>
+                Email: <a href="mailto:lizardyness@gmail.com">lizardyness@gmail.com</a>
+            </div>
+        </article>
+    </main>
+
     <script>
-        const savedTheme = localStorage.getItem('preferred-theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', savedTheme);
+        const themeBtn = document.getElementById('themeToggleBtn');
+        function applyTheme(theme) {
+            const isLight = theme === 'light';
+            document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+            themeBtn.setAttribute('aria-checked', String(isLight));
+            localStorage.setItem('preferred-theme', isLight ? 'light' : 'dark');
+        }
+        themeBtn.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme');
+            applyTheme(current === 'light' ? 'dark' : 'light');
+        });
+        applyTheme(localStorage.getItem('preferred-theme') || 'dark');
     </script>
-
-    <div class="nav"><a href="home">← Back to Home</a></div>
-    
-    <h1 class="holo-text">Terms of Service</h1>
-    <div class="last-updated">Last Updated: August 16, 2026</div>
-
-    <p>These Terms of Service ("Terms") govern your access to and use of <strong>Volleyball Revengers</strong> ("the Game"), developed and operated by <strong>Mugen Revolution Studios</strong> ("we," "our," or "us"). By downloading, installing, or playing the Game, you agree to be bound by these Terms.</p>
-
-    <h2 class="holo-text">1. Acceptance of Terms & Services</h2>
-    <p>By accessing the Game or utilizing associated network services provided via Microsoft PlayFab, Photon Fusion, and LIV integrations, you confirm that you accept these Terms and agree to comply with them. If you do not agree, you must not access or play the Game.</p>
-
-    <h2 class="holo-text">2. Account & Network Connectivity</h2>
-    <p>Online multiplayer state synchronization, leaderboards, player profiles, and mixed reality capabilities rely on third-party backend systems. You are responsible for maintaining the security of your platform credentials (e.g., Meta Quest account). We reserve the right to suspend or terminate backend access to any user who interferes with server operations or network protocols.</p>
-
-    <h2 class="holo-text">3. Code of Conduct & Fair Play</h2>
-    <p>To ensure a safe, fair, and competitive environment, you agree not to engage in any of the following prohibited behaviors:</p>
-    <ul>
-        <li><strong>Cheating & Exploitation:</strong> Modifying game code, utilizing external automation scripts, or intentionally abusing network latency/bugs to gain an unfair advantage.</li>
-        <li><strong>Server Interference:</strong> Attempting to intercept, disrupt, or reverse-engineer PlayFab backend API endpoints or Photon Fusion multiplayer sessions.</li>
-        <li><strong>Abusive Behavior:</strong> Harassing, threatening, or engaging in toxic conduct toward other players in multiplayer matches or community channels.</li>
-    </ul>
-
-    <h2 class="holo-text">4. Intellectual Property Rights</h2>
-    <p>All title, ownership rights, and intellectual property rights in and to <strong>Volleyball Revengers</strong>—including but not limited to custom C# source code, physics systems, game assets, logos, character models, animations, and branding—are owned exclusively by Mugen Revolution Studios.</p>
-
-    <h2 class="holo-text">5. Limitation of Liability & Warranty Disclaimer</h2>
-    <p>The Game is provided on an "AS IS" and "AS AVAILABLE" basis without warranties of any kind, either express or implied. Mugen Revolution Studios does not warrant that multiplayer services will be uninterrupted, error-free, or completely secure. To the maximum extent permitted by applicable law, Mugen Revolution Studios shall not be liable for any indirect, incidental, or consequential damages resulting from your use or inability to use the Game.</p>
-
-    <h2 class="holo-text">6. Physical Safety Notice</h2>
-    <p>Volleyball Revengers is an active virtual reality title. Players are solely responsible for establishing a safe play space clear of physical objects, pets, walls, and other hazards prior to initiating gameplay. Always adhere to Meta Quest safety guidelines.</p>
-
-    <h2 class="holo-text">7. Contact Information</h2>
-    <p>For questions or concerns regarding these Terms of Service, please contact us at:</p>
-    <div class="contact-box">
-        <strong>Mugen Revolution Studios</strong><br>
-        Email: <a href="mailto:mugenrevolutionstudios@gmail.com">mugenrevolutionstudios@gmail.com</a>
-    </div>
 </body>
 </html>
