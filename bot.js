@@ -1305,18 +1305,31 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
 }
 
 const PORT = process.env.PORT || 10000;
+const ALLOWED_HEADERS = 'Content-Type, Authorization, X-Requested-With';
 const server = http.createServer(async (req, res) => {
-    console.log('[HTTP Request]', { method: req.method, url: req.url });
+    const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const pathname = reqUrl.pathname.replace(/\/+$/, '') || '/';
+
     const headers = {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type'
+        'Access-Control-Allow-Headers': ALLOWED_HEADERS,
+        'Access-Control-Max-Age': '86400',
+        'Vary': 'Origin'
     };
 
     if (req.method === 'OPTIONS') {
         res.writeHead(204, headers);
         res.end();
         return;
+    }
+
+    if (req.method === 'GET' && pathname === '/health') {
+        return sendJson(res, headers, 200, {
+            ok: true,
+            discordReady: Boolean(client.isReady()),
+            playFabConfigured: Boolean(process.env.PLAYFAB_TITLE_ID && process.env.PLAYFAB_SECRET_KEY)
+        });
     }
 
     if (req.method === 'POST' && req.url === '/send-dm') {
@@ -1370,23 +1383,18 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    if (req.method === 'POST' && req.url === '/api/rank-card') {
+    if (req.method === 'POST' && pathname === '/api/rank-card') {
         try {
-            const body = await readJsonBody(req, 64 * 1024);
+            const body = await readJsonBody(req, 256 * 1024);
             const guildId = String(body.guildId || DEFAULT_GUILD_ID).trim();
             const discordId = String(body.discordId || '').replace(/\D/g, '').trim();
-            console.log('[API RankCard POST] Incoming', {
-                guildId,
-                discordId,
-                bgColor: body.bgColor,
-                fontColor: body.fontColor,
-                xpBarColor: body.xpBarColor,
-                bgImageUrl: body.bgImageUrl,
-                style: body.style
-            });
 
             if (!/^\d{17,20}$/.test(discordId)) {
                 return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
+            }
+
+            if (!process.env.PLAYFAB_TITLE_ID || !process.env.PLAYFAB_SECRET_KEY) {
+                return sendJson(res, headers, 503, { ok: false, error: 'PlayFab server credentials are not configured.' });
             }
 
             const existing = await getRankCardConfig(guildId, discordId);
@@ -1435,11 +1443,9 @@ const server = http.createServer(async (req, res) => {
                 style: normalizedStyle
             };
 
-            console.log('[API RankCard POST] Computed nextConfig', { guildId, discordId, nextConfig });
             const saved = await saveRankCardConfig(guildId, discordId, nextConfig);
             if (!saved) {
-                console.error('[API RankCard POST] Save returned false', { guildId, discordId });
-                return sendJson(res, headers, 500, { ok: false, error: 'Failed to persist rank card config.' });
+                return sendJson(res, headers, 500, { ok: false, error: 'Failed to persist rank card config to PlayFab.' });
             }
 
             return sendJson(res, headers, 200, {
@@ -1448,11 +1454,14 @@ const server = http.createServer(async (req, res) => {
                 card: nextConfig
             });
         } catch (err) {
-            console.error('[API Rank Card POST Error]:', err);
-            return sendJson(res, headers, 500, { ok: false, error: err.message });
+            const isBodyError = /too large|JSON/i.test(err?.message || '');
+            return sendJson(res, headers, isBodyError ? 400 : 500, {
+                ok: false,
+                error: err?.message || 'Failed to save rank card config.'
+            });
         }
     }
-
+    
     if (req.method === 'GET' && req.url.startsWith('/api/leaderboard')) {
         try {
             const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
