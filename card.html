@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Volleyball Revengers • Rank Card Customizer</title>
+  <style>
+    :root {
+      --bg: #060b14;
+      --panel: #0d192c;
+      --border: #1e3556;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #00d4ff;
+      --gold: #ffd700;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #0f223d 0%, var(--bg) 65%);
+      color: var(--text);
+      padding: 28px 18px 60px;
+    }
+
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.6rem;
+    }
+
+    .sub {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .preview-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      background: #071324;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 215, 0, 0.14);
+      color: var(--gold);
+      border: 1px solid rgba(255, 215, 0, 0.4);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="color"] {
+      width: 52px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="file"] {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #071120;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #1e90d8, var(--accent));
+      color: #04101d;
+    }
+
+    .btn-secondary {
+      background: #162842;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .status {
+      margin-top: 12px;
+      min-height: 20px;
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+
+    .locked {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Rank Card Customizer</h1>
+    <p class="sub">Preview your Volleyball Revengers rank card before saving. Background color and custom backgrounds are unlocked for Server Boosters.</p>
+
+    <div class="preview-card">
+      <canvas id="rankCanvas" width="1000" height="240"></canvas>
+    </div>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-title">
+          <span>Standard Styles</span>
+        </div>
+
+        <div class="field">
+          <label for="xpBarColor">XP Bar Color</label>
+          <div class="color-row">
+            <input id="xpBarColor" type="color" value="#00d4ff" />
+            <input id="xpBarHex" type="text" value="#00D4FF" maxlength="7" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fontColor">Font Color</label>
+          <div class="color-row">
+            <input id="fontColor" type="color" value="#f8fafc" />
+            <input id="fontHex" type="text" value="#F8FAFC" maxlength="7" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="discordId">Discord User ID (for saving)</label>
+          <input id="discordId" type="text" placeholder="e.g. 123456789012345678" />
+        </div>
+      </section>
+
+      <section class="panel" id="boosterPanel">
+        <div class="panel-title">
+          <span>Booster Perks</span>
+          <span class="badge" id="boosterBadge">Checking Booster…</span>
+        </div>
+
+        <div class="field">
+          <label for="bgColor">Background Color (Server Boosters Only)</label>
+          <div class="color-row">
+            <input id="bgColor" type="color" value="#071324" />
+            <input id="bgHex" type="text" value="#071324" maxlength="7" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="bgUrl">Custom Background Image URL (Server Boosters Only)</label>
+          <input id="bgUrl" type="url" placeholder="https://example.com/my-banner.png" />
+        </div>
+
+        <div class="field">
+          <label for="bgFile">Or Preview Local Image File</label>
+          <input id="bgFile" type="file" accept="image/png,image/jpeg,image/webp" />
+        </div>
+      </section>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="saveBtn" type="button">Save Rank Card</button>
+      <button class="btn-secondary" id="resetBtn" type="button">Reset Defaults</button>
+    </div>
+    <div class="status" id="statusMsg"></div>
+  </div>
+
+  <script>
+    const API_BASE = window.__VBR_API_BASE__ || ''; // Set to your webhook origin if hosted on GitHub Pages
+    const GUILD_ID = new URLSearchParams(location.search).get('guildId') || '1024744333250920510';
+
+    const els = {
+      canvas: document.getElementById('rankCanvas'),
+      xpBarColor: document.getElementById('xpBarColor'),
+      xpBarHex: document.getElementById('xpBarHex'),
+      fontColor: document.getElementById('fontColor'),
+      fontHex: document.getElementById('fontHex'),
+      discordId: document.getElementById('discordId'),
+      bgColor: document.getElementById('bgColor'),
+      bgHex: document.getElementById('bgHex'),
+      bgUrl: document.getElementById('bgUrl'),
+      bgFile: document.getElementById('bgFile'),
+      boosterPanel: document.getElementById('boosterPanel'),
+      boosterBadge: document.getElementById('boosterBadge'),
+      saveBtn: document.getElementById('saveBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      statusMsg: document.getElementById('statusMsg')
+    };
+
+    const state = {
+      username: 'lizardyness',
+      level: 24,
+      xp: 1650,
+      neededXP: 2500,
+      rank: '4',
+      xpBarColor: '#00D4FF',
+      fontColor: '#F8FAFC',
+      bgColor: '#071324',
+      bgImageUrl: '',
+      isBooster: false,
+      previewImage: null
+    };
+
+    function setBoosterState(isBooster) {
+      state.isBooster = Boolean(isBooster);
+      els.boosterPanel.classList.toggle('locked', !state.isBooster);
+      els.boosterBadge.textContent = state.isBooster ? 'Booster Unlocked' : 'Boosters Only';
+      if (!state.isBooster) {
+        state.bgColor = '#071324';
+        state.bgImageUrl = '';
+        state.previewImage = null;
+        els.bgColor.value = '#071324';
+        els.bgHex.value = '#071324';
+        els.bgUrl.value = '';
+      }
+      renderPreview();
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function renderPreview() {
+      const ctx = els.canvas.getContext('2d');
+      const width = els.canvas.width;
+      const height = els.canvas.height;
+
+      const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+      bgGrad.addColorStop(0, state.bgColor);
+      bgGrad.addColorStop(1, '#142f52');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      if (state.isBooster && state.previewImage) {
+        ctx.save();
+        ctx.drawImage(state.previewImage, 0, 0, width, height);
+        ctx.fillStyle = 'rgba(6, 13, 24, 0.52)';
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+
+      const wingTopX = 730;
+      const wingBotX = 845;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(wingTopX, 0);
+      ctx.lineTo(width, 0);
+      ctx.lineTo(width, height);
+      ctx.lineTo(wingBotX, height);
+      ctx.closePath();
+      ctx.fillStyle = state.xpBarColor;
+      ctx.fill();
+
+      ctx.strokeStyle = '#FFD700';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(wingTopX, 0);
+      ctx.lineTo(wingBotX, height);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('VBR', width - 22, height / 2);
+      ctx.restore();
+
+      // Avatar placeholder
+      const avatarSize = 128;
+      const avatarX = 38;
+      const avatarY = (height - avatarSize) / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2 + 6, 0, Math.PI * 2);
+      ctx.fillStyle = state.xpBarColor;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+      ctx.restore();
+
+      const textX = 196;
+      const maxDarkRight = wingTopX - 36;
+      const handle = `@${state.username}`;
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = state.fontColor;
+      ctx.font = 'bold 38px sans-serif';
+      ctx.fillText(handle, textX, 76);
+
+      ctx.fillStyle = '#FFD700';
+      ctx.fillRect(textX, 90, Math.min(maxDarkRight - textX, ctx.measureText(handle).width), 3.5);
+
+      ctx.fillStyle = state.fontColor;
+      ctx.font = 'bold 23px sans-serif';
+      ctx.fillText(`Level: ${state.level}   XP: ${state.xp} / ${state.neededXP}   Rank: ${state.rank}`, textX, 136);
+
+      const barX = textX;
+      const barY = 164;
+      const barW = maxDarkRight - textX;
+      const barH = 24;
+      const pct = Math.max(0, Math.min(1, state.xp / state.neededXP));
+
+      ctx.save();
+      roundRect(ctx, barX, barY, barW, barH, barH / 2);
+      ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
+      ctx.fill();
+
+      if (pct > 0) {
+        roundRect(ctx, barX, barY, Math.max(barH, Math.round(barW * pct)), barH, barH / 2);
+        ctx.fillStyle = state.xpBarColor;
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
+      ctx.restore();
+    }
+
+    function bindColorPair(picker, hexInput, key) {
+      picker.addEventListener('input', () => {
+        state[key] = picker.value.toUpperCase();
+        hexInput.value = state[key];
+        renderPreview();
+      });
+      hexInput.addEventListener('change', () => {
+        const val = hexInput.value.trim();
+        if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+          state[key] = val.toUpperCase();
+          picker.value = state[key];
+          renderPreview();
+        }
+      });
+    }
+
+    bindColorPair(els.xpBarColor, els.xpBarHex, 'xpBarColor');
+    bindColorPair(els.fontColor, els.fontHex, 'fontColor');
+    bindColorPair(els.bgColor, els.bgHex, 'bgColor');
+
+    els.bgUrl.addEventListener('change', async () => {
+      if (!state.isBooster) return;
+      state.bgImageUrl = els.bgUrl.value.trim();
+      state.previewImage = await loadImage(state.bgImageUrl);
+      renderPreview();
+    });
+
+    els.bgFile.addEventListener('change', () => {
+      if (!state.isBooster) return;
+      const file = els.bgFile.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        state.previewImage = await loadImage(reader.result);
+        renderPreview();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    async function loadUserCardConfig() {
+      const discordId = els.discordId.value.trim();
+      if (!/^\d{17,20}$/.test(discordId)) {
+        setBoosterState(false);
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/rank-card?guildId=${encodeURIComponent(GUILD_ID)}&discordId=${encodeURIComponent(discordId)}`);
+        const data = await res.json();
+        if (!res.ok) return;
+
+        setBoosterState(Boolean(data.isBooster));
+        if (data.card) {
+          state.xpBarColor = data.card.xpBarColor || '#00D4FF';
+          state.fontColor = data.card.fontColor || '#F8FAFC';
+          els.xpBarColor.value = state.xpBarColor;
+          els.xpBarHex.value = state.xpBarColor;
+          els.fontColor.value = state.fontColor;
+          els.fontHex.value = state.fontColor;
+
+          if (data.isBooster) {
+            state.bgColor = data.card.bgColor || '#071324';
+            state.bgImageUrl = data.card.bgImageUrl || '';
+            els.bgColor.value = state.bgColor;
+            els.bgHex.value = state.bgColor;
+            els.bgUrl.value = state.bgImageUrl;
+            state.previewImage = await loadImage(state.bgImageUrl);
+          }
+          renderPreview();
+        }
+      } catch (_) {}
+    }
+
+    els.discordId.addEventListener('change', loadUserCardConfig);
+
+    els.saveBtn.addEventListener('click', async () => {
+      const discordId = els.discordId.value.trim();
+      if (!/^\d{17,20}$/.test(discordId)) {
+        els.statusMsg.textContent = 'Enter a valid 17–20 digit Discord User ID first.';
+        return;
+      }
+
+      els.statusMsg.textContent = 'Saving…';
+      try {
+        const res = await fetch(`${API_BASE}/api/rank-card`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            guildId: GUILD_ID,
+            discordId,
+            xpBarColor: state.xpBarColor,
+            fontColor: state.fontColor,
+            bgColor: state.isBooster ? state.bgColor : null,
+            bgImageUrl: state.isBooster ? state.bgImageUrl : null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          els.statusMsg.textContent = data.error || 'Failed to save rank card.';
+          return;
+        }
+        setBoosterState(Boolean(data.isBooster));
+        els.statusMsg.textContent = 'Saved! Your next /level card will use these settings.';
+      } catch (err) {
+        els.statusMsg.textContent = `Save error: ${err.message}`;
+      }
+    });
+
+    els.resetBtn.addEventListener('click', () => {
+      state.xpBarColor = '#00D4FF';
+      state.fontColor = '#F8FAFC';
+      state.bgColor = '#071324';
+      state.bgImageUrl = '';
+      state.previewImage = null;
+      els.xpBarColor.value = '#00D4FF';
+      els.xpBarHex.value = '#00D4FF';
+      els.fontColor.value = '#F8FAFC';
+      els.fontHex.value = '#F8FAFC';
+      els.bgColor.value = '#071324';
+      els.bgHex.value = '#071324';
+      els.bgUrl.value = '';
+      els.bgFile.value = '';
+      renderPreview();
+      els.statusMsg.textContent = 'Reset to default preview.';
+    });
+
+    renderPreview();
+  </script>
+</body>
+</html>
