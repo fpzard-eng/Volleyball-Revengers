@@ -426,7 +426,7 @@
     const PLAYFAB_TITLE_ID = "1E90D8";
     const BOT_SERVER_URL = "https://vbr-assistant-coach.onrender.com";
     const META_ORG_ID = "1473058872568293";
-    const DISCORD_SERVER_APP_URL = "intent://-/channels/1024744333250920510/1477846953101496400";
+    const DISCORD_SERVER_WEB_URL = "https://discord.com/channels/1024744333250920510/1477846953101496400";
     const DISCORD_INVITE_URL = "https://discord.gg/uNxfvJCVCm";
     const HOME_URL = "https://fpzard-eng.github.io/Volleyball-Revengers/home";
     const DISCORD_GUILD_ID = "1024744333250920510";
@@ -798,22 +798,15 @@
         el.style.color = "#ef4444";
         el.innerText = msg;
     }
-
-    function showRedirectActions(inGuild = null) {
+    
+function showRedirectActions(inGuild = null) {
     const actions = document.getElementById("redirect-actions");
     const openDiscordBtn = document.getElementById("openDiscordBtn");
     const backHomeBtn = document.getElementById("backHomeBtn");
 
     const normalizedInGuild = typeof inGuild === "boolean" ? inGuild : null;
     const useInvite = normalizedInGuild === false;
-    const isAndroid = /Android/i.test(navigator.userAgent);
-    const fallbackParam = encodeURIComponent(DISCORD_INVITE_URL);
-    const androidIntentUrl =
-        `intent://-/channels/1024744333250920510/1477846953101496400#Intent;scheme=discord;package=com.discord;S.browser_fallback_url=${fallbackParam};end`;
-
-    const discordHref = useInvite
-        ? DISCORD_INVITE_URL
-        : (isAndroid ? androidIntentUrl : DISCORD_SERVER_APP_URL);
+    const discordHref = useInvite ? DISCORD_INVITE_URL : DISCORD_SERVER_WEB_URL;
     const discordLabel = useInvite ? "Join Discord" : "Open Discord";
 
     debugLog("log", "redirect_actions_shown", {
@@ -824,6 +817,8 @@
 
     if (openDiscordBtn) {
         openDiscordBtn.href = discordHref;
+        openDiscordBtn.target = "_blank";
+        openDiscordBtn.rel = "noopener noreferrer";
         openDiscordBtn.textContent = discordLabel;
         openDiscordBtn.onclick = () => {
             debugLog("log", "open_discord_button_clicked", {
