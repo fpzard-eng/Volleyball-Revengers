@@ -1905,41 +1905,47 @@ async function buildLookupDetailMessage(pfUser, fallbackDiscordId = null) {
     const presence = userData.PresenceStatus?.Value || 'Offline';
     const createdTs = pfUser.Created ? Math.floor(new Date(pfUser.Created).getTime() / 1000) : null;
 
-    const embed = new EmbedBuilder()
-        .setTitle(`🔍 Player Profile • ${displayName}`)
-        .setColor('#00D4FF')
-        .addFields(
-            { name: '🆔 PlayFab ID', value: `\`${pfUser.PlayFabId}\``, inline: true },
-            { name: '📡 Presence', value: `**${presence}**`, inline: true },
-            { name: '🛡️ Club', value: `**${clubName}**`, inline: true },
-            {
-                name: '🔗 Linked Discord',
-                value: linkedDiscordId ? `<@${linkedDiscordId}> (\`${linkedDiscordId}\`)` : '*Not Linked*',
-                inline: false
-            },
-            {
-                name: '📈 Competitive Stats',
-                value: [
-                    `• **ELO:** \`${stats.PlayerElo ?? 0}\``,
-                    `• **Matches:** \`${stats.MatchesPlayed ?? 0}\``,
-                    `• **Wins:** \`${stats.Wins ?? 0}\``,
-                    `• **MVPs:** \`${stats.MVP ?? 0}\``
-                ].join('\n'),
-                inline: true
-            },
-            {
-                name: '🏐 Box Score',
-                value: [
-                    `• **Kills:** \`${stats.Kills ?? 0}\``,
-                    `• **Blocks:** \`${stats.Blocks ?? 0}\``,
-                    `• **Assists:** \`${stats.Assists ?? 0}\``
-                ].join('\n'),
-                inline: true
-            }
-        )
-        .setFooter({ text: 'Volleyball Revengers • Staff Lookup' })
-        .setTimestamp();
+    const SPACER_INLINE = { name: '\u200B', value: '\u200B', inline: true };
+const SPACER_ROW = { name: '\u200B', value: '\u200B', inline: false };
 
+const embed = new EmbedBuilder()
+    .setTitle(`🔍 Player Profile • ${displayName}`)
+    .setColor('#00D4FF')
+    .addFields(
+        { name: '🆔 PlayFab ID', value: `\`${pfUser.PlayFabId}\``, inline: true },
+        SPACER_INLINE,
+        { name: '📡 Presence', value: `**${presence}**`, inline: true },
+        SPACER_ROW,
+        {
+            name: '🔗 Linked Discord',
+            value: linkedDiscordId ? `<@${linkedDiscordId}> (\`${linkedDiscordId}\`)` : '*Not Linked*',
+            inline: false
+        },
+        SPACER_ROW,
+        {
+            name: '📈 Competitive Stats',
+            value: [
+                `• **ELO:** \`${stats.PlayerElo ?? 0}\``,
+                `• **Matches:** \`${stats.MatchesPlayed ?? 0}\``,
+                `• **Wins:** \`${stats.Wins ?? 0}\``,
+                `• **MVPs:** \`${stats.MVP ?? 0}\``
+            ].join('\n'),
+            inline: true
+        },
+        SPACER_INLINE,
+        {
+            name: '🏐 Box Score',
+            value: [
+                `• **Kills:** \`${stats.Kills ?? 0}\``,
+                `• **Blocks:** \`${stats.Blocks ?? 0}\``,
+                `• **Assists:** \`${stats.Assists ?? 0}\``
+            ].join('\n'),
+            inline: true
+        }
+    )
+    .setFooter({ text: 'Volleyball Revengers • Staff Lookup' })
+    .setTimestamp();
+    
     if (createdTs) {
         embed.spliceFields(1, 0, { name: '📅 Created', value: `<t:${createdTs}:R>`, inline: true });
     }
