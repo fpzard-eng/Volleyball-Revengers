@@ -1382,6 +1382,11 @@ async function completeMetaCallback({ code, orgScopedId, state = '', discordId =
             isConflict = Boolean(linkEmbed?.data?.title?.startsWith('❌'));
             statusMessage = linkEmbed?.data?.description || statusMessage;
             await discordUser.send({ embeds: [linkEmbed] }).catch(() => {});
+            
+            if (!isConflict) {
+                await deleteVerificationMessageByUser(guild, resolvedDiscordId, 0);
+            }
+            
         }
     }
 
@@ -2043,15 +2048,17 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     if (interaction.isButton() && interaction.customId === 'verify_skip_link_btn') {
-        await interaction.deferUpdate();
-        const successEmbed = await grantVerifiedRoleAndWelcome(
-            interaction.guild,
-            interaction.member,
-            interaction.user,
-            '\n💡 *Account linking skipped. You can link anytime using `/link`.*'
-        );
-        return interaction.editReply({ embeds: [successEmbed], components: [] });
-    }
+    await interaction.deferUpdate();
+    const successEmbed = await grantVerifiedRoleAndWelcome(
+        interaction.guild,
+        interaction.member,
+        interaction.user,
+        '\n💡 *Account linking skipped. You can link anytime using `/link`.*'
+    );
+    await deleteVerificationMessageByUser(interaction.guild, interaction.user.id, 0);
+    return interaction.editReply({ embeds: [successEmbed], components: [] });
+}
+
 
     if (interaction.isStringSelectMenu() && interaction.customId === 'link_method_select') {
         const method = interaction.values[0];
