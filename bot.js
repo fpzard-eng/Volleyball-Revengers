@@ -748,31 +748,58 @@ function drawRankWing(ctx, width, height, wingTopX, wingBotX, style) {
     const wingCfs = style.wing;
     const wingStyle = style.wingStyle || 'holo';
 
+    // Stepped/notched right wing matching Image 1 (adjust ratios if your card.html uses slightly different notches)
+    const notchY = height * 0.62;
+    const notchIndent = 58;
+    const outerTopX = width - 195;
+    const outerBotX = width - 135;
+
+    const traceWingPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(outerTopX, 0);
+        ctx.lineTo(width, 0);
+        ctx.lineTo(width, height);
+        ctx.lineTo(outerBotX, height);
+        ctx.lineTo(wingBotX + notchIndent, notchY);
+        ctx.lineTo(wingTopX + 26, notchY);
+        ctx.lineTo(wingTopX, 0);
+        ctx.closePath();
+    };
+
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(wingTopX, 0);
-    ctx.lineTo(width, 0);
-    ctx.lineTo(width, height);
-    ctx.lineTo(wingBotX, height);
-    ctx.closePath();
+    traceWingPath();
 
     if (wingStyle === 'solid') {
-        ctx.fillStyle = normalizeHexColor(wingCfs?.c1, '#1E90D8');
+        ctx.fillStyle = normalizeHexColor(wingCfs?.c1, '#D94336');
     } else if (wingStyle === 'split') {
         const g = ctx.createLinearGradient(wingTopX, 0, width, height);
-        const c1 = normalizeHexColor(wingCfs?.c1, '#1E90D8');
-        const c2 = normalizeHexColor(wingCfs?.c2, '#00D4FF');
+        const c1 = normalizeHexColor(wingCfs?.c1, '#9E2A2B');
+        const c2 = normalizeHexColor(wingCfs?.c2, '#E05244');
         g.addColorStop(0, c1);
         g.addColorStop(0.5, c1);
         g.addColorStop(0.5, c2);
         g.addColorStop(1, c2);
         ctx.fillStyle = g;
     } else {
-        ctx.fillStyle = buildCfsPaint(ctx, wingCfs, wingTopX, 0, width, height, '#1E90D8');
+        ctx.fillStyle = buildCfsPaint(ctx, wingCfs, wingTopX, 0, width, height, '#D94336');
     }
     ctx.fill();
     ctx.clip();
 
+    // Diagonal stripes across the wing (Image 1)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 2.5;
+    const step = 28;
+    for (let x = wingTopX - height; x < width + height; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, height);
+        ctx.lineTo(x + height * 0.85, 0);
+        ctx.stroke();
+    }
+    ctx.restore();
+
+    // Optional existing sub-styles
     if (wingStyle === 'dual-slash') {
         ctx.fillStyle = normalizeHexColor(wingCfs?.c2, '#FFD700');
         ctx.beginPath();
@@ -801,28 +828,19 @@ function drawRankWing(ctx, width, height, wingTopX, wingBotX, style) {
             ctx.lineTo(x - 18, height);
             ctx.stroke();
         }
-        for (let y = 24; y < height; y += 28) {
-            ctx.beginPath();
-            ctx.moveTo(wingTopX - 40, y);
-            ctx.lineTo(width, y);
-            ctx.stroke();
-        }
-    } else if (wingStyle === 'prism' || wingStyle === 'wave') {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(wingTopX + 16, 0);
-        ctx.lineTo(wingBotX + 16, height);
-        ctx.stroke();
     }
     ctx.restore();
 
+    // Crisp rim highlight along the inner/notched edge
     ctx.save();
     ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(wingTopX, 0);
-    ctx.lineTo(wingBotX, height);
+    ctx.moveTo(outerTopX, 0);
+    ctx.lineTo(wingTopX, 0);
+    ctx.lineTo(wingTopX + 26, notchY);
+    ctx.lineTo(wingBotX + notchIndent, notchY);
+    ctx.lineTo(outerBotX, height);
     ctx.stroke();
     ctx.restore();
 }
