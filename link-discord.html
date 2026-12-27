@@ -697,12 +697,15 @@
 
     (function initTheme() {
         const themeBtn = document.getElementById("themeToggleBtn");
+        if (!themeBtn) return;
+        
         function applyTheme(theme) {
             const isLight = theme === "light";
             document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
             themeBtn.setAttribute("aria-checked", String(isLight));
             localStorage.setItem("preferred-theme", isLight ? "light" : "dark");
         }
+        
         themeBtn.addEventListener("click", () => {
             const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
             applyTheme(next);
