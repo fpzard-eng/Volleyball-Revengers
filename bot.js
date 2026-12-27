@@ -3028,9 +3028,28 @@ client.on('interactionCreate', async (interaction) => {
         return interaction.update({ embeds: [currentEmbed], components: isResolve ? [updatedRow] : interaction.message.components });
     }
 
+    const EPHEMERAL_COMMANDS = new Set([  
+        'ban-player',
+        'mute-player',   
+        'lookup',
+        'staff-break',
+        'settings',
+        'msg',
+        'online-players',
+        'report',
+        'nt-info',
+        'club-info',
+        'link',
+        'unlink-meta',
+        'website',
+        'about',
+        'info'
+    ]);
+    
     if (!interaction.isChatInputCommand()) return;
-    await interaction.deferReply({ flags: [MessageFlags.Ephemeral] }).catch(() => {});
 
+    const isEphemeral = EPHEMERAL_COMMANDS.has(interaction.commandName);
+    await interaction.deferReply(isEphemeral ? { flags: [MessageFlags.Ephemeral] } : {}).catch(() => {});
     const { commandName } = interaction;
 
     try {
