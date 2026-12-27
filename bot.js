@@ -1173,12 +1173,17 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
 
     // 4. Save link mappings in TitleInternalData & PlayerData
     await Promise.all([
-        new Promise((resolve) => {
+        new Promise((resolve, reject) => {
             PlayFabServer.SetTitleInternalData({
                 Key: `DiscordUserMap_${cleanDiscordId}`,
-                Value: cleanPlayFabId
-            }, () => resolve());
-        }),
+                Value: null
+            }, (error, result) => {
+                if (error) {
+                    return reject(new Error(error.errorMessage || JSON.stringify(error)));
+                }
+                resolve(result);
+            });
+        })
         new Promise((resolve) => {
             PlayFabServer.UpdateUserData({
                 PlayFabId: cleanPlayFabId,
