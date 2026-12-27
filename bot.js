@@ -1459,16 +1459,20 @@ async function sendGameLog(guild, eventType, payload = {}) {
 }
 
 function rewardAeroCoins(playFabId, amount) {
+    const grantAmount = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!playFabId || grantAmount <= 0) return Promise.resolve(false);
+
     return new Promise((resolve) => {
-        PlayFabServer.SubtractUserVirtualCurrency({
-            PlayFabId: playFabId,
+        PlayFabServer.AddUserVirtualCurrency({
+            PlayFabId: String(playFabId).trim(),
             VirtualCurrency: 'AC',
-            Amount: -amount
-        }, (error) => {
+            Amount: grantAmount
+        }, (error, result) => {
             if (error) {
-                console.error('[PlayFab AC Grant Error]:', error);
+                console.error('[PlayFab AC Grant Error]:', error.errorMessage || error);
                 resolve(false);
             } else {
+                console.log(`[PlayFab AC Grant] +${grantAmount} AC -> ${playFabId} (Balance: ${result?.data?.Balance})`);
                 resolve(true);
             }
         });
