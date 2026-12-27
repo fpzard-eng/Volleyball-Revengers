@@ -464,7 +464,7 @@
 
         const banner = document.getElementById("already-linked-banner");
         const idText = playFabId ? ` PlayFab ID: <code>${playFabId}</code>.` : "";
-        banner.innerHTML = `✅ <strong>Already Linked:</strong> This Discord account is already connected to a VBR account.${idText} Only <strong>one Discord account</strong> can link to <strong>one VBR account</strong>. Use <code>/unlink-meta</code> in Discord first if you need to re-link.`;
+        banner.innerHTML = `✅ <strong>Already Linked:</strong> This Discord account is already connected to a VBR account.${idText} Use <code>/unlink-meta</code> in Discord first if you need to re-link.`;
         banner.style.display = "block";
 
         ["metaSignInBtn", "codeOptionBtn", "link-code", "confirmCodeBtn"].forEach(id => {
