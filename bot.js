@@ -724,13 +724,68 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
-    ctx.fillStyle = '#0B0E11';
+    // 1. Unique Volleyball Revengers backdrop (ocean depth -> court slate -> horizon glow)
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    bgGrad.addColorStop(0, '#061121');
+    bgGrad.addColorStop(0.5, '#0C203B');
+    bgGrad.addColorStop(1, '#123159');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
+
+    // Ambient electric-blue & gold radial glows
+    const blueGlow = ctx.createRadialGradient(width * 0.22, height * 0.15, 20, width * 0.22, height * 0.15, width * 0.65);
+    blueGlow.addColorStop(0, 'rgba(0, 212, 255, 0.18)');
+    blueGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = blueGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    const goldGlow = ctx.createRadialGradient(width * 0.88, height * 0.88, 16, width * 0.88, height * 0.88, width * 0.55);
+    goldGlow.addColorStop(0, 'rgba(255, 215, 0, 0.14)');
+    goldGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = goldGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle angled volleyball net mesh across the backdrop
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.045)';
+    ctx.lineWidth = 1;
+    for (let x = -120; x < width + 160; x += 36) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x - 90, height);
+        ctx.stroke();
+    }
+    for (let y = 0; y < height; y += 36) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+    }
+    ctx.restore();
+
+    // Right-edge VBR accent ribbon (electric blue + gold strike line)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(width - 28, 0);
+    ctx.lineTo(width, 0);
+    ctx.lineTo(width, height);
+    ctx.lineTo(width - 52, height);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0, 212, 255, 0.22)';
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(width - 28, 0);
+    ctx.lineTo(width - 52, height);
+    ctx.stroke();
+    ctx.restore();
 
     const rankColors = [
         '#FFD700', // #1
-        '#A8B2BD', // #2
-        '#D97724', // #3
+        '#CBD5E1', // #2
+        '#F59E0B', // #3
         '#F8FAFC', // #4
         '#F8FAFC', // #5
         '#F8FAFC', // #6
@@ -745,23 +800,27 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
         const y = i * (rowHeight + rowGap);
         const rankColor = rankColors[i] || '#F8FAFC';
 
-        // Full-width dark row strip
-        ctx.fillStyle = '#1D2226';
+        // Translucent dark slate strip so the VBR backdrop shows through
+        ctx.fillStyle = i === 0 ? 'rgba(255, 215, 0, 0.11)' : 'rgba(13, 22, 36, 0.78)';
         ctx.fillRect(0, y, width, rowHeight);
 
-        // Square avatar flush to left edge (matches reference)
+        // Left accent bar per row (gold for #1, electric blue for others)
+        ctx.fillStyle = i === 0 ? '#FFD700' : 'rgba(0, 212, 255, 0.55)';
+        ctx.fillRect(rowHeight, y, 4, rowHeight);
+
+        // Square avatar flush to left edge
         const avatarSize = rowHeight;
         const avatarImg = entry?.avatarUrl ? await fetchAvatarSafe(entry.avatarUrl) : null;
         if (avatarImg) {
             ctx.drawImage(avatarImg, 0, y, avatarSize, avatarSize);
         } else {
-            ctx.fillStyle = '#3B4249';
+            ctx.fillStyle = '#263447';
             ctx.fillRect(0, y, avatarSize, avatarSize);
         }
 
         if (!entry) continue;
 
-        const textX = avatarSize + 24;
+        const textX = avatarSize + 28;
         const rankLabel = `#${i + 1}`;
         const nameLabel = String(entry.name || 'Player').slice(0, 24);
 
@@ -772,13 +831,11 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
             const levelLabel = `LVL: ${Number(entry.level) || 0}`;
             const textY = y + 43;
 
-            // #Rank
             ctx.fillStyle = rankColor;
             ctx.font = 'bold 38px Sans';
             ctx.fillText(rankLabel, textX, textY);
             const rankW = ctx.measureText(rankLabel).width;
 
-            // • @Member
             ctx.fillStyle = '#94A3B8';
             ctx.font = 'bold 30px Sans';
             ctx.fillText('•', textX + rankW + 14, textY + 1);
@@ -790,7 +847,6 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
             ctx.fillText(memberText, textX + rankW + dot1W + 28, textY);
             const nameW = ctx.measureText(memberText).width;
 
-            // • LVL: X
             const afterNameX = textX + rankW + dot1W + 28 + nameW;
             ctx.fillStyle = '#94A3B8';
             ctx.font = 'bold 30px Sans';
@@ -801,48 +857,47 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
             ctx.font = 'bold 36px Sans';
             ctx.fillText(levelLabel, afterNameX + dot2W + 28, textY);
 
-            // Thin XP bar along bottom of row (matches reference)
+            // Thin XP bar along bottom of row
             const barX = textX;
             const barY = y + rowHeight - 13;
-            const barW = width - textX - 18;
+            const barW = width - textX - 64;
             const barH = 5;
             const needed = Math.max(1, Number(entry.neededXP) || 1);
             const pct = Math.max(0, Math.min(1, (Number(entry.xp) || 0) / needed));
 
-            ctx.fillStyle = '#4B5563';
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
             ctx.fillRect(barX, barY, barW, barH);
 
             if (pct > 0) {
-                ctx.fillStyle = '#14B8A6';
+                const barGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+                barGrad.addColorStop(0, '#00D4FF');
+                barGrad.addColorStop(1, i === 0 ? '#FFD700' : '#38BDF8');
+                ctx.fillStyle = barGrad;
                 ctx.fillRect(barX, barY, Math.round(barW * pct), barH);
             }
         } else {
-            // Stat boards: Player Icon, Rank, Display Name, Statistic Value (no XP bar)
             const textY = y + rowHeight / 2 + 1;
             const valueLabel = String(entry.valueText ?? '0');
 
-            // Value on the right
             ctx.textAlign = 'right';
             ctx.fillStyle = rankColor;
             ctx.font = 'bold 34px Sans';
-            ctx.fillText(valueLabel, width - 28, textY);
+            ctx.fillText(valueLabel, width - 68, textY);
             const valueW = ctx.measureText(valueLabel).width;
 
-            // #Rank
             ctx.textAlign = 'left';
             ctx.fillStyle = rankColor;
             ctx.font = 'bold 38px Sans';
             ctx.fillText(rankLabel, textX, textY);
             const rankW = ctx.measureText(rankLabel).width;
 
-            // • Display Name
             ctx.fillStyle = '#94A3B8';
             ctx.font = 'bold 30px Sans';
             ctx.fillText('•', textX + rankW + 14, textY + 1);
             const dotW = ctx.measureText('•').width;
 
             const nameX = textX + rankW + dotW + 28;
-            const maxNameW = Math.max(120, (width - 28 - valueW - 24) - nameX);
+            const maxNameW = Math.max(120, (width - 68 - valueW - 24) - nameX);
             ctx.fillStyle = '#F1F5F9';
             ctx.font = 'bold 36px Sans';
 
