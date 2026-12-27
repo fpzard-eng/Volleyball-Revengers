@@ -45,6 +45,7 @@ const userXPCache = new Map();
 const pendingMetaAuthStates = new Map();
 const pendingMetaAuthByDiscord = new Map();
 const pendingCaptchas = new Map();
+const pendingVerificationMessages = new Map();
 const messageXpCooldowns = new Map();
 const reactionXpCooldowns = new Map();
 const disconnectStreakTracker = new Map();
@@ -1208,7 +1209,7 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         const config = await getGuildConfig(guild.id);
         if (config.verifiedRoleId) await member.roles.add(config.verifiedRoleId).catch(() => {});
         if (config.unverifiedRoleId) await member.roles.remove(config.unverifiedRoleId).catch(() => {});
-        await deleteVerificationMessage(verificationMessage, 0);
+        await deleteVerificationMessageByUser(guild, cleanDiscordId, 0);
     }
 
     let retroactiveNote = '';
@@ -1277,18 +1278,36 @@ async function unlinkDiscordAccount(playFabId, discordId, guildId = null) {
     if (guildId) userXPCache.delete(`${guildId}_${cleanDiscordId}`);
 }
 
-async function deleteVerificationMessage(verificationMessage, delayMs = 0) {
-    if (!verificationMessage || typeof verificationMessage.delete !== 'function') return;
+async function deleteVerificationMessageByUser(guild, userId, delayMs = 0) {
+    if (!userId) return;
+    const record = pendingVerificationMessages.get(String(userId));
+    if (!record) return;
 
     const runDelete = async () => {
+        const current = pendingVerificationMessages.get(String(userId));
+        if (!current || current.messageId !== record.messageId) return;
+
         try {
-            if (verificationMessage.deletable === false) return;
-            await verificationMessage.delete();
+            const targetGuild = guild || (current.guildId ? await client.guilds.fetch(current.guildId).catch(() => null) : null);
+            if (!targetGuild) return;
+
+            const config = await getGuildConfig(targetGuild.id);
+            const channelId = config.verificationChannelId || current.channelId;
+            if (!channelId) return;
+
+            const channel = await targetGuild.channels.fetch(channelId).catch(() => null);
+            if (!channel || !channel.isTextBased()) return;
+
+            const msg = await channel.messages.fetch(current.messageId).catch(() => null);
+            if (msg && msg.deletable !== false) {
+                await msg.delete();
+            }
         } catch (err) {
-            // Ignore DiscordUnknownMessage (10008) / MissingPermissions (50013)
             if (err?.code !== 10008 && err?.code !== 50013) {
                 console.warn('[Verify] Failed to delete verification message:', err?.message || err);
             }
+        } finally {
+            pendingVerificationMessages.delete(String(userId));
         }
     };
 
@@ -1896,7 +1915,18 @@ client.on('guildMemberAdd', async (member) => {
                     .setEmoji('✅')
             );
 
-            await channel.send({ content: `${member}`, embeds: [verifyEmbed], components: [row] }).catch(() => {});
+            const verifyMessage = await channel
+                .send({ content: `${member}`, embeds: [verifyEmbed], components: [row] })
+                .catch(() => null);
+
+            if (verifyMessage) {
+                pendingVerificationMessages.set(member.id, {
+                    guildId: member.guild.id,
+                    channelId: channel.id,
+                    messageId: verifyMessage.id,
+                    expiresAt: Date.now() + 24 * 60 * 60 * 1000
+                });
+            }
         }
     }
 
