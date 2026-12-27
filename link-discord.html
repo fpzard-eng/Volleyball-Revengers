@@ -691,7 +691,14 @@
         setStatus("Redirecting to Meta Horizon SSO...");
         window.location.href = `https://auth.oculus.com/sso/?${params.toString()}`;
     }
+    
+    function buildAndroidDiscordHref(inGuild) {
+    if (inGuild === false) return DISCORD_INVITE_URL;
 
+    const fallback = encodeURIComponent(DISCORD_INVITE_URL);
+    return `intent://-/channels/1024744333250920510/1477846953101496400#Intent;scheme=discord;package=com.discord;S.browser_fallback_url=${fallback};end`;
+    }
+    
     function formatCodeInput(input) {
         const raw = input.value.replace(/[^0-9]/g, "");
         input.value = raw.length > 3 ? `${raw.slice(0, 3)}-${raw.slice(3, 6)}` : raw;
@@ -800,8 +807,9 @@
     const normalizedInGuild = typeof inGuild === "boolean" ? inGuild : null;
     const useInvite = normalizedInGuild === false;
     const isAndroid = /Android/i.test(navigator.userAgent);
+    const fallbackParam = encodeURIComponent(DISCORD_INVITE_URL);
     const androidIntentUrl =
-        "intent://-/channels/1024744333250920510/1477846953101496400#Intent;scheme=discord;package=com.discord;end";
+        `intent://-/channels/1024744333250920510/1477846953101496400#Intent;scheme=discord;package=com.discord;S.browser_fallback_url=${fallbackParam};end`;
 
     const discordHref = useInvite
         ? DISCORD_INVITE_URL
