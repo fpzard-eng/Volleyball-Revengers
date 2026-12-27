@@ -178,7 +178,7 @@ async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
         const { user: pfUser } = await getPlayFabUserByDiscordId(userId);
 
         const isMilestone = userData.level > 0 && userData.level % 10 === 0 && userData.level <= 100;
-        let rewardText = '';
+        let imageLines = [];
 
         if (isMilestone) {
             const milestoneNotes = await applyLevelMilestoneRewards(member, guildId, userId, userData, pfUser);
@@ -186,26 +186,24 @@ async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
                 ? milestoneNotes.map((n) => n.replace(/\*\*/g, '')).join(' • ')
                 : getMilestoneRewardSummary(userData.level);
 
-            rewardText = [
+            imageLines = [
                 'Milestone-Reached!',
                 `${previousLevel} - ${userData.level}`,
                 `+${rewardSummary}`
-            ].join('\n');
+            ];
+        } else if (pfUser && await rewardAeroCoins(pfUser.PlayFabId, 100)) {
+            imageLines = [
+                'Level-Up!',
+                `${previousLevel} - ${userData.level}`,
+                '+100 AeroCoins'
+            ];
         } else {
-            if (pfUser && await rewardAeroCoins(pfUser.PlayFabId, 100)) {
-                rewardText = [
-                    'Level-Up!',
-                    `${previousLevel} - ${userData.level}`,
-                    '+100 AeroCoins'
-                ].join('\n');
-            } else {
-                userData.pendingAeroCoins = (Number(userData.pendingAeroCoins) || 0) + 100;
-                rewardText = [
-                    'Level-Up!',
-                    `${previousLevel} - ${userData.level}`,
-                    '+100 AeroCoins (saved until linked)'
-                ].join('\n');
-            }
+            userData.pendingAeroCoins = (Number(userData.pendingAeroCoins) || 0) + 100;
+            imageLines = [
+                'Level-Up!',
+                `${previousLevel} - ${userData.level}`,
+                '+100 AeroCoins (saved until linked)'
+            ];
         }
 
         await saveUserXP(guildId, userId, userData);
@@ -213,11 +211,17 @@ async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
         if (config.levelsChannelId) {
             const levelsChan = await guild.channels.fetch(config.levelsChannelId).catch(() => null);
             if (levelsChan && levelsChan.isTextBased()) {
-                const levelUpBuffer = await renderLevelUpImage({ user, isMilestone });
+                const levelUpBuffer = await renderLevelUpImage({
+                    user,
+                    isMilestone,
+                    statusLines: imageLines
+                });
                 const levelUpAttachment = new AttachmentBuilder(levelUpBuffer, { name: `vbr-levelup-${userId}.png` });
 
+                const rewardText = `${user} you reached level ${userData.level}! Keep chatting to get more levels and rewards!`;
+
                 await levelsChan.send({
-                    content: `${user}\n\`\`\`\n${rewardText}\n\`\`\``,
+                    content: rewardText,
                     files: [levelUpAttachment]
                 }).catch(() => {});
             }
@@ -653,9 +657,9 @@ async function renderLevelRankCard({
     return canvas.toBuffer('image/png');
 }
 
-async function renderLevelUpImage({ user, isMilestone }) {
-    const width = 1200;
-    const height = 420;
+async function renderLevelUpImage({ user, isMilestone, statusLines = [] }) {
+    const width = 1080;
+    const height = 360;
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
@@ -667,7 +671,7 @@ async function renderLevelUpImage({ user, isMilestone }) {
     );
 
     const avatarSize = 204;
-    const avatarX = 68;
+    const avatarX = 64;
     const avatarY = (height - avatarSize) / 2;
     await drawCircularAvatar(
         ctx,
@@ -678,20 +682,33 @@ async function renderLevelUpImage({ user, isMilestone }) {
         isMilestone ? LEVEL_CARD_PALETTE.gold : LEVEL_CARD_PALETTE.electricBlue
     );
 
-    const textX = 320;
+    const textX = 312;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = isMilestone ? LEVEL_CARD_PALETTE.goldBright : LEVEL_CARD_PALETTE.electricBlue;
-    ctx.font = 'bold 26px Sans';
-    ctx.fillText(isMilestone ? 'MILESTONE REACHED' : 'LEVEL UP', textX, 134);
 
+    // Member Name
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = 'bold 62px Sans';
-    ctx.fillText(String(user.username || 'Player').slice(0, 22), textX, 206);
+    ctx.font = 'bold 46px Sans';
+    ctx.fillText(String(user.username || 'Player').slice(0, 22), textX, 78);
 
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '24px Sans';
-    ctx.fillText('VOLLEYBALL REVENGERS', textX, 254);
+    // Subtle divider under member name
+    ctx.fillStyle = isMilestone ? LEVEL_CARD_PALETTE.gold : LEVEL_CARD_PALETTE.electricBlue;
+    ctx.fillRect(textX, 94, 420, 3);
+
+    // Status block inside the card
+    const [headline = '', levelRange = '', rewardLine = ''] = statusLines;
+
+    ctx.fillStyle = isMilestone ? LEVEL_CARD_PALETTE.goldBright : LEVEL_CARD_PALETTE.electricBlue;
+    ctx.font = 'bold 46px Sans';
+    ctx.fillText(headline, textX, 158);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 42px Sans';
+    ctx.fillText(levelRange, textX, 218);
+
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = 'bold 28px Sans';
+    ctx.fillText(rewardLine.slice(0, 48), textX, 276);
 
     return canvas.toBuffer('image/png');
 }
