@@ -3471,43 +3471,57 @@ client.on('interactionCreate', async (interaction) => {
         }
 
         if (commandName === 'level') {
-            if (!await checkPermission(interaction, 'verified')) {
-                return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
+    if (!await checkPermission(interaction, 'verified')) {
+        return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
+    }
+
+    const targetUser = interaction.options.getUser('user') || interaction.user;
+    const guildId = interaction.guild.id;
+    const userId = targetUser.id;
+
+    const [data, rankedEntries, isBooster] = await Promise.all([
+        getUserXP(guildId, userId),
+        getGuildLevelLeaderboardEntries(guildId),
+        getMemberBoosterStatus(guildId, userId)
+    ]);
+
+    const rawCardConfig = await getRankCardConfig(guildId, userId, isBooster);
+    const normalizedStyle = normalizeRankCardStyle(
+        rawCardConfig?.style,
+        isBooster,
+        rawCardConfig?.bgColor
+    );
+
+    const cardConfig = isBooster
+        ? { ...rawCardConfig, style: normalizedStyle }
+        : {
+            ...rawCardConfig,
+            bgColor: RANK_CARD_DEFAULTS.bgColor,
+            bgImageUrl: '',
+            style: {
+                ...normalizedStyle,
+                bgColor: { ...RANK_CARD_STYLE_DEFAULTS.bgColor },
+                bgImageUrl: ''
             }
+        };
 
-            const targetUser = interaction.options.getUser('user') || interaction.user;
-            const guildId = interaction.guild.id;
-            const userId = targetUser.id;
-            const [data, rankedEntries, isBooster, rawCardConfig] = await Promise.all([
-                getUserXP(guildId, userId),
-                getGuildLevelLeaderboardEntries(guildId),
-                getMemberBoosterStatus(guildId, userId),
-                getRankCardConfig(guildId, userId)
-            ]);
-            const cardConfig = isBooster
-                ? rawCardConfig
-                : {
-                    xpBarColor: rawCardConfig.xpBarColor,
-                    fontColor: rawCardConfig.fontColor,
-                    bgColor: RANK_CARD_DEFAULTS.bgColor,
-                    bgImageUrl: ''
-                };
-            const neededXP = getXPForLevel(data.level);
-            const rankPos = rankedEntries.findIndex((e) => e.userId === userId);
-            const rankText = rankPos !== -1 ? `#${rankPos + 1}` : 'Unranked';
-            const cardBuffer = await renderLevelRankCard({    
-                user: targetUser,  
-                level: data.level,
-                xp: data.xp,
-                neededXP,
-                rankText,
-                cardConfig,
-                isBooster
-            });
+    const neededXP = getXPForLevel(data.level);
+    const rankPos = rankedEntries.findIndex((e) => e.userId === userId);
+    const rankText = rankPos !== -1 ? `#${rankPos + 1}` : 'Unranked';
 
-            const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
-            return interaction.editReply({ embeds: [], files: [rankCardAttachment] });
-        }
+    const cardBuffer = await renderLevelRankCard({
+        user: targetUser,
+        level: data.level,
+        xp: data.xp,
+        neededXP,
+        rankText,
+        cardConfig,
+        isBooster
+    });
+
+    const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
+    return interaction.editReply({ embeds: [], files: [rankCardAttachment] });
+}
 
         if (commandName === 'leaderboard') {
             if (!await checkPermission(interaction, 'verified')) {
