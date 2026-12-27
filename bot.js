@@ -1,6 +1,7 @@
 require('dotenv').config();
 const http = require('http');
 const https = require('https');
+const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const {
     Client,
     GatewayIntentBits,
@@ -8,6 +9,7 @@ const {
     Routes,
     SlashCommandBuilder,
     EmbedBuilder,
+    AttachmentBuilder,
     PermissionFlagsBits,
     ChannelType,
     ActionRowBuilder,
@@ -340,6 +342,280 @@ async function applyLevelMilestoneRewards(member, guildId, userId, userData, pfU
     return notes;
 }
 
+function getLevelTierTheme(level) {
+    const lv = Number(level) || 0;
+    if (lv >= 50) {
+        return {
+            tierName: 'APEX ACE',
+            badgeIcon: '👑',
+            embedColor: '#FFE066',
+            accent: '#FFD700',
+            accentSecondary: '#00D4FF',
+            glow: 'rgba(255, 215, 0, 0.35)',
+            pillBg: 'rgba(255, 215, 0, 0.16)',
+            pillBorder: 'rgba(255, 224, 102, 0.65)'
+        };
+    }
+    if (lv >= 40) {
+        return {
+            tierName: 'TESTING VANGUARD',
+            badgeIcon: '🧪',
+            embedColor: '#FFC83D',
+            accent: '#FFB703',
+            accentSecondary: '#00D4FF',
+            glow: 'rgba(255, 183, 3, 0.30)',
+            pillBg: 'rgba(255, 183, 3, 0.15)',
+            pillBorder: 'rgba(255, 200, 61, 0.60)'
+        };
+    }
+    if (lv >= 30) {
+        return {
+            tierName: 'SUPPORT CAPTAIN',
+            badgeIcon: '🤝',
+            embedColor: '#FFD700',
+            accent: '#F5B700',
+            accentSecondary: '#1E90D8',
+            glow: 'rgba(245, 183, 0, 0.28)',
+            pillBg: 'rgba(245, 183, 0, 0.14)',
+            pillBorder: 'rgba(255, 215, 0, 0.55)'
+        };
+    }
+    if (lv >= 20) {
+        return {
+            tierName: 'LOCKER STAR',
+            badgeIcon: '⚡',
+            embedColor: '#38BDF8',
+            accent: '#00D4FF',
+            accentSecondary: '#FFD700',
+            glow: 'rgba(0, 212, 255, 0.32)',
+            pillBg: 'rgba(0, 212, 255, 0.16)',
+            pillBorder: 'rgba(56, 189, 248, 0.65)'
+        };
+    }
+    if (lv >= 10) {
+        return {
+            tierName: 'COURT STARTER',
+            badgeIcon: '🏐',
+            embedColor: '#1E90D8',
+            accent: '#1E90D8',
+            accentSecondary: '#00D4FF',
+            glow: 'rgba(30, 144, 216, 0.28)',
+            pillBg: 'rgba(30, 144, 216, 0.16)',
+            pillBorder: 'rgba(30, 144, 216, 0.60)'
+        };
+    }
+    return {
+        tierName: 'ROOKIE',
+        badgeIcon: '🔹',
+        embedColor: '#00D4FF',
+        accent: '#00D4FF',
+        accentSecondary: '#1E90D8',
+        glow: 'rgba(0, 212, 255, 0.22)',
+        pillBg: 'rgba(0, 212, 255, 0.12)',
+        pillBorder: 'rgba(0, 212, 255, 0.45)'
+    };
+}
+
+function drawRoundedRectPath(ctx, x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + width, y, x + width, y + height, r);
+    ctx.arcTo(x + width, y + height, x, y + height, r);
+    ctx.arcTo(x, y + height, x, y, r);
+    ctx.arcTo(x, y, x + width, y, r);
+    ctx.closePath();
+}
+
+async function fetchAvatarSafe(url) {
+    if (!url) return null;
+    try {
+        return await loadImage(url);
+    } catch (_) {
+        return null;
+    }
+}
+
+async function renderLevelRankCard({
+    user,
+    level,
+    xp,
+    neededXP,
+    rankText,
+    milestoneText,
+    linkBadgeText,
+    theme
+}) {
+    const width = 960;
+    const height = 320;
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+
+    // Outer background gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    bgGrad.addColorStop(0, '#070B14');
+    bgGrad.addColorStop(0.55, '#0D1729');
+    bgGrad.addColorStop(1, '#121E33');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle electric-blue / gold ambient glows
+    const leftGlow = ctx.createRadialGradient(170, 160, 10, 170, 160, 260);
+    leftGlow.addColorStop(0, theme.glow);
+    leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = leftGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    const rightGlow = ctx.createRadialGradient(820, 60, 10, 820, 60, 240);
+    rightGlow.addColorStop(0, 'rgba(255, 215, 0, 0.14)');
+    rightGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = rightGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle court-line grid
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < width; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+    }
+    for (let y = 0; y < height; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+    }
+
+    // Card frame
+    ctx.save();
+    drawRoundedRectPath(ctx, 14, 14, width - 28, height - 28, 24);
+    ctx.fillStyle = 'rgba(10, 17, 30, 0.72)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    const borderGrad = ctx.createLinearGradient(14, 14, width - 14, height - 14);
+    borderGrad.addColorStop(0, theme.accent);
+    borderGrad.addColorStop(0.65, theme.accentSecondary);
+    borderGrad.addColorStop(1, '#FFD700');
+    ctx.strokeStyle = borderGrad;
+    ctx.stroke();
+    ctx.restore();
+
+    // Avatar with ring
+    const avatarSize = 152;
+    const avatarX = 56;
+    const avatarY = (height - avatarSize) / 2;
+    const centerX = avatarX + avatarSize / 2;
+    const centerY = avatarY + avatarSize / 2;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, avatarSize / 2 + 6, 0, Math.PI * 2);
+    ctx.fillStyle = theme.accent;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, avatarSize / 2, 0, Math.PI * 2);
+    ctx.clip();
+
+    const avatarUrl = user.displayAvatarURL({ extension: 'png', size: 256 });
+    const avatarImg = await fetchAvatarSafe(avatarUrl);
+    if (avatarImg) {
+        ctx.drawImage(avatarImg, avatarX, avatarY, avatarSize, avatarSize);
+    } else {
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(avatarX, avatarY, avatarSize, avatarSize);
+    }
+    ctx.restore();
+
+    // Top-right Tier Pill
+    const pillText = `${theme.badgeIcon} ${theme.tierName}`;
+    ctx.font = 'bold 18px Sans';
+    const pillW = Math.max(170, ctx.measureText(pillText).width + 36);
+    const pillX = width - 48 - pillW;
+    const pillY = 40;
+
+    ctx.save();
+    drawRoundedRectPath(ctx, pillX, pillY, pillW, 38, 19);
+    ctx.fillStyle = theme.pillBg;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = theme.pillBorder;
+    ctx.stroke();
+    ctx.fillStyle = theme.embedColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pillText, pillX + pillW / 2, pillY + 19);
+    ctx.restore();
+
+    // Username & Brand Label
+    const contentX = 242;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = 'bold 42px Sans';
+    const displayUsername = String(user.username || 'Player').slice(0, 22);
+    ctx.fillText(displayUsername, contentX, 82);
+
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '20px Sans';
+    ctx.fillText(`VOLLEYBALL REVENGERS  •  ${rankText}`, contentX, 114);
+
+    // Level & XP counters
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#FFD700';
+    ctx.font = 'bold 20px Sans';
+    ctx.fillText('LEVEL', width - 52, 134);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 48px Sans';
+    ctx.fillText(`${level}`, width - 52, 180);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = 'bold 20px Sans';
+    const safeNeeded = Math.max(1, Number(neededXP) || 1);
+    const pct = Math.max(0, Math.min(1, (Number(xp) || 0) / safeNeeded));
+    ctx.fillText(`${xp} / ${safeNeeded} XP  (${Math.round(pct * 100)}%)`, contentX, 178);
+
+    // XP Progress Bar
+    const barX = contentX;
+    const barY = 196;
+    const barW = width - barX - 52;
+    const barH = 26;
+
+    ctx.save();
+    drawRoundedRectPath(ctx, barX, barY, barW, barH, 13);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.stroke();
+
+    const fillW = Math.max(barH, Math.round(barW * pct));
+    if (pct > 0) {
+        drawRoundedRectPath(ctx, barX, barY, fillW, barH, 13);
+        const barGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+        barGrad.addColorStop(0, theme.accent);
+        barGrad.addColorStop(0.75, '#00D4FF');
+        barGrad.addColorStop(1, '#FFD700');
+        ctx.fillStyle = barGrad;
+        ctx.fill();
+    }
+    ctx.restore();
+
+    // Footer metadata pills
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = '18px Sans';
+    ctx.fillText(`🎯 ${milestoneText}`, contentX, 264);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#93C5FD';
+    ctx.fillText(linkBadgeText, width - 52, 264);
+
+    return canvas.toBuffer('image/png');
+}
+
 const PORT = process.env.PORT || 10000;
 const server = http.createServer(async (req, res) => {
     const headers = {
@@ -525,85 +801,85 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-if (req.method === 'POST' && req.url === '/api/game-log') {
-    try {
-        const body = await readJsonBody(req);
-        const {
-            guildId,
-            eventType,
-            playFabId,
-            displayName,
-            discordId,
-            reason,
-            duration,
-            moderator,
-            source,
-            roomName,
-            serverRegion,
-            streakCount,
-            flagType,
-            confidence,
-            details
-        } = body;
+    if (req.method === 'POST' && req.url === '/api/game-log') {
+        try {
+            const body = await readJsonBody(req);
+            const {
+                guildId,
+                eventType,
+                playFabId,
+                displayName,
+                discordId,
+                reason,
+                duration,
+                moderator,
+                source,
+                roomName,
+                serverRegion,
+                streakCount,
+                flagType,
+                confidence,
+                details
+            } = body;
 
-        const normalizedType = String(eventType || '').trim().toLowerCase();
+            const normalizedType = String(eventType || '').trim().toLowerCase();
 
-        if (!GAME_LOG_EVENTS.has(normalizedType)) {
-            return sendJson(res, headers, 400, {
-                success: false,
-                error: `Invalid eventType. Allowed Game Log events: ${[...GAME_LOG_EVENTS].join(', ')}.`
-            });
-        }
+            if (!GAME_LOG_EVENTS.has(normalizedType)) {
+                return sendJson(res, headers, 400, {
+                    success: false,
+                    error: `Invalid eventType. Allowed Game Log events: ${[...GAME_LOG_EVENTS].join(', ')}.`
+                });
+            }
 
-        const targetGuilds = guildId
-            ? [await client.guilds.fetch(guildId).catch(() => null)].filter(Boolean)
-            : [...client.guilds.cache.values()];
+            const targetGuilds = guildId
+                ? [await client.guilds.fetch(guildId).catch(() => null)].filter(Boolean)
+                : [...client.guilds.cache.values()];
 
-        const logPayload = {
-            playFabId,
-            displayName,
-            discordId,
-            reason,
-            duration,
-            moderator,
-            source,
-            roomName,
-            serverRegion,
-            streakCount,
-            flagType,
-            confidence,
-            details
-        };
+            const logPayload = {
+                playFabId,
+                displayName,
+                discordId,
+                reason,
+                duration,
+                moderator,
+                source,
+                roomName,
+                serverRegion,
+                streakCount,
+                flagType,
+                confidence,
+                details
+            };
 
-        for (const g of targetGuilds) {
-            await sendGameLog(g, normalizedType, logPayload);
-        }
+            for (const g of targetGuilds) {
+                await sendGameLog(g, normalizedType, logPayload);
+            }
 
-        if (normalizedType === 'kick' || normalizedType === 'logout') {
-            const count = recordDisconnectAndCheckStreak(playFabId, roomName || 'global');
-            if (count >= 3) {
-                for (const g of targetGuilds) {
-                    await sendGameLog(g, 'disconnect_streak', {
-                        playFabId,
-                        displayName,
-                        discordId,
-                        roomName,
-                        serverRegion,
-                        source: source || 'unity-server',
-                        streakCount: count,
-                        reason: reason || 'Repeated disconnect/kick streak detected'
-                    });
+            if (normalizedType === 'kick' || normalizedType === 'logout') {
+                const count = recordDisconnectAndCheckStreak(playFabId, roomName || 'global');
+                if (count >= 3) {
+                    for (const g of targetGuilds) {
+                        await sendGameLog(g, 'disconnect_streak', {
+                            playFabId,
+                            displayName,
+                            discordId,
+                            roomName,
+                            serverRegion,
+                            source: source || 'unity-server',
+                            streakCount: count,
+                            reason: reason || 'Repeated disconnect/kick streak detected'
+                        });
+                    }
                 }
             }
-        }
 
-        return sendJson(res, headers, 200, { success: true });
-    } catch (err) {
-        console.error('[API Game Log Error]:', err);
-        return sendJson(res, headers, 500, { success: false, error: err.message });
+            return sendJson(res, headers, 200, { success: true });
+        } catch (err) {
+            console.error('[API Game Log Error]:', err);
+            return sendJson(res, headers, 500, { success: false, error: err.message });
+        }
     }
-}
-    
+
     if (req.method === 'POST' && req.url === '/api/client-logs') {
         try {
             const payload = await readJsonBody(req, 256 * 1024);
@@ -646,125 +922,125 @@ if (req.method === 'POST' && req.url === '/api/game-log') {
             return sendJson(res, headers, 400, { ok: false, error: err.message });
         }
     }
-    
-if (req.method === 'POST' && req.url === '/auth/link/meta') {
-    try {
-        const { discordId, orgScopedId, hash, redirectUrl } = await readJsonBody(req);
-        let resolvedOrgId = orgScopedId ? String(orgScopedId).trim() : '';
 
-        if (!resolvedOrgId && hash) {
-            const decoded = decodeMetaHashPayload(hash);
-            resolvedOrgId = decoded?.org_scoped_id ? String(decoded.org_scoped_id).trim() : '';
-        }
+    if (req.method === 'POST' && req.url === '/auth/link/meta') {
+        try {
+            const { discordId, orgScopedId, hash, redirectUrl } = await readJsonBody(req);
+            let resolvedOrgId = orgScopedId ? String(orgScopedId).trim() : '';
 
-        if (!discordId || !resolvedOrgId) {
-            return sendJson(res, headers, 400, { ok: false, error: 'Missing discordId or orgScopedId.' });
-        }
-
-        const linkRes = await resolvePlayFabIdForMetaLink(resolvedOrgId);
-        if (!linkRes.success) {
-            return sendJson(res, headers, 401, { ok: false, linked: false, error: linkRes.error });
-        }
-
-        const cleanId = String(discordId).trim();
-        let guild = null;
-        let member = null;
-        let discordUser = null;
-
-        for (const [, g] of client.guilds.cache) {
-            const m = await g.members.fetch(cleanId).catch(() => null);
-            if (m) {
-                guild = g;
-                member = m;
-                discordUser = m.user;
-                break;
+            if (!resolvedOrgId && hash) {
+                const decoded = decodeMetaHashPayload(hash);
+                resolvedOrgId = decoded?.org_scoped_id ? String(decoded.org_scoped_id).trim() : '';
             }
-        }
-        if (!discordUser) {
-            discordUser = await client.users.fetch(cleanId).catch(() => null);
-        }
-        if (!discordUser) {
-            return sendJson(res, headers, 404, { ok: false, linked: false, error: 'Discord user not found.' });
-        }
 
-        const linkEmbed = await finalizeDiscordLink(
-            guild,
-            member,
-            discordUser,
-            linkRes.playFabId,
-            `Meta (${linkRes.customId})`
-        );
+            if (!discordId || !resolvedOrgId) {
+                return sendJson(res, headers, 400, { ok: false, error: 'Missing discordId or orgScopedId.' });
+            }
 
-        const isConflict = Boolean(linkEmbed?.data?.title?.startsWith('❌'));
-        await discordUser.send({ embeds: [linkEmbed] }).catch(() => {});
+            const linkRes = await resolvePlayFabIdForMetaLink(resolvedOrgId);
+            if (!linkRes.success) {
+                return sendJson(res, headers, 401, { ok: false, linked: false, error: linkRes.error });
+            }
 
-        if (isConflict) {
-            return sendJson(res, headers, 409, {
-                ok: false,
-                linked: false,
-                alreadyLinked: true,
+            const cleanId = String(discordId).trim();
+            let guild = null;
+            let member = null;
+            let discordUser = null;
+
+            for (const [, g] of client.guilds.cache) {
+                const m = await g.members.fetch(cleanId).catch(() => null);
+                if (m) {
+                    guild = g;
+                    member = m;
+                    discordUser = m.user;
+                    break;
+                }
+            }
+            if (!discordUser) {
+                discordUser = await client.users.fetch(cleanId).catch(() => null);
+            }
+            if (!discordUser) {
+                return sendJson(res, headers, 404, { ok: false, linked: false, error: 'Discord user not found.' });
+            }
+
+            const linkEmbed = await finalizeDiscordLink(
+                guild,
+                member,
+                discordUser,
+                linkRes.playFabId,
+                `Meta (${linkRes.customId})`
+            );
+
+            const isConflict = Boolean(linkEmbed?.data?.title?.startsWith('❌'));
+            await discordUser.send({ embeds: [linkEmbed] }).catch(() => {});
+
+            if (isConflict) {
+                return sendJson(res, headers, 409, {
+                    ok: false,
+                    linked: false,
+                    alreadyLinked: true,
+                    playFabId: linkRes.playFabId,
+                    customId: linkRes.customId,
+                    error: linkEmbed.data.description
+                });
+            }
+
+            const targetRedirect = (typeof redirectUrl === 'string' && redirectUrl.trim())
+                ? redirectUrl.trim()
+                : DEFAULT_LINK_REDIRECT;
+
+            return sendJson(res, headers, 200, {
+                ok: true,
+                linked: true,
+                message: `Linked ${discordUser.username} to PlayFab ID ${linkRes.playFabId}.`,
                 playFabId: linkRes.playFabId,
                 customId: linkRes.customId,
-                error: linkEmbed.data.description
+                redirectUrl: targetRedirect
             });
+        } catch (err) {
+            console.error('[Auth Link Meta Error]:', err);
+            return sendJson(res, headers, 500, { ok: false, linked: false, error: err.message });
         }
-
-        const targetRedirect = (typeof redirectUrl === 'string' && redirectUrl.trim())
-            ? redirectUrl.trim()
-            : DEFAULT_LINK_REDIRECT;
-
-        return sendJson(res, headers, 200, {
-            ok: true,
-            linked: true,
-            message: `Linked ${discordUser.username} to PlayFab ID ${linkRes.playFabId}.`,
-            playFabId: linkRes.playFabId,
-            customId: linkRes.customId,
-            redirectUrl: targetRedirect
-        });
-    } catch (err) {
-        console.error('[Auth Link Meta Error]:', err);
-        return sendJson(res, headers, 500, { ok: false, linked: false, error: err.message });
     }
-}
 
     if (req.method === 'GET' && req.url.startsWith('/api/user-info')) {
-    try {
-        const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-        const discordId = String(parsedUrl.searchParams.get('discordId') || '').replace(/\D/g, '').trim();
-        const guildId = String(parsedUrl.searchParams.get('guildId') || '1024744333250920510').trim();
-        if (!discordId) {
-            return sendJson(res, headers, 400, { success: false, linked: false, inGuild: null, error: 'Missing discordId.' });
-        }
+        try {
+            const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+            const discordId = String(parsedUrl.searchParams.get('discordId') || '').replace(/\D/g, '').trim();
+            const guildId = String(parsedUrl.searchParams.get('guildId') || '1024744333250920510').trim();
+            if (!discordId) {
+                return sendJson(res, headers, 400, { success: false, linked: false, inGuild: null, error: 'Missing discordId.' });
+            }
 
-        let inGuild = null;
-        const guild = guildId ? await client.guilds.fetch(guildId).catch(() => null) : null;
-        if (guild) {
-            const member = await guild.members.fetch(discordId).catch(() => null);
-            inGuild = Boolean(member);
-        }
+            let inGuild = null;
+            const guild = guildId ? await client.guilds.fetch(guildId).catch(() => null) : null;
+            if (guild) {
+                const member = await guild.members.fetch(discordId).catch(() => null);
+                inGuild = Boolean(member);
+            }
 
-        const { user, reason, playFabId } = await getPlayFabUserByDiscordId(discordId);
-        if (!user) {
+            const { user, reason, playFabId } = await getPlayFabUserByDiscordId(discordId);
+            if (!user) {
+                return sendJson(res, headers, 200, {
+                    success: false,
+                    linked: false,
+                    inGuild,
+                    reason,
+                    playFabId: playFabId || null
+                });
+            }
+
             return sendJson(res, headers, 200, {
-                success: false,
-                linked: false,
+                success: true,
+                linked: true,
                 inGuild,
-                reason,
-                playFabId: playFabId || null
+                playFabId: user.PlayFabId,
+                displayName: user.TitleInfo?.DisplayName || null
             });
+        } catch (err) {
+            return sendJson(res, headers, 500, { success: false, linked: false, inGuild: null, error: err.message });
         }
-
-        return sendJson(res, headers, 200, {
-            success: true,
-            linked: true,
-            inGuild,
-            playFabId: user.PlayFabId,
-            displayName: user.TitleInfo?.DisplayName || null
-        });
-    } catch (err) {
-        return sendJson(res, headers, 500, { success: false, linked: false, inGuild: null, error: err.message });
     }
-}
 
     res.writeHead(200, { ...headers, 'Content-Type': 'text/plain' });
     res.end('VBR Assistant Coach Bot is running 24/7!');
@@ -787,7 +1063,7 @@ const commands = [
     new SlashCommandBuilder().setName('website').setDescription('Get the official Volleyball Revengers website link'),
     new SlashCommandBuilder()
         .setName('level')
-        .setDescription('View XP, level, rank, milestone progress, and profile card')
+        .setDescription('View XP, level, rank, milestone progress, and rendered rank card')
         .addUserOption((opt) =>
             opt.setName('user')
                 .setDescription('Discord user to inspect (optional)')
@@ -814,8 +1090,8 @@ const commands = [
     new SlashCommandBuilder().setName('rewards').setDescription('View official Locker Room level rewards and perks'),
     new SlashCommandBuilder().setName('link').setDescription('Link your Discord account using Meta sign-in or an in-game 6-digit code'),
     new SlashCommandBuilder()
-    .setName('unlink-meta')
-    .setDescription('Unlink your Discord account from your VBR / Meta PlayFab account'),
+        .setName('unlink-meta')
+        .setDescription('Unlink your Discord account from your VBR / Meta PlayFab account'),
     new SlashCommandBuilder()
         .setName('is-linked')
         .setDescription('Check if a Discord account is linked to PlayFab')
@@ -1093,7 +1369,6 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
     const cleanDiscordId = String(user.id).trim();
     const cleanPlayFabId = String(playFabId).trim();
 
-    // 1. Check if this Discord account is already linked to a DIFFERENT PlayFab account
     const existingForDiscord = await getPlayFabUserByDiscordId(cleanDiscordId);
     if (existingForDiscord.playFabId && existingForDiscord.playFabId !== cleanPlayFabId) {
         const embed = new EmbedBuilder()
@@ -1114,7 +1389,6 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         return embed;
     }
 
-    // 2. Check if this VBR/PlayFab account is already linked to a DIFFERENT Discord account
     const existingDiscordForPlayFab = await getLinkedDiscordIdForPlayFab(cleanPlayFabId);
     if (existingDiscordForPlayFab && existingDiscordForPlayFab !== cleanDiscordId) {
         const embed = new EmbedBuilder()
@@ -1135,7 +1409,6 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         return embed;
     }
 
-    // 3. Link Discord Custom ID (ForceLink: false ensures PlayFab also rejects duplicates)
     const discordLinked = await linkDiscordCustomIdToMasterAccount(cleanPlayFabId, cleanDiscordId);
     if (!discordLinked) {
         const embed = new EmbedBuilder()
@@ -1156,7 +1429,6 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         return embed;
     }
 
-    // 4. Save link mappings in TitleInternalData & PlayerData
     await Promise.all([
         new Promise((resolve, reject) => {
             PlayFabServer.SetTitleInternalData({
@@ -1357,11 +1629,10 @@ async function completeMetaCallback({ code, orgScopedId, state = '', discordId =
             isConflict = Boolean(linkEmbed?.data?.title?.startsWith('❌'));
             statusMessage = linkEmbed?.data?.description || statusMessage;
             await discordUser.send({ embeds: [linkEmbed] }).catch(() => {});
-            
+
             if (!isConflict) {
                 await deleteVerificationMessageByUser(guild, resolvedDiscordId, 0);
             }
-            
         }
     }
 
@@ -1673,22 +1944,22 @@ function generateSettingsEmbed(config, category = 'main') {
                 inline: false
             });
     } else if (category === 'ingame_logs') {
-    const s = config.logSettings || {};
-    embed.setTitle('🎮 In-Game Event Logs').addFields({
-        name: 'Toggles',
-        value: [
-            `Login: ${fmtBool(s.playerLoggedIn)} | Logout: ${fmtBool(s.playerLoggedOff)}`,
-            `Ban: ${fmtBool(s.playerBanned)} | Kick: ${fmtBool(s.playerKicked)} | VC Ban: ${fmtBool(s.playerVcBanned)}`,
-            `Unban: ${fmtBool(s.playerUnbanned)} | VC Unmute: ${fmtBool(s.playerVcUnmuted)}`,
-            `Ban Updated: ${fmtBool(s.playerBanUpdated)} | Ban Expired: ${fmtBool(s.playerBanExpired)}`,
-            `Mute Updated: ${fmtBool(s.playerMuteUpdated)} | Mute Expired: ${fmtBool(s.playerMuteExpired)}`,
-            `Linked: ${fmtBool(s.accountLinked)} | Unlinked: ${fmtBool(s.accountUnlinked)} | Conflict: ${fmtBool(s.linkConflict)}`,
-            `Disconnect Streak: ${fmtBool(s.disconnectStreak)} | Anti-Cheat: ${fmtBool(s.anticheatFlag)}`
-        ].join('\n'),
-        inline: false
-    });
+        const s = config.logSettings || {};
+        embed.setTitle('🎮 In-Game Event Logs').addFields({
+            name: 'Toggles',
+            value: [
+                `Login: ${fmtBool(s.playerLoggedIn)} | Logout: ${fmtBool(s.playerLoggedOff)}`,
+                `Ban: ${fmtBool(s.playerBanned)} | Kick: ${fmtBool(s.playerKicked)} | VC Ban: ${fmtBool(s.playerVcBanned)}`,
+                `Unban: ${fmtBool(s.playerUnbanned)} | VC Unmute: ${fmtBool(s.playerVcUnmuted)}`,
+                `Ban Updated: ${fmtBool(s.playerBanUpdated)} | Ban Expired: ${fmtBool(s.playerBanExpired)}`,
+                `Mute Updated: ${fmtBool(s.playerMuteUpdated)} | Mute Expired: ${fmtBool(s.playerMuteExpired)}`,
+                `Linked: ${fmtBool(s.accountLinked)} | Unlinked: ${fmtBool(s.accountUnlinked)} | Conflict: ${fmtBool(s.linkConflict)}`,
+                `Disconnect Streak: ${fmtBool(s.disconnectStreak)} | Anti-Cheat: ${fmtBool(s.anticheatFlag)}`
+            ].join('\n'),
+            inline: false
+        });
     }
-    
+
     return embed;
 }
 
@@ -1696,9 +1967,8 @@ function generateSettingsActionRows() {
     return [
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId('settings_cat_main').setLabel('Hub').setStyle(ButtonStyle.Primary).setEmoji('🏠'),
-            new ButtonBuilder().setCustomId('settings_cat_ingame_logs').setLabel('In-Game Logs').setStyle(ButtonStyle.Secondary).setEmoji('🎮'),
+            new ButtonBuilder().setCustomId('settings_cat_ingame_logs').setLabel('In-Game Logs').setStyle(ButtonStyle.Secondary).setEmoji('🎮')
         ),
-        
         new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
                 .setCustomId('settings_nav_select')
@@ -1916,7 +2186,7 @@ async function searchPlayFabUsersByUsername(query, limit = 15) {
         fetchMappedDiscordPlayFabIds()
     ]);
 
-    const candidateMap = new Map(); // playFabId -> { playFabId, displayName, discordId }
+    const candidateMap = new Map();
     for (const list of boardLists) {
         for (const item of list) {
             if (!item.playFabId) continue;
@@ -1937,7 +2207,6 @@ async function searchPlayFabUsersByUsername(query, limit = 15) {
     const candidates = [...candidateMap.values()];
     const matches = [];
 
-    // Fast pass on cached leaderboard display names
     const needsAccountFetch = [];
     for (const c of candidates) {
         if (c.displayName && c.displayName.toLowerCase().includes(q)) {
@@ -1947,7 +2216,6 @@ async function searchPlayFabUsersByUsername(query, limit = 15) {
         }
     }
 
-    // Hydrate remaining candidates in bounded batches so accounts not on leaderboards still match
     const BATCH_SIZE = 10;
     for (let i = 0; i < needsAccountFetch.length && matches.length < limit; i += BATCH_SIZE) {
         const batch = needsAccountFetch.slice(i, i + BATCH_SIZE);
@@ -1976,50 +2244,48 @@ async function buildLookupDetailMessage(pfUser, fallbackDiscordId = null) {
 
     const displayName = pfUser.TitleInfo?.DisplayName || 'Unknown Player';
     const linkedDiscordId = userData.DiscordUserId?.Value || fallbackDiscordId || null;
-    const clubName = userData.ClubName?.Value || 'Free Agent';
     const presence = userData.PresenceStatus?.Value || 'Offline';
     const createdTs = pfUser.Created ? Math.floor(new Date(pfUser.Created).getTime() / 1000) : null;
 
-    const SPACER_INLINE = { name: '\u200B', value: '\u200B', inline: true };
     const LINE_DIVIDER = { name: '\u200B', value: '────────────────────', inline: false };
-    
-const embed = new EmbedBuilder()
-    .setTitle(`🔍 Player Profile • ${displayName} (${pfUser.PlayFabId})`)
-    .setColor('#00D4FF')
-    .addFields(
-        LINE_DIVIDER,
-        { name: '📡 Presence', value: `**${presence}**`, inline: true },
-        LINE_DIVIDER,
-        {
-            name: '🔗 Linked Discord',
-            value: linkedDiscordId ? `<@${linkedDiscordId}> (\`${linkedDiscordId}\`)` : '*Not Linked*',
-            inline: false
-        },
-        LINE_DIVIDER,
-        {
-            name: '📈 Competitive Stats',
-            value: [
-                `• **ELO:** \`${stats.PlayerElo ?? 0}\``,
-                `• **Matches:** \`${stats.MatchesPlayed ?? 0}\``,
-                `• **Wins:** \`${stats.Wins ?? 0}\``,
-                `• **MVPs:** \`${stats.MVP ?? 0}\``
-            ].join('\n'),
-            inline: true
-        },
-        LINE_DIVIDER,
-        {
-            name: '🏐 Box Score',
-            value: [
-                `• **Kills:** \`${stats.Kills ?? 0}\``,
-                `• **Blocks:** \`${stats.Blocks ?? 0}\``,
-                `• **Assists:** \`${stats.Assists ?? 0}\``
-            ].join('\n'),
-            inline: true
-        }
-    )
-    .setFooter({ text: 'Volleyball Revengers • Staff Lookup' })
-    .setTimestamp();
-    
+
+    const embed = new EmbedBuilder()
+        .setTitle(`🔍 Player Profile • ${displayName} (${pfUser.PlayFabId})`)
+        .setColor('#00D4FF')
+        .addFields(
+            LINE_DIVIDER,
+            { name: '📡 Presence', value: `**${presence}**`, inline: true },
+            LINE_DIVIDER,
+            {
+                name: '🔗 Linked Discord',
+                value: linkedDiscordId ? `<@${linkedDiscordId}> (\`${linkedDiscordId}\`)` : '*Not Linked*',
+                inline: false
+            },
+            LINE_DIVIDER,
+            {
+                name: '📈 Competitive Stats',
+                value: [
+                    `• **ELO:** \`${stats.PlayerElo ?? 0}\``,
+                    `• **Matches:** \`${stats.MatchesPlayed ?? 0}\``,
+                    `• **Wins:** \`${stats.Wins ?? 0}\``,
+                    `• **MVPs:** \`${stats.MVP ?? 0}\``
+                ].join('\n'),
+                inline: true
+            },
+            LINE_DIVIDER,
+            {
+                name: '🏐 Box Score',
+                value: [
+                    `• **Kills:** \`${stats.Kills ?? 0}\``,
+                    `• **Blocks:** \`${stats.Blocks ?? 0}\``,
+                    `• **Assists:** \`${stats.Assists ?? 0}\``
+                ].join('\n'),
+                inline: true
+            }
+        )
+        .setFooter({ text: 'Volleyball Revengers • Staff Lookup' })
+        .setTimestamp();
+
     if (createdTs) {
         embed.spliceFields(1, 0, { name: '📅 Created', value: `<t:${createdTs}:R>`, inline: true });
     }
@@ -2085,7 +2351,7 @@ client.on('messageReactionAdd', async (reaction, user) => {
     const guild = reaction.message.guild;
     const author = reaction.message.author;
     if (!guild || !author || author.bot) return;
-    if (author.id === user.id) return; // Prevent self-reaction farming
+    if (author.id === user.id) return;
 
     const reactorKey = `${guild.id}_${user.id}`;
     if (!isOnCooldown(reactionXpCooldowns, reactorKey, XP_CONFIG.reaction.cooldownMs)) {
@@ -2256,16 +2522,16 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     if (interaction.isButton() && interaction.customId === 'verify_skip_link_btn') {
-    await interaction.deferUpdate();
-    const successEmbed = await grantVerifiedRoleAndWelcome(
-        interaction.guild,
-        interaction.member,
-        interaction.user,
-        '\n💡 *Account linking skipped. You can link anytime using `/link`.*'
-    );
-    await deleteVerificationMessageByUser(interaction.guild, interaction.user.id, 0);
-    return interaction.editReply({ embeds: [successEmbed], components: [] });
-}
+        await interaction.deferUpdate();
+        const successEmbed = await grantVerifiedRoleAndWelcome(
+            interaction.guild,
+            interaction.member,
+            interaction.user,
+            '\n💡 *Account linking skipped. You can link anytime using `/link`.*'
+        );
+        await deleteVerificationMessageByUser(interaction.guild, interaction.user.id, 0);
+        return interaction.editReply({ embeds: [successEmbed], components: [] });
+    }
 
     if (interaction.isStringSelectMenu() && interaction.customId === 'lookup_pick_player') {
         await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
@@ -2277,7 +2543,6 @@ client.on('interactionCreate', async (interaction) => {
         const detail = await buildLookupDetailMessage(pfUser);
         return interaction.editReply(detail);
     }
-
 
     if (interaction.isStringSelectMenu() && interaction.customId === 'link_method_select') {
         const method = interaction.values[0];
@@ -2506,7 +2771,7 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.editReply({ content: '🌐 **Official VBR Website:** https://fpzard-eng.github.io/Volleyball-Revengers/home' });
         }
 
-                if (commandName === 'level') {
+        if (commandName === 'level') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
@@ -2525,6 +2790,7 @@ client.on('interactionCreate', async (interaction) => {
             const remainingXP = Math.max(0, neededXP - data.xp);
             const rankPos = rankedEntries.findIndex((e) => e.userId === userId);
             const formattedRank = rankPos !== -1 ? `#${rankPos + 1} / ${rankedEntries.length}` : 'Unranked';
+            const theme = getLevelTierTheme(data.level);
 
             const nextMilestone = data.level < 100
                 ? (Math.floor(data.level / 10) + 1) * 10
@@ -2532,6 +2798,9 @@ client.on('interactionCreate', async (interaction) => {
             const milestoneText = nextMilestone
                 ? `Level **${nextMilestone}** (${nextMilestone - data.level} level${nextMilestone - data.level === 1 ? '' : 's'} away)`
                 : 'Max milestone tier (Level 100) reached';
+            const milestoneCardText = nextMilestone
+                ? `Next: Level ${nextMilestone} (${nextMilestone - data.level} lv)`
+                : 'Max Tier (Lv 100)';
 
             const pendingAC = Number(data.pendingAeroCoins) || 0;
             const linkStatusText = linkedInfo?.user
@@ -2539,27 +2808,44 @@ client.on('interactionCreate', async (interaction) => {
                 : pendingAC > 0
                     ? `Unlinked • **${pendingAC.toLocaleString()} AC** queued`
                     : 'Unlinked';
+            const linkBadgeText = linkedInfo?.user
+                ? 'LINKED • VBR'
+                : pendingAC > 0
+                    ? `${pendingAC.toLocaleString()} AC QUEUED`
+                    : 'UNLINKED';
+
+            const cardBuffer = await renderLevelRankCard({
+                user: targetUser,
+                level: data.level,
+                xp: data.xp,
+                neededXP,
+                rankText: `RANK ${formattedRank}`,
+                milestoneText: milestoneCardText,
+                linkBadgeText,
+                theme
+            });
+
+            const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
 
             const levelCardEmbed = new EmbedBuilder()
-                .setTitle(`🎴 Profile Card: ${targetUser.username}`)
-                .setColor('#00D4FF')
-                .setThumbnail(targetUser.displayAvatarURL({ dynamic: true }))
+                .setTitle(`${theme.badgeIcon} ${targetUser.username} • ${theme.tierName}`)
+                .setColor(theme.embedColor)
+                .setImage(`attachment://vbr-rank-${userId}.png`)
                 .addFields(
-                    { name: '👤 User', value: `${targetUser}`, inline: true },
                     { name: '🏅 Server Rank', value: `\`${formattedRank}\``, inline: true },
                     { name: '⭐ Level', value: `\`Level ${data.level}\``, inline: true },
+                    { name: '🔗 VBR Account', value: linkStatusText, inline: true },
                     {
                         name: '✨ Experience Progress',
                         value: `\`${buildProgressBar(data.xp, neededXP)}\`\n\`${data.xp} / ${neededXP} XP\` (${remainingXP} XP to next level)`,
                         inline: false
                     },
-                    { name: '🎯 Next Milestone', value: milestoneText, inline: true },
-                    { name: '🔗 VBR Account', value: linkStatusText, inline: true }
+                    { name: '🎯 Next Milestone', value: milestoneText, inline: false }
                 )
-                .setFooter({ text: 'Volleyball Revengers • Player Level System' })
+                .setFooter({ text: `Volleyball Revengers • ${theme.tierName} Tier` })
                 .setTimestamp();
 
-            return interaction.editReply({ embeds: [levelCardEmbed] });
+            return interaction.editReply({ embeds: [levelCardEmbed], files: [rankCardAttachment] });
         }
 
         if (commandName === 'leaderboard') {
@@ -2618,65 +2904,65 @@ client.on('interactionCreate', async (interaction) => {
         }
 
         if (commandName === 'link') {
-    if (!await checkPermission(interaction, 'verified')) {
-        return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
-    }
+            if (!await checkPermission(interaction, 'verified')) {
+                return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
+            }
 
-    const existing = await getPlayFabUserByDiscordId(interaction.user.id);
-    if (existing.user) {
-        return interaction.editReply({
-            content: `✅ **Status:** Already linked to PlayFab ID \`${existing.user.PlayFabId}\` (${existing.user.TitleInfo?.DisplayName || 'Unknown'}).`
-        });
-    }
+            const existing = await getPlayFabUserByDiscordId(interaction.user.id);
+            if (existing.user) {
+                return interaction.editReply({
+                    content: `✅ **Status:** Already linked to PlayFab ID \`${existing.user.PlayFabId}\` (${existing.user.TitleInfo?.DisplayName || 'Unknown'}).`
+                });
+            }
 
-    const row = new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-            .setCustomId('link_method_select')
-            .setPlaceholder('Choose how to link your account...')
-            .addOptions([
-                { label: 'Using Meta', value: 'meta', description: 'Sign in with Meta and log in via Meta_<MetaId>', emoji: '🥽' },
-                { label: 'Using In-game Code', value: 'code', description: 'Enter the 6-digit code generated in-game', emoji: '🔢' }
-            ])
-    );
+            const row = new ActionRowBuilder().addComponents(
+                new StringSelectMenuBuilder()
+                    .setCustomId('link_method_select')
+                    .setPlaceholder('Choose how to link your account...')
+                    .addOptions([
+                        { label: 'Using Meta', value: 'meta', description: 'Sign in with Meta and log in via Meta_<MetaId>', emoji: '🥽' },
+                        { label: 'Using In-game Code', value: 'code', description: 'Enter the 6-digit code generated in-game', emoji: '🔢' }
+                    ])
+            );
 
-    return interaction.editReply({
-        content: '🔗 ❌ **Status:** Not linked yet.\nSelect a linking method below:',
-        components: [row]
-    });
-}
+            return interaction.editReply({
+                content: '🔗 ❌ **Status:** Not linked yet.\nSelect a linking method below:',
+                components: [row]
+            });
+        }
 
-if (commandName === 'unlink-meta') {
-    if (!await checkPermission(interaction, 'verified')) {
-        return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
-    }
+        if (commandName === 'unlink-meta') {
+            if (!await checkPermission(interaction, 'verified')) {
+                return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
+            }
 
-    const existing = await getPlayFabUserByDiscordId(interaction.user.id);
-    if (!existing.user) {
-        return interaction.editReply({
-            content: '❌ Your Discord account is not currently linked to a VBR / Meta account.'
-        });
-    }
+            const existing = await getPlayFabUserByDiscordId(interaction.user.id);
+            if (!existing.user) {
+                return interaction.editReply({
+                    content: '❌ Your Discord account is not currently linked to a VBR / Meta account.'
+                });
+            }
 
-    const playFabId = existing.user.PlayFabId;
-    await unlinkDiscordAccount(playFabId, interaction.user.id);
+            const playFabId = existing.user.PlayFabId;
+            await unlinkDiscordAccount(playFabId, interaction.user.id, interaction.guild?.id || null);
 
-    await sendGameLog(interaction.guild, 'account_unlinked', {
-        playFabId,
-        discordId: interaction.user.id,
-        displayName: interaction.user.username,
-        source: 'discord-cmd'
-    });
+            await sendGameLog(interaction.guild, 'account_unlinked', {
+                playFabId,
+                discordId: interaction.user.id,
+                displayName: interaction.user.username,
+                source: 'discord-cmd'
+            });
 
-    return interaction.editReply({
-        embeds: [
-            new EmbedBuilder()
-                .setTitle('⛓️‍💥 Account Unlinked')
-                .setDescription(`Unlinked **${interaction.user.username}** from PlayFab ID \`${playFabId}\`. You can now link again using \`/link\`.`)
-                .setColor('#FFA500')
-                .setFooter({ text: 'Volleyball Revengers • Profile Linker' })
-        ]
-    });
-}
+            return interaction.editReply({
+                embeds: [
+                    new EmbedBuilder()
+                        .setTitle('⛓️‍💥 Account Unlinked')
+                        .setDescription(`Unlinked **${interaction.user.username}** from PlayFab ID \`${playFabId}\`. You can now link again using \`/link\`.`)
+                        .setColor('#FFA500')
+                        .setFooter({ text: 'Volleyball Revengers • Profile Linker' })
+                ]
+            });
+        }
 
         if (commandName === 'is-linked') {
             if (!await checkPermission(interaction, 'verified')) {
@@ -2983,7 +3269,7 @@ if (commandName === 'unlink-meta') {
             });
             return interaction.editReply({ embeds: [muteEmbed] });
         }
-        
+
         if (commandName === 'lookup') {
             if (!await checkPermission(interaction, 'staff')) {
                 return interaction.editReply({ content: '❌ You must be a Staff member to use this command.' });
@@ -2993,7 +3279,6 @@ if (commandName === 'unlink-meta') {
             const mentionMatch = rawInput.match(/^<@!?(\d{17,20})>$/);
             const discordIdCandidate = mentionMatch ? mentionMatch[1] : (/^\d{17,20}$/.test(rawInput) ? rawInput : null);
 
-            // 1. Discord Mention / ID -> linked PlayFab account
             if (discordIdCandidate) {
                 const linked = await getPlayFabUserByDiscordId(discordIdCandidate);
                 if (!linked.user) {
@@ -3005,7 +3290,6 @@ if (commandName === 'unlink-meta') {
                 return interaction.editReply(detail);
             }
 
-            // 2. Exact PlayFab ID
             if (isValidPlayFabId(rawInput)) {
                 const pfUser = await getUserAccountByPlayFabId(rawInput);
                 if (!pfUser) {
@@ -3015,7 +3299,6 @@ if (commandName === 'unlink-meta') {
                 return interaction.editReply(detail);
             }
 
-            // 3. Username substring search -> list of matching players + quick selector
             const matches = await searchPlayFabUsersByUsername(rawInput, 15);
             if (matches.length === 0) {
                 return interaction.editReply({ content: `❌ No players matched username \`${rawInput}\`.` });
@@ -3098,7 +3381,7 @@ if (commandName === 'unlink-meta') {
                 components: generateSettingsActionRows()
             });
         }
-        
+
         if (commandName === 'report') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
@@ -3153,7 +3436,7 @@ if (commandName === 'unlink-meta') {
                 )
                 .setFooter({ text: `Discord Report System • Report: ${interaction.id}` })
                 .setTimestamp();
-            
+
             const pingMention = modRoleId ? `<@&${modRoleId}>` : '**@Moderation Team**';
             await staffChannel.send({
                 content: `🚨 ${pingMention}`,
