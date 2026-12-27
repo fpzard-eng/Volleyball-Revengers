@@ -31,6 +31,16 @@ PlayFab.settings.titleId = process.env.PLAYFAB_TITLE_ID;
 PlayFab.settings.developerSecretKey = process.env.PLAYFAB_SECRET_KEY;
 PlayFab.settings.productionUrl = `https://${process.env.PLAYFAB_TITLE_ID}.playfabapi.com`;
 
+console.log('[Boot] Initializing VBR bot', {
+    pid: process.pid,
+    node: process.version,
+    hasPlayFabTitle: Boolean(process.env.PLAYFAB_TITLE_ID),
+    hasPlayFabSecret: Boolean(process.env.PLAYFAB_SECRET_KEY),
+    hasDiscordToken: Boolean(process.env.DISCORD_BOT_TOKEN),
+    portEnv: process.env.PORT || null,
+    renderUrl: process.env.RENDER_EXTERNAL_URL || null
+});
+
 const DEFAULT_GUILD_ID = process.env.DEFAULT_GUILD_ID || '1024744333250920510';
 const DEFAULT_LINK_REDIRECT = 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta';
 
@@ -95,13 +105,20 @@ function sanitizeHttpsImageUrl(value) {
 }
 
 async function getMemberBoosterStatus(guildId, discordId) {
+    console.log('[BoosterCheck] Checking status', { guildId, discordId });
     if (!guildId || !discordId) return false;
     try {
         const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-        if (!guild) return false;
+        if (!guild) {
+            console.log('[BoosterCheck] Guild not found', { guildId });
+            return false;
+        }
         const member = guild.members.cache.get(discordId) || await guild.members.fetch(discordId).catch(() => null);
-        return Boolean(member?.premiumSince);
-    } catch (_) {
+        const isBooster = Boolean(member?.premiumSince);
+        console.log('[BoosterCheck] Result', { guildId, discordId, isBooster });
+        return isBooster;
+    } catch (err) {
+        console.error('[BoosterCheck] Error:', err);
         return false;
     }
 }
@@ -113,15 +130,21 @@ function recordDisconnectAndCheckStreak(playFabId, roomName = 'global', windowMs
     const recent = (disconnectStreakTracker.get(key) || []).filter((ts) => now - ts <= windowMs);
     recent.push(now);
     disconnectStreakTracker.set(key, recent);
-    return recent.length >= threshold ? recent.length : 0;
+    const streak = recent.length >= threshold ? recent.length : 0;
+    console.log('[DisconnectStreak]', { key, count: recent.length, streak });
+    return streak;
 }
 
 function shouldEmitAnticheatLog(playFabId, flagType, cooldownMs = 5 * 60 * 1000) {
     const key = `${playFabId || 'unknown'}:${flagType || 'generic'}`;
     const now = Date.now();
     const last = anticheatCooldownTracker.get(key) || 0;
-    if (now - last < cooldownMs) return false;
+    if (now - last < cooldownMs) {
+        console.log('[Anticheat] Suppressed by cooldown', { key });
+        return false;
+    }
     anticheatCooldownTracker.set(key, now);
+    console.log('[Anticheat] Emitting log', { key });
     return true;
 }
 
@@ -145,6 +168,7 @@ function rollXp(min, max, member) {
         : Math.floor(Math.random() * (max - min + 1)) + min;
     const isBooster = Boolean(member?.premiumSince);
     const finalXp = isBooster ? Math.round(base * XP_CONFIG.boosterMultiplier) : base;
+    console.log('[XP Roll]', { base, finalXp, isBooster });
     return { base, finalXp, isBooster };
 }
 
@@ -152,6 +176,7 @@ async function getUserXP(guildId, userId) {
     const key = `${guildId}_${userId}`;
     if (userXPCache.has(key)) {
         const cached = userXPCache.get(key);
+        console.log('[XP Cache Hit]', { key, level: cached.level, xp: cached.xp });
         return {
             xp: Number(cached.xp) || 0,
             level: Number(cached.level) || 0,
@@ -160,12 +185,15 @@ async function getUserXP(guildId, userId) {
         };
     }
 
+    console.log('[XP Fetch] Querying PlayFab', { key });
     return new Promise((resolve) => {
         PlayFabServer.GetTitleInternalData({
             Keys: [`LevelData_${key}`]
         }, (error, result) => {
             let data = { xp: 0, level: 0, pendingAeroCoins: 0, claimedMilestones: [] };
-            if (!error && result?.data?.Data?.[`LevelData_${key}`]) {
+            if (error) {
+                console.error('[XP Fetch Error]:', error);
+            } else if (result?.data?.Data?.[`LevelData_${key}`]) {
                 try {
                     const parsed = JSON.parse(result.data.Data[`LevelData_${key}`]);
                     data = {
@@ -179,6 +207,7 @@ async function getUserXP(guildId, userId) {
                 }
             }
             userXPCache.set(key, data);
+            console.log('[XP Fetched]', { key, level: data.level, xp: data.xp });
             resolve(data);
         });
     });
@@ -197,6 +226,7 @@ async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
 
     const guildId = guild.id;
     const userId = user.id;
+    console.log('[AwardXP] Start', { guildId, userId, sourceLabel, baseMin, baseMax });
     const { finalXp } = rollXp(baseMin, baseMax, member);
 
     const userData = await getUserXP(guildId, userId);
@@ -207,6 +237,7 @@ async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
         const previousLevel = userData.level;
         userData.level += 1;
         userData.xp = 0;
+        console.log('[AwardXP] Level up!', { guildId, userId, previousLevel, newLevel: userData.level });
 
         const config = await getGuildConfig(guildId);
         const { user: pfUser } = await getPlayFabUserByDiscordId(userId);
@@ -257,7 +288,7 @@ async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
                 await levelsChan.send({
                     content: rewardText,
                     files: [levelUpAttachment]
-                }).catch(() => {});
+                }).catch((err) => console.error('[AwardXP] Failed sending level-up message:', err));
             }
         }
     } else {
@@ -318,6 +349,7 @@ function readJsonBody(req, maxBytes = 1024 * 1024) {
             body += chunk.toString();
             if (Buffer.byteLength(body, 'utf8') > maxBytes) {
                 tooLarge = true;
+                console.warn('[HTTP] Request body exceeded maxBytes', { url: req.url, maxBytes });
                 req.destroy();
                 reject(new Error('Request body too large.'));
             }
@@ -328,15 +360,20 @@ function readJsonBody(req, maxBytes = 1024 * 1024) {
             try {
                 resolve(body ? JSON.parse(body) : {});
             } catch (err) {
+                console.error('[HTTP] JSON parse error:', { url: req.url, err: err.message });
                 reject(err);
             }
         });
 
-        req.on('error', reject);
+        req.on('error', (err) => {
+            console.error('[HTTP] Body read error:', { url: req.url, err: err.message });
+            reject(err);
+        });
     });
 }
 
 function sendJson(res, headers, statusCode, payload) {
+    console.log('[HTTP Response]', { statusCode, ok: payload?.ok ?? payload?.success ?? null });
     res.writeHead(statusCode, { ...headers, 'Content-Type': 'application/json' });
     res.end(JSON.stringify(payload));
 }
@@ -344,12 +381,14 @@ function sendJson(res, headers, statusCode, payload) {
 async function saveUserXP(guildId, userId, data) {
     const key = `${guildId}_${userId}`;
     userXPCache.set(key, data);
+    console.log('[XP Save] Writing to PlayFab', { key, level: data.level, xp: data.xp });
     return new Promise((resolve) => {
         PlayFabServer.SetTitleInternalData({
             Key: `LevelData_${key}`,
             Value: JSON.stringify(data)
         }, (error) => {
             if (error) console.error('[PlayFab XP Save Error]:', error);
+            else console.log('[XP Save] Success', { key });
             resolve(!error);
         });
     });
@@ -364,6 +403,7 @@ async function applyLevelMilestoneRewards(member, guildId, userId, userData, pfU
     const level = Number(userData.level) || 0;
     const claimed = new Set(Array.isArray(userData.claimedMilestones) ? userData.claimedMilestones : []);
     const isMilestoneTen = level > 0 && level % 10 === 0 && level <= 100;
+    console.log('[Milestone] Checking rewards', { guildId, userId, level, alreadyClaimed: claimed.has(level) });
 
     if (isMilestoneTen && !claimed.has(level)) {
         if (member) {
@@ -374,10 +414,13 @@ async function applyLevelMilestoneRewards(member, guildId, userId, userData, pfU
                     name: milestoneRoleName,
                     color: '#00D4FF',
                     reason: 'Auto-created VBR milestone level role'
-                }).catch(() => null);
+                }).catch((err) => {
+                    console.error('[Milestone] Role create failed:', err);
+                    return null;
+                });
             }
             if (existingRole) {
-                await member.roles.add(existingRole).catch(() => {});
+                await member.roles.add(existingRole).catch((err) => console.error('[Milestone] Role add failed:', err));
                 notes.push(`🏅 Unlocked **${milestoneRoleName}** role`);
             }
         }
@@ -449,7 +492,7 @@ function normalizeRankCardStyle(src, legacyBgHex) {
     const wings = ['holo', 'solid', 'split', 'chevron', 'prism', 'cyber', 'wave', 'dual-slash'];
     const rings = ['accent', 'gold', 'double', 'dashed', 'halo', 'segmented', 'pulse-ring'];
     const d = RANK_CARD_STYLE_DEFAULTS;
-    return {
+    const normalized = {
         text: normalizeCfs(src?.text, d.text),
         glowEnabled: typeof src?.glowEnabled === 'boolean' ? src.glowEnabled : d.glowEnabled,
         glow: normalizeCfs(src?.glow, d.glow),
@@ -468,24 +511,37 @@ function normalizeRankCardStyle(src, legacyBgHex) {
         showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : d.showGrid,
         showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : d.showWatermark
     };
+    console.log('[RankCard Normalize]', {
+        hasSrc: Boolean(src),
+        textMode: normalized.text.mode,
+        xpBarMode: normalized.xpBar.mode,
+        wingStyle: normalized.wingStyle,
+        ringStyle: normalized.ringStyle,
+        bgImageUrl: normalized.bgImageUrl
+    });
+    return normalized;
 }
 
 async function getRankCardConfig(guildId, userId) {
     const key = `RankCard_${guildId}_${userId}`;
+    console.log('[RankCard GET] Fetching from PlayFab', { key });
     return new Promise((resolve) => {
         PlayFabServer.GetTitleInternalData({ Keys: [key] }, (error, result) => {
             if (error || !result?.data?.Data?.[key]) {
+                console.log('[RankCard GET] Missing or error -> defaults', { key, error: error?.errorMessage || null });
                 return resolve({
                     ...RANK_CARD_DEFAULTS,
                     style: normalizeRankCardStyle(null)
                 });
             }
             try {
-                const parsed = JSON.parse(result.data.Data[key]);
+                const raw = result.data.Data[key];
+                const parsed = JSON.parse(raw);
                 const xpBarColor = normalizeHexColor(parsed.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor);
                 const fontColor = normalizeHexColor(parsed.fontColor, RANK_CARD_DEFAULTS.fontColor);
                 const bgColor = normalizeHexColor(parsed.bgColor, RANK_CARD_DEFAULTS.bgColor);
                 const bgImageUrl = sanitizeHttpsImageUrl(parsed.style?.bgImageUrl || parsed.bgImageUrl);
+                console.log('[RankCard GET] Loaded', { key, bytes: raw.length, bgColor, fontColor, xpBarColor, bgImageUrl });
                 resolve({
                     xpBarColor,
                     fontColor,
@@ -493,7 +549,8 @@ async function getRankCardConfig(guildId, userId) {
                     bgImageUrl,
                     style: normalizeRankCardStyle(parsed.style, bgColor)
                 });
-            } catch (_) {
+            } catch (err) {
+                console.error('[RankCard GET] JSON parse error -> defaults:', { key, err: err.message });
                 resolve({
                     ...RANK_CARD_DEFAULTS,
                     style: normalizeRankCardStyle(null)
@@ -515,10 +572,16 @@ async function saveRankCardConfig(guildId, userId, config) {
         style: normalizeRankCardStyle(config.style, bgColor)
     });
 
+    console.log('[RankCard SAVE] Writing to PlayFab', { key, bytes: value.length, bgColor, bgImageUrl });
     return new Promise((resolve) => {
         PlayFabServer.SetTitleInternalData({ Key: key, Value: value }, (error) => {
-            if (error) console.error('[RankCard Save Error]:', error);
-            resolve(!error);
+            if (error) {
+                console.error('[RankCard Save Error]:', { key, error });
+                resolve(false);
+            } else {
+                console.log('[RankCard SAVE] Success', { key });
+                resolve(true);
+            }
         });
     });
 }
@@ -538,7 +601,8 @@ async function fetchAvatarSafe(url) {
     if (!url) return null;
     try {
         return await loadImage(url);
-    } catch (_) {
+    } catch (err) {
+        console.warn('[Image Load Failed]', { url, err: err?.message || err });
         return null;
     }
 }
@@ -887,6 +951,7 @@ async function renderLevelRankCard({
     rankText,
     cardConfig = RANK_CARD_DEFAULTS
 }) {
+    console.log('[RenderRankCard] Start', { userId: user?.id, level, xp, neededXP, rankText, bgColor: cardConfig?.bgColor });
     const width = 1000;
     const height = 240;
     const canvas = createCanvas(width, height);
@@ -988,10 +1053,13 @@ async function renderLevelRankCard({
     const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
     drawStyledXpBar(ctx, textX, 164, maxDarkRight - textX, 24, pct, style, fontColor);
 
-    return canvas.toBuffer('image/png');
+    const buf = canvas.toBuffer('image/png');
+    console.log('[RenderRankCard] Done', { bytes: buf.length });
+    return buf;
 }
 
 async function renderLevelUpImage({ user, isMilestone, statusLines = [] }) {
+    console.log('[RenderLevelUp] Start', { userId: user?.id, isMilestone, statusLines });
     const width = 1080;
     const height = 360;
     const canvas = createCanvas(width, height);
@@ -1045,6 +1113,7 @@ async function renderLevelUpImage({ user, isMilestone, statusLines = [] }) {
 }
 
 async function renderLeaderboardImage({ boardType, rows = [] }) {
+    console.log('[RenderLeaderboard] Start', { boardType, rowCount: rows.length });
     const isLevelBoard = boardType === 'Level';
     const width = 920;
     const rowHeight = 96;
@@ -1237,6 +1306,7 @@ async function renderLeaderboardImage({ boardType, rows = [] }) {
 
 const PORT = process.env.PORT || 10000;
 const server = http.createServer(async (req, res) => {
+    console.log('[HTTP Request]', { method: req.method, url: req.url });
     const headers = {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -1252,6 +1322,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/send-dm') {
         try {
             const { discordId, message } = await readJsonBody(req);
+            console.log('[API /send-dm]', { discordId, hasMessage: Boolean(message) });
             if (!discordId || !message) {
                 return sendJson(res, headers, 400, { success: false, error: 'Missing discordId or message parameter.' });
             }
@@ -1274,6 +1345,7 @@ const server = http.createServer(async (req, res) => {
             const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
             const guildId = String(parsedUrl.searchParams.get('guildId') || DEFAULT_GUILD_ID).trim();
             const discordId = String(parsedUrl.searchParams.get('discordId') || '').replace(/\D/g, '').trim();
+            console.log('[API RankCard GET]', { guildId, discordId });
 
             if (!/^\d{17,20}$/.test(discordId)) {
                 return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
@@ -1290,6 +1362,7 @@ const server = http.createServer(async (req, res) => {
                 style: normalizedStyle
             };
 
+            console.log('[API RankCard GET] Returning', { guildId, discordId, card });
             return sendJson(res, headers, 200, { ok: true, isBooster: true, card });
         } catch (err) {
             console.error('[API Rank Card GET Error]:', err);
@@ -1298,81 +1371,93 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && req.url === '/api/rank-card') {
-    try {
-        const body = await readJsonBody(req, 64 * 1024);
-        const guildId = String(body.guildId || DEFAULT_GUILD_ID).trim();
-        const discordId = String(body.discordId || '').replace(/\D/g, '').trim();
+        try {
+            const body = await readJsonBody(req, 64 * 1024);
+            const guildId = String(body.guildId || DEFAULT_GUILD_ID).trim();
+            const discordId = String(body.discordId || '').replace(/\D/g, '').trim();
+            console.log('[API RankCard POST] Incoming', {
+                guildId,
+                discordId,
+                bgColor: body.bgColor,
+                fontColor: body.fontColor,
+                xpBarColor: body.xpBarColor,
+                bgImageUrl: body.bgImageUrl,
+                style: body.style
+            });
 
-        if (!/^\d{17,20}$/.test(discordId)) {
-            return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
-        }
-
-        const existing = await getRankCardConfig(guildId, discordId);
-        const incomingStyle = (body.style && typeof body.style === 'object') ? body.style : {};
-
-        const mergeColorStop = (key, legacyHex) => {
-            const base = existing.style?.[key] || RANK_CARD_STYLE_DEFAULTS[key];
-            const patch = (incomingStyle[key] && typeof incomingStyle[key] === 'object') ? incomingStyle[key] : {};
-            const merged = { ...base, ...patch };
-            if (legacyHex && patch.c1 === undefined) {
-                merged.c1 = normalizeHexColor(legacyHex, base.c1);
+            if (!/^\d{17,20}$/.test(discordId)) {
+                return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
             }
-            return merged;
-        };
 
-        const rawBgImageUrl = incomingStyle.bgImageUrl !== undefined
-            ? incomingStyle.bgImageUrl
-            : body.bgImageUrl;
-        const nextBgImageUrl = rawBgImageUrl !== undefined
-            ? sanitizeHttpsImageUrl(rawBgImageUrl)
-            : sanitizeHttpsImageUrl(existing.bgImageUrl);
+            const existing = await getRankCardConfig(guildId, discordId);
+            const incomingStyle = (body.style && typeof body.style === 'object') ? body.style : {};
 
-        const nextBgColorHex = normalizeHexColor(
-            body.bgColor ?? incomingStyle.bgColor?.c1,
-            existing.bgColor
-        );
+            const mergeColorStop = (key, legacyHex) => {
+                const base = existing.style?.[key] || RANK_CARD_STYLE_DEFAULTS[key];
+                const patch = (incomingStyle[key] && typeof incomingStyle[key] === 'object') ? incomingStyle[key] : {};
+                const merged = { ...base, ...patch };
+                if (legacyHex && patch.c1 === undefined) {
+                    merged.c1 = normalizeHexColor(legacyHex, base.c1);
+                }
+                return merged;
+            };
 
-        const mergedStyleSource = {
-            ...(existing.style || {}),
-            ...incomingStyle,
-            text: mergeColorStop('text', body.fontColor),
-            xpBar: mergeColorStop('xpBar', body.xpBarColor),
-            wing: mergeColorStop('wing', null),
-            ring: mergeColorStop('ring', null),
-            bgColor: mergeColorStop('bgColor', body.bgColor),
-            bgImageUrl: nextBgImageUrl
-        };
+            const rawBgImageUrl = incomingStyle.bgImageUrl !== undefined
+                ? incomingStyle.bgImageUrl
+                : body.bgImageUrl;
+            const nextBgImageUrl = rawBgImageUrl !== undefined
+                ? sanitizeHttpsImageUrl(rawBgImageUrl)
+                : sanitizeHttpsImageUrl(existing.bgImageUrl);
 
-        const normalizedStyle = normalizeRankCardStyle(mergedStyleSource, nextBgColorHex);
+            const nextBgColorHex = normalizeHexColor(
+                body.bgColor ?? incomingStyle.bgColor?.c1,
+                existing.bgColor
+            );
 
-        const nextConfig = {
-            xpBarColor: normalizeHexColor(body.xpBarColor ?? normalizedStyle.xpBar.c1, existing.xpBarColor),
-            fontColor: normalizeHexColor(body.fontColor ?? normalizedStyle.text.c1, existing.fontColor),
-            bgColor: nextBgColorHex,
-            bgImageUrl: nextBgImageUrl,
-            style: normalizedStyle
-        };
+            const mergedStyleSource = {
+                ...(existing.style || {}),
+                ...incomingStyle,
+                text: mergeColorStop('text', body.fontColor),
+                xpBar: mergeColorStop('xpBar', body.xpBarColor),
+                wing: mergeColorStop('wing', null),
+                ring: mergeColorStop('ring', null),
+                bgColor: mergeColorStop('bgColor', body.bgColor),
+                bgImageUrl: nextBgImageUrl
+            };
 
-        const saved = await saveRankCardConfig(guildId, discordId, nextConfig);
-        if (!saved) {
-            return sendJson(res, headers, 500, { ok: false, error: 'Failed to persist rank card config.' });
+            const normalizedStyle = normalizeRankCardStyle(mergedStyleSource, nextBgColorHex);
+
+            const nextConfig = {
+                xpBarColor: normalizeHexColor(body.xpBarColor ?? normalizedStyle.xpBar.c1, existing.xpBarColor),
+                fontColor: normalizeHexColor(body.fontColor ?? normalizedStyle.text.c1, existing.fontColor),
+                bgColor: nextBgColorHex,
+                bgImageUrl: nextBgImageUrl,
+                style: normalizedStyle
+            };
+
+            console.log('[API RankCard POST] Computed nextConfig', { guildId, discordId, nextConfig });
+            const saved = await saveRankCardConfig(guildId, discordId, nextConfig);
+            if (!saved) {
+                console.error('[API RankCard POST] Save returned false', { guildId, discordId });
+                return sendJson(res, headers, 500, { ok: false, error: 'Failed to persist rank card config.' });
+            }
+
+            return sendJson(res, headers, 200, {
+                ok: true,
+                isBooster: true,
+                card: nextConfig
+            });
+        } catch (err) {
+            console.error('[API Rank Card POST Error]:', err);
+            return sendJson(res, headers, 500, { ok: false, error: err.message });
         }
-
-        return sendJson(res, headers, 200, {
-            ok: true,
-            isBooster: true,
-            card: nextConfig
-        });
-    } catch (err) {
-        console.error('[API Rank Card POST Error]:', err);
-        return sendJson(res, headers, 500, { ok: false, error: err.message });
     }
-}
 
     if (req.method === 'GET' && req.url.startsWith('/api/leaderboard')) {
         try {
             const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
             const stat = (parsedUrl.searchParams.get('stat') || 'Kills').trim();
+            console.log('[API Leaderboard]', { stat });
             const allowedStats = new Set([
                 'Kills',
                 'PlayerElo',
@@ -1402,6 +1487,7 @@ const server = http.createServer(async (req, res) => {
         const state = parsedUrl.searchParams.get('state') || '';
         const discordId = parsedUrl.searchParams.get('discord_id') || '';
         const oauthError = parsedUrl.searchParams.get('error_description') || parsedUrl.searchParams.get('error');
+        console.log('[Meta Callback GET]', { hasCode: Boolean(code), state, discordId, oauthError });
 
         if (!code && !oauthError) {
             res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' });
@@ -1452,6 +1538,7 @@ const server = http.createServer(async (req, res) => {
             res.writeHead(302, { ...headers, Location: result.redirectUrl });
             return res.end();
         } catch (err) {
+            console.error('[Meta Callback Error]:', err);
             res.writeHead(500, { ...headers, 'Content-Type': 'text/plain' });
             return res.end(`Linking error: ${err.message}`);
         }
@@ -1462,6 +1549,7 @@ const server = http.createServer(async (req, res) => {
             const { discordId, customId } = await readJsonBody(req);
             const cleanId = String(discordId || '').replace(/\D/g, '').trim();
             const expectedCustomId = String(customId || `Discord_${cleanId}`).trim();
+            console.log('[API login-server-custom-id]', { cleanId, expectedCustomId });
 
             if (!cleanId) {
                 return sendJson(res, headers, 400, { success: false, error: 'Missing discordId.' });
@@ -1494,25 +1582,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/api/game-log') {
         try {
             const body = await readJsonBody(req);
-            const {
-                guildId,
-                eventType,
-                playFabId,
-                displayName,
-                discordId,
-                reason,
-                duration,
-                moderator,
-                source,
-                roomName,
-                serverRegion,
-                streakCount,
-                flagType,
-                confidence,
-                details
-            } = body;
-
-            const normalizedType = String(eventType || '').trim().toLowerCase();
+            const normalizedType = String(body.eventType || '').trim().toLowerCase();
+            console.log('[API game-log]', { guildId: body.guildId, eventType: normalizedType, playFabId: body.playFabId });
 
             if (!GAME_LOG_EVENTS.has(normalizedType)) {
                 return sendJson(res, headers, 400, {
@@ -1521,24 +1592,24 @@ const server = http.createServer(async (req, res) => {
                 });
             }
 
-            const targetGuilds = guildId
-                ? [await client.guilds.fetch(guildId).catch(() => null)].filter(Boolean)
+            const targetGuilds = body.guildId
+                ? [await client.guilds.fetch(body.guildId).catch(() => null)].filter(Boolean)
                 : [...client.guilds.cache.values()];
 
             const logPayload = {
-                playFabId,
-                displayName,
-                discordId,
-                reason,
-                duration,
-                moderator,
-                source,
-                roomName,
-                serverRegion,
-                streakCount,
-                flagType,
-                confidence,
-                details
+                playFabId: body.playFabId,
+                displayName: body.displayName,
+                discordId: body.discordId,
+                reason: body.reason,
+                duration: body.duration,
+                moderator: body.moderator,
+                source: body.source,
+                roomName: body.roomName,
+                serverRegion: body.serverRegion,
+                streakCount: body.streakCount,
+                flagType: body.flagType,
+                confidence: body.confidence,
+                details: body.details
             };
 
             for (const g of targetGuilds) {
@@ -1546,18 +1617,18 @@ const server = http.createServer(async (req, res) => {
             }
 
             if (normalizedType === 'kick' || normalizedType === 'logout') {
-                const count = recordDisconnectAndCheckStreak(playFabId, roomName || 'global');
+                const count = recordDisconnectAndCheckStreak(body.playFabId, body.roomName || 'global');
                 if (count >= 3) {
                     for (const g of targetGuilds) {
                         await sendGameLog(g, 'disconnect_streak', {
-                            playFabId,
-                            displayName,
-                            discordId,
-                            roomName,
-                            serverRegion,
-                            source: source || 'unity-server',
+                            playFabId: body.playFabId,
+                            displayName: body.displayName,
+                            discordId: body.discordId,
+                            roomName: body.roomName,
+                            serverRegion: body.serverRegion,
+                            source: body.source || 'unity-server',
                             streakCount: count,
-                            reason: reason || 'Repeated disconnect/kick streak detected'
+                            reason: body.reason || 'Repeated disconnect/kick streak detected'
                         });
                     }
                 }
@@ -1599,6 +1670,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/auth/meta/callback/fragment') {
         try {
             const { hash, discordId } = await readJsonBody(req);
+            console.log('[Meta Fragment POST]', { discordId, hasHash: Boolean(hash) });
             const decoded = decodeMetaHashPayload(hash);
             const result = await completeMetaCallback({
                 code: decoded?.code || '',
@@ -1616,6 +1688,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/auth/link/meta') {
         try {
             const { discordId, orgScopedId, hash, redirectUrl } = await readJsonBody(req);
+            console.log('[Auth Link Meta]', { discordId, orgScopedId, hasHash: Boolean(hash) });
             let resolvedOrgId = orgScopedId ? String(orgScopedId).trim() : '';
 
             if (!resolvedOrgId && hash) {
@@ -1698,6 +1771,7 @@ const server = http.createServer(async (req, res) => {
             const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
             const discordId = String(parsedUrl.searchParams.get('discordId') || '').replace(/\D/g, '').trim();
             const guildId = String(parsedUrl.searchParams.get('guildId') || DEFAULT_GUILD_ID).trim();
+            console.log('[API user-info]', { discordId, guildId });
             if (!discordId) {
                 return sendJson(res, headers, 400, { success: false, linked: false, inGuild: null, error: 'Missing discordId.' });
             }
@@ -1728,6 +1802,7 @@ const server = http.createServer(async (req, res) => {
                 displayName: user.TitleInfo?.DisplayName || null
             });
         } catch (err) {
+            console.error('[API user-info Error]:', err);
             return sendJson(res, headers, 500, { success: false, linked: false, inGuild: null, error: err.message });
         }
     }
@@ -1846,7 +1921,7 @@ const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_BOT_TOKEN)
 
 (async () => {
     try {
-        console.log('Registering slash commands...');
+        console.log('Registering slash commands...', { count: commands.length });
         await rest.put(
             Routes.applicationCommands(process.env.DISCORD_CLIENT_ID),
             { body: commands }
@@ -1858,6 +1933,7 @@ const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_BOT_TOKEN)
 })();
 
 function executeCloudScript(functionName, functionParameter = {}, playFabId = null) {
+    console.log('[CloudScript] Calling', { functionName, playFabId });
     return new Promise((resolve) => {
         const payload = {
             FunctionName: functionName,
@@ -1871,6 +1947,7 @@ function executeCloudScript(functionName, functionParameter = {}, playFabId = nu
                 console.error(`[CloudScript Error - ${functionName}]:`, error || result?.data?.Error);
                 resolve({ success: false, error: error?.errorMessage || 'CloudScript Execution Failed' });
             } else {
+                console.log('[CloudScript] Success', { functionName });
                 resolve(result.data.FunctionResult);
             }
         });
@@ -1903,6 +1980,7 @@ function decodeMetaHashPayload(rawHash) {
 
 function resolvePendingMetaAuth(state) {
     pruneExpiredMetaStates();
+    console.log('[MetaAuth] Resolving state', { state, pendingStates: pendingMetaAuthStates.size, pendingDiscord: pendingMetaAuthByDiscord.size });
 
     if (state && pendingMetaAuthStates.has(state)) {
         const entry = pendingMetaAuthStates.get(state);
@@ -1930,6 +2008,7 @@ function resolvePendingMetaAuth(state) {
 }
 
 function httpJsonRequest(method, urlString, bodyObj = null, extraHeaders = {}) {
+    console.log('[HTTPS JSON]', { method, urlString });
     return new Promise((resolve, reject) => {
         const url = new URL(urlString);
         const payload = bodyObj ? JSON.stringify(bodyObj) : null;
@@ -1993,6 +2072,7 @@ async function exchangeMetaCodeForUser(code) {
 }
 
 function getPlayFabUserByDiscordId(discordId) {
+    console.log('[PlayFab Lookup] By DiscordId', { discordId });
     return new Promise((resolve) => {
         try {
             const cleanDiscordId = String(discordId).replace(/['"]+/g, '').trim();
@@ -2010,6 +2090,7 @@ function getPlayFabUserByDiscordId(discordId) {
 
                 PlayFabServer.GetUserAccountInfo({ PlayFabId: mappedPlayFabId }, (accErr, accResult) => {
                     if (accErr || !accResult?.data?.UserInfo) {
+                        console.warn('[PlayFab] UserInfo missing', { mappedPlayFabId, accErr: accErr?.errorMessage });
                         return resolve({ user: null, reason: 'ACCOUNT_NOT_FOUND', playFabId: mappedPlayFabId });
                     }
                     resolve({ user: accResult.data.UserInfo, reason: 'SUCCESS', playFabId: mappedPlayFabId });
@@ -2030,6 +2111,7 @@ async function getLinkedDiscordIdForPlayFab(playFabId) {
 
 function linkDiscordCustomIdToMasterAccount(playFabId, discordId) {
     const discordCustomId = `Discord_${String(discordId).trim()}`;
+    console.log('[PlayFab Link] LinkServerCustomId', { playFabId, discordCustomId });
     return new Promise((resolve) => {
         PlayFabServer.LinkServerCustomId({
             PlayFabId: String(playFabId),
@@ -2048,6 +2130,7 @@ function linkDiscordCustomIdToMasterAccount(playFabId, discordId) {
 async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) {
     const cleanDiscordId = String(user.id).trim();
     const cleanPlayFabId = String(playFabId).trim();
+    console.log('[FinalizeLink] Start', { cleanDiscordId, cleanPlayFabId, sourceLabel });
 
     const existingForDiscord = await getPlayFabUserByDiscordId(cleanDiscordId);
     if (existingForDiscord.playFabId && existingForDiscord.playFabId !== cleanPlayFabId) {
@@ -2159,6 +2242,7 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         source: sourceLabel
     });
 
+    console.log('[FinalizeLink] Success', { cleanDiscordId, cleanPlayFabId });
     return new EmbedBuilder()
         .setTitle('🎉 Account Linked!')
         .setDescription(`Linked **${user.username}** via **${sourceLabel}** to PlayFab ID \`${cleanPlayFabId}\`.${pendingNote}`)
@@ -2170,6 +2254,7 @@ async function unlinkDiscordAccount(playFabId, discordId, guildId = null) {
     const cleanPlayFabId = String(playFabId).trim();
     const cleanDiscordId = String(discordId).trim();
     const discordCustomId = `Discord_${cleanDiscordId}`;
+    console.log('[Unlink] Start', { cleanPlayFabId, cleanDiscordId, guildId });
 
     if (typeof PlayFabServer.UnlinkServerCustomId === 'function') {
         await new Promise((resolve) => {
@@ -2228,6 +2313,7 @@ async function deleteVerificationMessageByUser(guild, userId, delayMs = 0) {
             const msg = await channel.messages.fetch(current.messageId).catch(() => null);
             if (msg && msg.deletable !== false) {
                 await msg.delete();
+                console.log('[Verify] Deleted verification message', { userId, messageId: record.messageId });
             }
         } catch (err) {
             if (err?.code !== 10008 && err?.code !== 50013) {
@@ -2249,6 +2335,7 @@ async function resolvePlayFabIdForMetaLink(orgScopedId) {
     const cleanId = String(orgScopedId).trim().replace(/^Meta_/i, '');
     const customId = `Meta_${cleanId}`;
     const titleId = process.env.PLAYFAB_TITLE_ID;
+    console.log('[MetaLink] Resolving PlayFabId', { customId });
 
     try {
         const res = await httpJsonRequest(
@@ -2267,6 +2354,7 @@ async function resolvePlayFabIdForMetaLink(orgScopedId) {
 }
 
 async function completeMetaCallback({ code, orgScopedId, state = '', discordId = '' }) {
+    console.log('[MetaCallback] Start', { hasCode: Boolean(code), orgScopedId, state, discordId });
     let metaOrgId = orgScopedId ? String(orgScopedId).trim() : '';
 
     if (!metaOrgId && code) {
@@ -2346,6 +2434,7 @@ async function completeMetaCallback({ code, orgScopedId, state = '', discordId =
 
 async function sendGameLog(guild, eventType, payload = {}) {
     if (!guild || !GAME_LOG_EVENTS.has(eventType)) return false;
+    console.log('[GameLog] Sending', { guildId: guild.id, eventType, playFabId: payload?.playFabId });
 
     const {
         playFabId,
@@ -2420,7 +2509,7 @@ async function sendGameLog(guild, eventType, payload = {}) {
     if (reason) embed.addFields({ name: 'Reason', value: String(reason), inline: false });
     if (details) embed.addFields({ name: 'Details', value: String(details).slice(0, 1000), inline: false });
 
-    await channel.send({ embeds: [embed] }).catch(() => {});
+    await channel.send({ embeds: [embed] }).catch((err) => console.error('[GameLog] Send error:', err));
     return true;
 }
 
@@ -2446,6 +2535,7 @@ function rewardAeroCoins(playFabId, amount) {
 }
 
 function fetchPlayFabLeaderboard(statisticName) {
+    console.log('[Leaderboard Fetch]', { statisticName });
     return new Promise((resolve) => {
         PlayFabServer.GetLeaderboard({
             StatisticName: statisticName,
@@ -2456,6 +2546,7 @@ function fetchPlayFabLeaderboard(statisticName) {
                 console.error(`[Leaderboard Fetch Error - ${statisticName}]:`, error);
                 resolve([]);
             } else {
+                console.log('[Leaderboard Fetch] Count:', result.data.Leaderboard.length);
                 resolve(result.data.Leaderboard);
             }
         });
@@ -2488,6 +2579,7 @@ async function getGuildConfig(guildId) {
     if (!guildId) return getDefaultConfig();
     if (guildSettingsCache.has(guildId)) return guildSettingsCache.get(guildId);
 
+    console.log('[GuildConfig GET]', { guildId });
     return new Promise((resolve) => {
         PlayFabServer.GetTitleInternalData({
             Keys: [`GuildConfig_${guildId}`]
@@ -2517,6 +2609,7 @@ async function saveGuildConfig(guildId, config) {
     const sanitized = { ...config };
     delete sanitized.loginsLogoutsChannelId;
     guildSettingsCache.set(guildId, sanitized);
+    console.log('[GuildConfig SAVE]', { guildId });
 
     return new Promise((resolve) => {
         PlayFabServer.SetTitleInternalData({
@@ -2537,7 +2630,7 @@ async function sendGuildLog(guild, logKey, embed) {
 
     const channel = await guild.channels.fetch(config.logsChannelId).catch(() => null);
     if (channel && channel.isTextBased()) {
-        await channel.send({ embeds: [embed] }).catch(() => {});
+        await channel.send({ embeds: [embed] }).catch((err) => console.error('[GuildLog] Send error:', err));
     }
 }
 
@@ -2551,6 +2644,7 @@ function generateCaptchaCode(length = 6) {
 }
 
 async function grantVerifiedRoleAndWelcome(guild, member, user, linkNote = '') {
+    console.log('[Verify] Granting verified role', { guildId: guild?.id, userId: user?.id });
     const config = await getGuildConfig(guild.id);
     if (config.unverifiedRoleId && member) {
         await member.roles.remove(config.unverifiedRoleId).catch(() => {});
@@ -2994,6 +3088,7 @@ client.on('messageCreate', async (message) => {
 
     const args = message.content.slice(prefix.length).trim().split(/\s+/);
     const commandName = (args.shift() || '').toLowerCase();
+    console.log('[PrefixCmd]', { guildId, userId, commandName });
 
     if (commandName === 'help' || commandName === 'info') {
         const helpEmbed = new EmbedBuilder()
@@ -3025,6 +3120,7 @@ client.on('messageReactionAdd', async (reaction, user) => {
     const author = reaction.message.author;
     if (!guild || !author || author.bot) return;
     if (author.id === user.id) return;
+    console.log('[ReactionAdd]', { guildId: guild.id, reactorId: user.id, authorId: author.id });
 
     const reactorKey = `${guild.id}_${user.id}`;
     if (!isOnCooldown(reactionXpCooldowns, reactorKey, XP_CONFIG.reaction.cooldownMs)) {
@@ -3044,6 +3140,7 @@ client.once('clientReady', () => {
 });
 
 client.on('guildMemberAdd', async (member) => {
+    console.log('[GuildMemberAdd]', { guildId: member.guild.id, userId: member.id });
     const config = await getGuildConfig(member.guild.id);
 
     if (config.unverifiedRoleId) {
@@ -3091,6 +3188,7 @@ client.on('guildMemberAdd', async (member) => {
 });
 
 client.on('guildMemberRemove', async (member) => {
+    console.log('[GuildMemberRemove]', { guildId: member.guild.id, userId: member.id });
     const logEmbed = new EmbedBuilder()
         .setTitle('📤 Member Left')
         .setDescription(`${member.user.tag} (\`${member.id}\`) left the server.`)
@@ -3100,6 +3198,13 @@ client.on('guildMemberRemove', async (member) => {
 });
 
 client.on('interactionCreate', async (interaction) => {
+    console.log('[Interaction]', {
+        type: interaction.type,
+        userId: interaction.user?.id,
+        guildId: interaction.guild?.id,
+        commandName: interaction.commandName || null,
+        customId: interaction.customId || null
+    });
     const config = await getGuildConfig(interaction.guild?.id || '');
 
     if (interaction.isButton() && interaction.customId === 'verify_member_btn') {
@@ -3429,6 +3534,7 @@ client.on('interactionCreate', async (interaction) => {
     const isEphemeral = EPHEMERAL_COMMANDS.has(interaction.commandName);
     await interaction.deferReply(isEphemeral ? { flags: [MessageFlags.Ephemeral] } : {}).catch(() => {});
     const { commandName } = interaction;
+    console.log('[SlashCmd]', { commandName, userId: interaction.user.id, guildId: interaction.guild?.id });
 
     try {
         if (commandName === 'about') {
@@ -3504,6 +3610,7 @@ client.on('interactionCreate', async (interaction) => {
             const targetUser = interaction.options.getUser('user') || interaction.user;
             const guildId = interaction.guild.id;
             const userId = targetUser.id;
+            console.log('[/level]', { guildId, userId });
 
             const [data, rankedEntries, rawCardConfig] = await Promise.all([
                 getUserXP(guildId, userId),
@@ -4131,4 +4238,5 @@ client.on('interactionCreate', async (interaction) => {
     }
 });
 
+console.log('[Discord] Logging in...');
 client.login(process.env.DISCORD_BOT_TOKEN);
