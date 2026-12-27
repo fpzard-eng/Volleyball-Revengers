@@ -454,12 +454,12 @@ const RANK_CARD_STYLE_DEFAULTS = Object.freeze({
     glowEnabled: true,
     glow: { mode: 'standard', c1: '#00D4FF', c2: '#38BDF8', c3: '#A855F7' },
     glowIntensity: 0.45,
-    xpBar: { mode: 'gradient', c1: '#00D4FF', c2: '#FFD700', c3: '#A855F7' },
-    barStyle: 'gradient',
-    wing: { mode: 'gradient', c1: '#1E90D8', c2: '#00D4FF', c3: '#FFD700' },
-    wingStyle: 'holo',
-    ring: { mode: 'standard', c1: '#00D4FF', c2: '#FFD700', c3: '#38BDF8' },
-    ringStyle: 'accent',
+    xpBar: { mode: 'holographic', c1: '#00D4FF', c2: '#38BDF8', c3: '#FFD700' },
+    barStyle: 'prism',
+    wing: { mode: 'holographic', c1: '#1E90D8', c2: '#00D4FF', c3: '#FFD700' },
+    wingStyle: 'prism',
+    ring: { mode: 'gradient', c1: '#00D4FF', c2: '#FFD700', c3: '#A855F7' },
+    ringStyle: 'double',
     bgColor: { mode: 'gradient', c1: '#071324', c2: '#0E223D', c3: '#142F52' },
     bgImageUrl: '',
     bgFit: 'cover',
@@ -477,6 +477,43 @@ const RANK_CARD_DEFAULTS = Object.freeze({
     style: RANK_CARD_STYLE_DEFAULTS
 });
 
+const RANK_CARD_BAR_STYLES = new Set([
+    'prism',
+    'charge',
+    'standard',
+    'gradient',
+    'holographic',
+    'sliced',
+    'lighting',
+    'fire',
+    'wind',
+    'segmented',
+    'neon'
+]);
+
+const RANK_CARD_WING_STYLES = new Set([
+    'prism',
+    'holo',
+    'solid',
+    'split',
+    'chevron',
+    'cyber',
+    'wave',
+    'dual-slash'
+]);
+
+const RANK_CARD_RING_STYLES = new Set([
+    'single',
+    'double',
+    'triple-shadow',
+    'accent',
+    'gold',
+    'dashed',
+    'halo',
+    'segmented',
+    'pulse-ring'
+]);
+
 function normalizeCfs(src, fallback) {
     const mode = ['standard', 'gradient', 'holographic'].includes(src?.mode) ? src.mode : fallback.mode;
     return {
@@ -488,21 +525,19 @@ function normalizeCfs(src, fallback) {
 }
 
 function normalizeRankCardStyle(src, legacyBgHex) {
-    const bars = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind', 'segmented', 'neon'];
-    const wings = ['holo', 'solid', 'split', 'chevron', 'prism', 'cyber', 'wave', 'dual-slash'];
-    const rings = ['accent', 'gold', 'double', 'dashed', 'halo', 'segmented', 'pulse-ring'];
     const d = RANK_CARD_STYLE_DEFAULTS;
+    const rawWing = src?.wingStyle === 'spike-wing' ? 'prism' : src?.wingStyle;
     const normalized = {
         text: normalizeCfs(src?.text, d.text),
         glowEnabled: typeof src?.glowEnabled === 'boolean' ? src.glowEnabled : d.glowEnabled,
         glow: normalizeCfs(src?.glow, d.glow),
         glowIntensity: typeof src?.glowIntensity === 'number' ? Math.max(0, Math.min(1, src.glowIntensity)) : d.glowIntensity,
         xpBar: normalizeCfs(src?.xpBar, d.xpBar),
-        barStyle: bars.includes(src?.barStyle) ? src.barStyle : d.barStyle,
+        barStyle: RANK_CARD_BAR_STYLES.has(src?.barStyle) ? src.barStyle : d.barStyle,
         wing: normalizeCfs(src?.wing, d.wing),
-        wingStyle: wings.includes(src?.wingStyle) ? src.wingStyle : d.wingStyle,
+        wingStyle: RANK_CARD_WING_STYLES.has(rawWing) ? rawWing : d.wingStyle,
         ring: normalizeCfs(src?.ring, d.ring),
-        ringStyle: rings.includes(src?.ringStyle) ? src.ringStyle : d.ringStyle,
+        ringStyle: RANK_CARD_RING_STYLES.has(src?.ringStyle) ? src.ringStyle : d.ringStyle,
         bgColor: normalizeCfs(src?.bgColor, { ...d.bgColor, c1: normalizeHexColor(legacyBgHex, d.bgColor.c1) }),
         bgImageUrl: sanitizeHttpsImageUrl(src?.bgImageUrl),
         bgFit: src?.bgFit === 'contain' ? 'contain' : 'cover',
@@ -511,242 +546,22 @@ function normalizeRankCardStyle(src, legacyBgHex) {
         showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : d.showGrid,
         showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : d.showWatermark
     };
-    console.log('[RankCard Normalize]', {
-        hasSrc: Boolean(src),
-        textMode: normalized.text.mode,
-        xpBarMode: normalized.xpBar.mode,
-        wingStyle: normalized.wingStyle,
-        ringStyle: normalized.ringStyle,
-        bgImageUrl: normalized.bgImageUrl
-    });
     return normalized;
 }
 
-async function getRankCardConfig(guildId, userId) {
-    const key = `RankCard_${guildId}_${userId}`;
-    console.log('[RankCard GET] Fetching from PlayFab', { key });
-    return new Promise((resolve) => {
-        PlayFabServer.GetTitleInternalData({ Keys: [key] }, (error, result) => {
-            if (error || !result?.data?.Data?.[key]) {
-                console.log('[RankCard GET] Missing or error -> defaults', { key, error: error?.errorMessage || null });
-                return resolve({
-                    ...RANK_CARD_DEFAULTS,
-                    style: normalizeRankCardStyle(null)
-                });
-            }
-            try {
-                const raw = result.data.Data[key];
-                const parsed = JSON.parse(raw);
-                const xpBarColor = normalizeHexColor(parsed.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor);
-                const fontColor = normalizeHexColor(parsed.fontColor, RANK_CARD_DEFAULTS.fontColor);
-                const bgColor = normalizeHexColor(parsed.bgColor, RANK_CARD_DEFAULTS.bgColor);
-                const bgImageUrl = sanitizeHttpsImageUrl(parsed.style?.bgImageUrl || parsed.bgImageUrl);
-                console.log('[RankCard GET] Loaded', { key, bytes: raw.length, bgColor, fontColor, xpBarColor, bgImageUrl });
-                resolve({
-                    xpBarColor,
-                    fontColor,
-                    bgColor,
-                    bgImageUrl,
-                    style: normalizeRankCardStyle(parsed.style, bgColor)
-                });
-            } catch (err) {
-                console.error('[RankCard GET] JSON parse error -> defaults:', { key, err: err.message });
-                resolve({
-                    ...RANK_CARD_DEFAULTS,
-                    style: normalizeRankCardStyle(null)
-                });
-            }
-        });
-    });
-}
-
-async function saveRankCardConfig(guildId, userId, config) {
-    const key = `RankCard_${guildId}_${userId}`;
-    const bgColor = normalizeHexColor(config.bgColor, RANK_CARD_DEFAULTS.bgColor);
-    const bgImageUrl = sanitizeHttpsImageUrl(config.style?.bgImageUrl || config.bgImageUrl);
-    const value = JSON.stringify({
-        xpBarColor: normalizeHexColor(config.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor),
-        fontColor: normalizeHexColor(config.fontColor, RANK_CARD_DEFAULTS.fontColor),
-        bgColor,
-        bgImageUrl,
-        style: normalizeRankCardStyle(config.style, bgColor)
-    });
-
-    console.log('[RankCard SAVE] Writing to PlayFab', { key, bytes: value.length, bgColor, bgImageUrl });
-    return new Promise((resolve) => {
-        PlayFabServer.SetTitleInternalData({ Key: key, Value: value }, (error) => {
-            if (error) {
-                console.error('[RankCard Save Error]:', { key, error });
-                resolve(false);
-            } else {
-                console.log('[RankCard SAVE] Success', { key });
-                resolve(true);
-            }
-        });
-    });
-}
-
-const LEVEL_CARD_PALETTE = {
-    electricBlue: '#00D4FF',
-    courtBlue: '#1E90D8',
-    gold: '#FFD700',
-    goldBright: '#FFE066',
-    bgStart: '#060A13',
-    bgMid: '#0C172B',
-    bgEnd: '#12213B',
-    cardFill: 'rgba(9, 16, 30, 0.80)'
-};
-
-async function fetchAvatarSafe(url) {
-    if (!url) return null;
-    try {
-        return await loadImage(url);
-    } catch (err) {
-        console.warn('[Image Load Failed]', { url, err: err?.message || err });
-        return null;
-    }
-}
-
-function drawRoundedRectPath(ctx, x, y, width, height, radius) {
-    const r = Math.min(radius, width / 2, height / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + width, y, x + width, y + height, r);
-    ctx.arcTo(x + width, y + height, x, y + height, r);
-    ctx.arcTo(x, y + height, x, y, r);
-    ctx.arcTo(x, y, x + width, y, r);
-    ctx.closePath();
-}
-
-function drawBackdrop(ctx, width, height, glowColor = 'rgba(0, 212, 255, 0.24)') {
-    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-    bgGrad.addColorStop(0, LEVEL_CARD_PALETTE.bgStart);
-    bgGrad.addColorStop(0.55, LEVEL_CARD_PALETTE.bgMid);
-    bgGrad.addColorStop(1, LEVEL_CARD_PALETTE.bgEnd);
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    const leftGlow = ctx.createRadialGradient(width * 0.18, height * 0.5, 12, width * 0.18, height * 0.5, width * 0.34);
-    leftGlow.addColorStop(0, glowColor);
-    leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = leftGlow;
-    ctx.fillRect(0, 0, width, height);
-
-    const rightGlow = ctx.createRadialGradient(width * 0.86, height * 0.18, 10, width * 0.86, height * 0.18, width * 0.30);
-    rightGlow.addColorStop(0, 'rgba(255, 215, 0, 0.16)');
-    rightGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = rightGlow;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < width; x += 56) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
-        ctx.stroke();
-    }
-    for (let y = 0; y < height; y += 56) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
-        ctx.stroke();
-    }
-
-    ctx.save();
-    drawRoundedRectPath(ctx, 16, 16, width - 32, height - 32, 28);
-    ctx.fillStyle = LEVEL_CARD_PALETTE.cardFill;
-    ctx.fill();
-    ctx.lineWidth = 3.5;
-    const borderGrad = ctx.createLinearGradient(16, 16, width - 16, height - 16);
-    borderGrad.addColorStop(0, LEVEL_CARD_PALETTE.electricBlue);
-    borderGrad.addColorStop(0.55, LEVEL_CARD_PALETTE.courtBlue);
-    borderGrad.addColorStop(1, LEVEL_CARD_PALETTE.gold);
-    ctx.strokeStyle = borderGrad;
-    ctx.stroke();
-    ctx.restore();
-}
-
-async function drawCircularAvatar(ctx, user, x, y, size, ringColor = LEVEL_CARD_PALETTE.electricBlue) {
-    const cx = x + size / 2;
-    const cy = y + size / 2;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, size / 2 + 7, 0, Math.PI * 2);
-    ctx.fillStyle = ringColor;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
-    ctx.clip();
-
-    const avatarUrl = user.displayAvatarURL({ extension: 'png', size: 512 });
-    const avatarImg = await fetchAvatarSafe(avatarUrl);
-    if (avatarImg) {
-        ctx.drawImage(avatarImg, x, y, size, size);
-    } else {
-        ctx.fillStyle = '#1E293B';
-        ctx.fillRect(x, y, size, size);
-    }
-    ctx.restore();
-}
-
-function formatCompactXP(value) {
-    const num = Number(value) || 0;
-    if (num >= 1000) {
-        const k = (num / 1000).toFixed(1).replace(/\.0$/, '');
-        return `${k}K`;
-    }
-    return `${Math.floor(num)}`;
-}
-
-function buildCfsPaint(ctx, cfs, x0, y0, x1, y1, fallbackHex = '#00D4FF') {
-    const mode = ['standard', 'gradient', 'holographic'].includes(cfs?.mode) ? cfs.mode : 'standard';
-    const c1 = normalizeHexColor(cfs?.c1, fallbackHex);
-    const c2 = normalizeHexColor(cfs?.c2, '#FFD700');
-    const c3 = normalizeHexColor(cfs?.c3, '#A855F7');
-
-    if (mode === 'standard') return c1;
-    const grad = ctx.createLinearGradient(x0, y0, x1, y1);
-    if (mode === 'holographic') {
-        grad.addColorStop(0, c1);
-        grad.addColorStop(0.5, c2);
-        grad.addColorStop(1, c3);
-        return grad;
-    }
-    grad.addColorStop(0, c1);
-    grad.addColorStop(1, c2);
-    return grad;
-}
-
-function hexToRgbaString(hex, alpha) {
-    const clean = normalizeHexColor(hex, '#00D4FF').slice(1);
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    const clampedAlpha = Math.max(0, Math.min(1, Number(alpha) || 0));
-    return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
-}
-
-function drawFittedBackgroundImage(ctx, img, width, height, fit = 'cover', focalY = 0.5) {
-    if (fit === 'contain') {
-        const scale = Math.min(width / img.width, height / img.height);
-        const dw = img.width * scale;
-        const dh = img.height * scale;
-        ctx.drawImage(img, (width - dw) / 2, (height - dh) / 2, dw, dh);
-        return;
-    }
-    const scale = Math.max(width / img.width, height / img.height);
-    const dw = img.width * scale;
-    const dh = img.height * scale;
-    const clampedFocal = Math.max(0, Math.min(1, Number(focalY) || 0.5));
-    ctx.drawImage(img, (width - dw) / 2, (height - dh) * clampedFocal, dw, dh);
+function buildPrismGradient(ctx, x0, y0, x1, y1, alpha = 0.92) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, `rgba(56, 189, 248, ${alpha})`);
+    g.addColorStop(0.28, `rgba(168, 85, 247, ${alpha})`);
+    g.addColorStop(0.56, `rgba(244, 114, 182, ${alpha})`);
+    g.addColorStop(0.82, `rgba(250, 204, 21, ${alpha})`);
+    g.addColorStop(1, `rgba(52, 211, 153, ${alpha})`);
+    return g;
 }
 
 function drawRankWing(ctx, width, height, wingTopX, wingBotX, style) {
     const wingCfs = style.wing;
-    const wingStyle = style.wingStyle || 'holo';
+    const wingStyle = style.wingStyle || 'prism';
 
     ctx.save();
     ctx.beginPath();
@@ -767,13 +582,31 @@ function drawRankWing(ctx, width, height, wingTopX, wingBotX, style) {
         g.addColorStop(0.5, c2);
         g.addColorStop(1, c2);
         ctx.fillStyle = g;
+    } else if (wingStyle === 'prism') {
+        ctx.fillStyle = buildPrismGradient(ctx, wingTopX, 0, width, height, 0.88);
     } else {
         ctx.fillStyle = buildCfsPaint(ctx, wingCfs, wingTopX, 0, width, height, '#1E90D8');
     }
     ctx.fill();
     ctx.clip();
 
-    if (wingStyle === 'dual-slash') {
+    if (wingStyle === 'prism') {
+        const facets = [
+            [[wingTopX - 20, 0], [wingTopX + 120, 0], [wingTopX + 40, 120]],
+            [[wingTopX + 120, 0], [width, 0], [wingTopX + 160, 145]],
+            [[wingTopX + 40, 120], [wingTopX + 160, 145], [wingBotX + 30, height]],
+            [[wingTopX + 160, 145], [width, 70], [width, height]]
+        ];
+        facets.forEach((pts, i) => {
+            ctx.beginPath();
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            ctx.lineTo(pts[1][0], pts[1][1]);
+            ctx.lineTo(pts[2][0], pts[2][1]);
+            ctx.closePath();
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.22)' : 'rgba(7, 19, 36, 0.16)';
+            ctx.fill();
+        });
+    } else if (wingStyle === 'dual-slash') {
         ctx.fillStyle = normalizeHexColor(wingCfs?.c2, '#FFD700');
         ctx.beginPath();
         ctx.moveTo(wingTopX + 44, 0);
@@ -783,42 +616,47 @@ function drawRankWing(ctx, width, height, wingTopX, wingBotX, style) {
         ctx.closePath();
         ctx.fill();
     } else if (wingStyle === 'chevron') {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-        ctx.lineWidth = 3;
-        for (let y = -40; y < height + 60; y += 44) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 4;
+        for (let y = -30; y < height + 40; y += 44) {
             ctx.beginPath();
-            ctx.moveTo(wingTopX + 24, y);
-            ctx.lineTo(wingTopX + 76, y + 22);
-            ctx.lineTo(wingTopX + 24, y + 44);
+            ctx.moveTo(wingTopX + 20, y);
+            ctx.lineTo(wingTopX + 74, y + 22);
+            ctx.lineTo(wingTopX + 20, y + 44);
             ctx.stroke();
         }
     } else if (wingStyle === 'cyber') {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
         ctx.lineWidth = 1.5;
-        for (let x = wingTopX; x < width; x += 28) {
+        for (let x = wingTopX; x < width; x += 26) {
             ctx.beginPath();
             ctx.moveTo(x, 0);
             ctx.lineTo(x - 18, height);
             ctx.stroke();
         }
-        for (let y = 24; y < height; y += 28) {
+        for (let y = 20; y < height; y += 26) {
             ctx.beginPath();
             ctx.moveTo(wingTopX - 40, y);
             ctx.lineTo(width, y);
             ctx.stroke();
         }
-    } else if (wingStyle === 'prism' || wingStyle === 'wave') {
+    } else if (wingStyle === 'wave') {
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(wingTopX + 16, 0);
-        ctx.lineTo(wingBotX + 16, height);
-        ctx.stroke();
+        ctx.lineWidth = 3;
+        for (let y = 24; y < height; y += 48) {
+            ctx.beginPath();
+            for (let x = wingTopX - 20; x <= width; x += 16) {
+                const wy = y + Math.sin((x + y) * 0.05) * 9;
+                if (x === wingTopX - 20) ctx.moveTo(x, wy);
+                else ctx.lineTo(x, wy);
+            }
+            ctx.stroke();
+        }
     }
     ctx.restore();
 
     ctx.save();
-    ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
+    ctx.strokeStyle = wingStyle === 'prism' ? '#FFFFFF' : normalizeHexColor(style.text?.c2, '#FFD700');
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(wingTopX, 0);
@@ -828,40 +666,84 @@ function drawRankWing(ctx, width, height, wingTopX, wingBotX, style) {
 }
 
 async function drawStyledAvatarRing(ctx, user, cx, cy, r, style) {
-    const ringStyle = style.ringStyle || 'accent';
+    const ringStyle = style.ringStyle || 'double';
     const ringPaint = buildCfsPaint(ctx, style.ring, cx - r, cy - r, cx + r, cy + r, '#00D4FF');
     const glowEnabled = Boolean(style.glowEnabled);
     const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
     const glowColor = hexToRgbaString(style.glow?.c1, glowIntensity);
 
     ctx.save();
-    if (glowEnabled && glowIntensity > 0) {
-        ctx.shadowColor = glowColor;
-        ctx.shadowBlur = ringStyle === 'halo' ? 30 : 18;
-    }
-
-    ctx.lineWidth = ringStyle === 'double' ? 4 : 6;
-    ctx.strokeStyle = ringStyle === 'gold' ? '#FFD700' : ringPaint;
-
-    if (ringStyle === 'dashed') ctx.setLineDash([14, 10]);
-    else if (ringStyle === 'segmented') ctx.setLineDash([28, 12]);
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
-    ctx.stroke();
-
-    if (ringStyle === 'double' || ringStyle === 'pulse-ring') {
-        ctx.setLineDash([]);
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
+    if (ringStyle === 'triple-shadow') {
+        const layers = [
+            { dx: 10, dy: 8, alpha: 0.28, color: style.glow?.c1 },
+            { dx: 5, dy: 4, alpha: 0.48, color: style.ring?.c2 },
+            { dx: 0, dy: 0, alpha: 0.95, color: ringPaint }
+        ];
+        layers.forEach((layer, idx) => {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx + layer.dx, cy + layer.dy, r + 4, 0, Math.PI * 2);
+            ctx.lineWidth = idx === 2 ? 5.5 : 4;
+            ctx.strokeStyle = typeof layer.color === 'string' && layer.color.startsWith('#')
+                ? hexToRgbaString(layer.color, layer.alpha)
+                : layer.color;
+            if (idx === 2 && glowEnabled && glowIntensity > 0) {
+                ctx.shadowColor = glowColor;
+                ctx.shadowBlur = 20;
+            }
+            ctx.stroke();
+            ctx.restore();
+        });
+    } else if (ringStyle === 'single') {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = ringPaint;
+        if (glowEnabled && glowIntensity > 0) {
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = 16;
+        }
+        ctx.stroke();
+    } else if (ringStyle === 'double') {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = ringPaint;
+        if (glowEnabled && glowIntensity > 0) {
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = 18;
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
         ctx.beginPath();
         ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
         ctx.stroke();
+    } else {
+        if (glowEnabled && glowIntensity > 0) {
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = ringStyle === 'halo' ? 32 : 18;
+        }
+        ctx.lineWidth = ringStyle === 'gold' ? 6 : 5;
+        ctx.strokeStyle = ringStyle === 'gold' ? '#FFD700' : ringPaint;
+        if (ringStyle === 'dashed') ctx.setLineDash([14, 10]);
+        else if (ringStyle === 'segmented') ctx.setLineDash([28, 12]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        if (ringStyle === 'pulse-ring') {
+            ctx.setLineDash([]);
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
+            ctx.beginPath();
+            ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
+            ctx.stroke();
+        }
     }
 
     ctx.setLineDash([]);
     ctx.shadowBlur = 0;
-
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.clip();
@@ -878,22 +760,22 @@ async function drawStyledAvatarRing(ctx, user, cx, cy, r, style) {
 }
 
 function drawStyledXpBar(ctx, barX, barY, barW, barH, pct, style, fontColor) {
-    const barStyle = style.barStyle || 'gradient';
+    const barStyle = style.barStyle || 'prism';
     const glowEnabled = Boolean(style.glowEnabled);
     const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
     const glowHex = glowEnabled ? style.glow?.c1 : style.xpBar?.c1;
 
     ctx.save();
     drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
-    ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
+    ctx.fillStyle = 'rgba(7, 15, 28, 0.92)';
     ctx.fill();
 
-    if (barStyle === 'neon' && glowEnabled && glowIntensity > 0) {
+    if ((barStyle === 'neon' || barStyle === 'charge') && glowEnabled && glowIntensity > 0) {
         ctx.shadowColor = hexToRgbaString(glowHex, glowIntensity);
         ctx.shadowBlur = 14;
     }
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = hexToRgbaString(glowHex, 0.55);
+    ctx.strokeStyle = hexToRgbaString(glowHex, 0.6);
     ctx.stroke();
     ctx.shadowBlur = 0;
 
@@ -903,12 +785,35 @@ function drawStyledXpBar(ctx, barX, barY, barW, barH, pct, style, fontColor) {
         drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
         ctx.clip();
 
-        if (barStyle === 'standard') {
+        if (barStyle === 'prism') {
+            ctx.fillStyle = buildPrismGradient(ctx, barX, barY, barX + barW, barY + barH, 0.96);
+            ctx.fillRect(barX, barY, fillW, barH);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            for (let x = barX - 10; x < barX + fillW; x += 36) {
+                ctx.beginPath();
+                ctx.moveTo(x, barY);
+                ctx.lineTo(x + 16, barY);
+                ctx.lineTo(x + 4, barY + barH);
+                ctx.lineTo(x - 12, barY + barH);
+                ctx.closePath();
+                ctx.fill();
+            }
+        } else if (barStyle === 'charge') {
+            const chargeGrad = ctx.createLinearGradient(barX, barY, barX + fillW, barY);
+            chargeGrad.addColorStop(0, normalizeHexColor(style.xpBar?.c1, '#00D4FF'));
+            chargeGrad.addColorStop(0.72, normalizeHexColor(style.xpBar?.c2, '#38BDF8'));
+            chargeGrad.addColorStop(1, '#FFFFFF');
+            ctx.fillStyle = chargeGrad;
+            ctx.fillRect(barX, barY, fillW, barH);
+            ctx.fillStyle = 'rgba(7, 15, 28, 0.35)';
+            for (let x = barX + 24; x < barX + fillW; x += 24) {
+                ctx.fillRect(x, barY, 3, barH);
+            }
+        } else if (barStyle === 'standard') {
             ctx.fillStyle = normalizeHexColor(style.xpBar?.c1, '#00D4FF');
             ctx.fillRect(barX, barY, fillW, barH);
         } else if (barStyle === 'segmented') {
-            const paint = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
-            ctx.fillStyle = paint;
+            ctx.fillStyle = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
             const segW = 26;
             const gap = 6;
             for (let x = barX; x < barX + fillW; x += segW + gap) {
@@ -918,7 +823,7 @@ function drawStyledXpBar(ctx, barX, barY, barW, barH, pct, style, fontColor) {
         } else if (barStyle === 'sliced') {
             ctx.fillStyle = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
             ctx.fillRect(barX, barY, fillW, barH);
-            ctx.fillStyle = 'rgba(7, 15, 28, 0.45)';
+            ctx.fillStyle = 'rgba(7, 15, 28, 0.48)';
             for (let x = barX + 18; x < barX + fillW; x += 28) {
                 ctx.beginPath();
                 ctx.moveTo(x, barY);
@@ -931,11 +836,15 @@ function drawStyledXpBar(ctx, barX, barY, barW, barH, pct, style, fontColor) {
         } else {
             ctx.fillStyle = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
             ctx.fillRect(barX, barY, fillW, barH);
+            if (['fire', 'lighting', 'wind'].includes(barStyle)) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+                ctx.fillRect(barX, barY, fillW, Math.max(2, barH * 0.32));
+            }
         }
         ctx.restore();
     }
 
-    ctx.fillStyle = fontColor;
+    ctx.fillStyle = fontColor || '#FFFFFF';
     ctx.font = 'bold 14px Sans';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
@@ -1005,8 +914,8 @@ async function renderLevelRankCard({
         ctx.restore();
     }
 
-    const wingTopX = 730;
-    const wingBotX = 845;
+    const wingTopX = 724;
+    const wingBotX = 842;
     drawRankWing(ctx, width, height, wingTopX, wingBotX, style);
 
     if (style.showWatermark) {
@@ -1019,12 +928,12 @@ async function renderLevelRankCard({
         ctx.restore();
     }
 
-    const avatarRadius = 64;
-    const avatarCx = 102;
+    const avatarRadius = 62;
+    const avatarCx = 104;
     const avatarCy = height / 2;
     await drawStyledAvatarRing(ctx, user, avatarCx, avatarCy, avatarRadius, style);
 
-    const textX = 196;
+    const textX = 198;
     const maxDarkRight = wingTopX - 36;
     const handle = `@${String(user.username || 'player').slice(0, 22)}`;
     const fittedHandle = handle.length > 18 ? `${handle.slice(0, 17)}…` : handle;
