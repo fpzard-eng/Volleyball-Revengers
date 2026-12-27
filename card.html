@@ -488,50 +488,7 @@
             <div id="cfs-ring" style="margin-top: 8px;"></div>
           </div>
         </section>
-
-        <section class="panel" id="backgroundPanel">
-          <div class="panel-title">
-            <span>Background &amp; Media</span>
-            <span class="badge unlocked" id="backgroundBadge">Unlocked</span>
-          </div>
-          <div class="field"><div id="cfs-bgColor"></div></div>
-          <div class="field">
-            <label for="bgUrl">Custom Background URL (HTTPS)</label>
-            <div class="inline-row">
-              <input id="bgUrl" type="url" placeholder="https://example.com/banner-1000x240.png" />
-              <button class="btn-secondary" id="openBgBtn" type="button">Open Image (1000×240)</button>
-            </div>
-            <input id="bgFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
-            <div class="hint">Target dimensions: <strong>1000 × 240</strong>. Local files preview in browser; paste an HTTPS URL to save for <code>/level</code>.</div>
-          </div>
-          <div class="two-col field">
-            <div>
-              <label for="bgFit">Image Fit</label>
-              <select id="bgFit">
-                <option value="cover">Cover</option>
-                <option value="contain">Contain</option>
-              </select>
-            </div>
-            <div>
-              <label for="focalSlider">Focal Y <span id="focalVal">50%</span></label>
-              <input id="focalSlider" type="range" min="0" max="100" value="50" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="scrimSlider">
-              <span>Background Dimming Scrim</span>
-              <span id="scrimVal">52%</span>
-            </label>
-            <input id="scrimSlider" type="range" min="15" max="85" value="52" />
-          </div>
-        </section>
-      </div>
-      <div class="actions stage-nav">
-        <button class="btn-secondary" id="backToAuthBtn" type="button">← Auth Discord</button>
-        <button class="btn-primary" id="toPreviewBtn" type="button">Final Preview &amp; Save →</button>
-      </div>
-    </section>
-
+        
     <section class="stage" id="stagePreview" aria-labelledby="stepPreview" hidden>
       <div class="panel">
         <div class="panel-title"><span>Step 3 • Final Preview &amp; Save</span></div>
