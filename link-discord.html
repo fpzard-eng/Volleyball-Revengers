@@ -429,11 +429,10 @@
     const DISCORD_SERVER_APP_URL = "intent://-/channels/1024744333250920510/1477846953101496400";
     const DISCORD_INVITE_URL = "https://discord.gg/uNxfvJCVCm";
     const HOME_URL = "https://fpzard-eng.github.io/Volleyball-Revengers/home";
-
+    const DISCORD_GUILD_ID = "1024744333250920510";
     const sessionId = `link_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const debugBuffer = [];
     let flushTimer = null;
-
     let discordUserData = null;
     let isDiscordAlreadyLinked = false;
     let redirectTimer = null;
@@ -567,18 +566,29 @@
     }
 
     async function checkExistingDiscordLink(discordId) {
-        debugLog("log", "check_link_start", { discordId });
-        try {
-            const res = await fetch(`${BOT_SERVER_URL}/api/user-info?discordId=${encodeURIComponent(discordId)}`);
-            const data = await res.json();
-            debugLog("log", "check_link_result", { status: res.status, linked: Boolean(data?.linked), playFabId: data?.playFabId || null });
-            if (data?.linked) {
-                return { linked: true, playFabId: data.playFabId || "", displayName: data.displayName || "" };
-            }
-        } catch (err) {
-            debugLog("warn", "check_link_failed", { error: err?.message || String(err) });
-        }
-        return { linked: false, playFabId: "", displayName: "" };
+    debugLog("log", "check_link_start", { discordId, guildId: DISCORD_GUILD_ID });
+    try {
+        const res = await fetch(
+            `${BOT_SERVER_URL}/api/user-info?discordId=${encodeURIComponent(discordId)}&guildId=${encodeURIComponent(DISCORD_GUILD_ID)}`
+        );
+        const data = await res.json();
+        const inGuild = typeof data?.inGuild === "boolean" ? data.inGuild : null;
+        debugLog("log", "check_link_result", {
+            status: res.status,
+            linked: Boolean(data?.linked),
+            inGuild,
+            playFabId: data?.playFabId || null
+        });
+        return {
+            linked: Boolean(data?.linked),
+            inGuild,
+            playFabId: data?.playFabId || "",
+            displayName: data?.displayName || ""
+        };
+    } catch (err) {
+        debugLog("warn", "check_link_failed", { error: err?.message || String(err) });
+    }
+    return { linked: false, inGuild: null, playFabId: "", displayName: "" };
     }
 
     function lockAlreadyLinkedState(playFabId = "", inGuild = null) {
@@ -782,34 +792,41 @@
         el.innerText = msg;
     }
 
-    function showRedirectActions(discordHref = DISCORD_SERVER_APP_URL) {
-        const actions = document.getElementById("redirect-actions");
-        const openDiscordBtn = document.getElementById("openDiscordBtn");
-        const backHomeBtn = document.getElementById("backHomeBtn");
+    function showRedirectActions(inGuild = null) {
+    const actions = document.getElementById("redirect-actions");
+    const openDiscordBtn = document.getElementById("openDiscordBtn");
+    const backHomeBtn = document.getElementById("backHomeBtn");
 
-        debugLog("log", "redirect_actions_shown", { discordHref });
+    const useInvite = inGuild === false;
+    const discordHref = useInvite ? DISCORD_INVITE_URL : DISCORD_SERVER_APP_URL;
+    const discordLabel = useInvite ? "Join Discord" : "Open Discord";
 
-        if (openDiscordBtn) {
-            openDiscordBtn.href = discordHref;
-            openDiscordBtn.onclick = () => {
-                debugLog("log", "open_discord_button_clicked", {
-                    href: openDiscordBtn.href,
-                    visibilityState: document.visibilityState
-                });
-                flushDebugLogs();
-            };
-        }
-        if (backHomeBtn) {
-            backHomeBtn.disabled = false;
-            backHomeBtn.onclick = () => {
-                debugLog("log", "back_home_button_clicked", { homeUrl: HOME_URL });
-                flushDebugLogs();
-                window.location.href = HOME_URL;
-            };
-        }
-        if (actions) {
-            actions.style.display = "flex";
-        }
+    debugLog("log", "redirect_actions_shown", { inGuild, discordHref, discordLabel });
+
+    if (openDiscordBtn) {
+        openDiscordBtn.href = discordHref;
+        openDiscordBtn.textContent = discordLabel;
+        openDiscordBtn.onclick = () => {
+            debugLog("log", "open_discord_button_clicked", {
+                href: openDiscordBtn.href,
+                label: discordLabel,
+                inGuild,
+                visibilityState: document.visibilityState
+            });
+            flushDebugLogs();
+        };
+    }
+    if (backHomeBtn) {
+        backHomeBtn.disabled = false;
+        backHomeBtn.onclick = () => {
+            debugLog("log", "back_home_button_clicked", { homeUrl: HOME_URL });
+            flushDebugLogs();
+            window.location.href = HOME_URL;
+        };
+    }
+    if (actions) {
+        actions.style.display = "flex";
+    }
     }
 
     function attemptDiscordAppProbe(targetUrl, fallbackMs = 1500, onFallback = null) {
