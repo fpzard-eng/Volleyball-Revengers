@@ -3038,10 +3038,6 @@ client.on('interactionCreate', async (interaction) => {
                 : '*Unlinked*';
 
             const reportEmbed = new EmbedBuilder()
-                .setAuthor({
-                    name: `Volleyball Revengers • Moderation Report #${caseId}`,
-                    iconURL: interaction.guild.iconURL({ dynamic: true }) || undefined
-                })
                 .setTitle('🛡️ Community Report Submitted')
                 .setColor('#FF6B35')
                 .setThumbnail(targetUser.displayAvatarURL({ dynamic: true }))
@@ -3070,7 +3066,7 @@ client.on('interactionCreate', async (interaction) => {
 
             const pingMention = modRoleId ? `<@&${modRoleId}>` : '**@Moderation Team**';
             await staffChannel.send({
-                content: `🚨 ${pingMention} — New report filed against ${targetUser}.`,
+                content: `🚨 ${pingMention}`,
                 embeds: [reportEmbed],
                 components: [actionRow]
             });
