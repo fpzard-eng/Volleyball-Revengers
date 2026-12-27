@@ -1909,19 +1909,17 @@ async function buildLookupDetailMessage(pfUser, fallbackDiscordId = null) {
     const LINE_DIVIDER = { name: '\u200B', value: '────────────────────', inline: false };
     
 const embed = new EmbedBuilder()
-    .setTitle(`🔍 Player Profile • ${displayName}`)
+    .setTitle(`🔍 Player Profile • ${displayName} (${pfUser.PlayFabId})`)
     .setColor('#00D4FF')
     .addFields(
-        { name: '🆔 PlayFab ID', value: `\`${pfUser.PlayFabId}\``, inline: true },
-        LINE_DIVIDER,
         { name: '📡 Presence', value: `**${presence}**`, inline: true },
-        SPACER_ROW,
+        LINE_DIVIDER,
         {
             name: '🔗 Linked Discord',
             value: linkedDiscordId ? `<@${linkedDiscordId}> (\`${linkedDiscordId}\`)` : '*Not Linked*',
             inline: false
         },
-        SPACER_ROW,
+        LINE_DIVIDER,
         {
             name: '📈 Competitive Stats',
             value: [
