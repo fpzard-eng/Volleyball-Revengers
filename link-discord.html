@@ -295,6 +295,49 @@
             line-height: 1.45;
         }
 
+        .debug-wrap {
+            margin-top: 18px;
+            text-align: left;
+            border-top: 1px solid var(--border-color);
+            padding-top: 12px;
+        }
+
+        .debug-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .debug-toggle {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            width: auto;
+        }
+
+        .debug-console {
+            display: none;
+            max-height: 190px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.72rem;
+            line-height: 1.45;
+            color: #cbd5e1;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
         button:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }
     </style>
 </head>
@@ -364,6 +407,17 @@
             <a id="openDiscordBtn" class="action-link-btn" href="discord://-/channels/1024744333250920510/1477846953101496400">Open Discord</a>
             <button id="backHomeBtn" class="secondary-btn" type="button">Back Home</button>
         </div>
+
+        <div class="debug-wrap">
+            <div class="debug-toolbar">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Debug Logs</span>
+                <div style="display: flex; gap: 6px;">
+                    <button class="debug-toggle" id="toggleDebugBtn" type="button" onclick="toggleDebugPanel()">Show</button>
+                    <button class="debug-toggle" id="copyDebugBtn" type="button" onclick="copyDebugLogs()">Copy</button>
+                </div>
+            </div>
+            <pre id="debug-console" class="debug-console"></pre>
+        </div>
     </div>
 </main>
 
@@ -376,9 +430,67 @@
     const DISCORD_INVITE_URL = "https://discord.gg/uNxfvJCVCm";
     const HOME_URL = "https://fpzard-eng.github.io/Volleyball-Revengers/home";
 
+    const sessionId = `link_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const debugBuffer = [];
+    let flushTimer = null;
+
     let discordUserData = null;
     let isDiscordAlreadyLinked = false;
     let redirectTimer = null;
+
+    function flushDebugLogs() {
+        flushTimer = null;
+        if (debugBuffer.length === 0) return;
+        const batch = debugBuffer.splice(0, debugBuffer.length);
+        try {
+            fetch(`${BOT_SERVER_URL}/api/client-logs`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    page: "link-discord.html",
+                    sessionId,
+                    entries: batch
+                }),
+                keepalive: true
+            }).catch(() => {});
+        } catch {}
+    }
+
+    function debugLog(level, step, details = null) {
+        const timestamp = new Date().toISOString();
+        const entry = { timestamp, level, step, details };
+        debugBuffer.push(entry);
+
+        const consoleEl = document.getElementById("debug-console");
+        if (consoleEl) {
+            const line = `[${timestamp.slice(11, 23)}][${level.toUpperCase()}] ${step}${details !== null ? ` ${JSON.stringify(details)}` : ""}`;
+            consoleEl.textContent += (consoleEl.textContent ? "\n" : "") + line;
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        if (level === "error") console.error("[VBR LinkDebug]", step, details ?? "");
+        else if (level === "warn") console.warn("[VBR LinkDebug]", step, details ?? "");
+        else console.log("[VBR LinkDebug]", step, details ?? "");
+
+        if (!flushTimer) {
+            flushTimer = setTimeout(flushDebugLogs, 400);
+        }
+    }
+
+    function toggleDebugPanel() {
+        const panel = document.getElementById("debug-console");
+        const btn = document.getElementById("toggleDebugBtn");
+        const isOpen = panel.style.display === "block";
+        panel.style.display = isOpen ? "none" : "block";
+        btn.textContent = isOpen ? "Show" : "Hide";
+    }
+
+    function copyDebugLogs() {
+        const text = document.getElementById("debug-console")?.textContent || "";
+        navigator.clipboard?.writeText(text).then(() => {
+            debugLog("log", "debug_logs_copied", { length: text.length });
+        }).catch(() => {});
+    }
 
     if (typeof PlayFab !== "undefined") {
         PlayFab.settings.titleId = PLAYFAB_TITLE_ID;
@@ -391,6 +503,7 @@
             const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
             document.documentElement.setAttribute("data-theme", next);
             localStorage.setItem("preferred-theme", next);
+            debugLog("log", "theme_toggled", { next });
         });
     })();
 
@@ -412,18 +525,31 @@
         const params = new URLSearchParams(window.location.search);
         const inGuildParam = params.get("inGuild") === "false" ? false : (params.get("inGuild") === "true" ? true : null);
 
+        debugLog("log", "page_loaded", {
+            href: window.location.href,
+            userAgent: navigator.userAgent,
+            platform: navigator.platform,
+            visibilityState: document.visibilityState,
+            inGuildParam,
+            hasHashToken: window.location.hash.includes("access_token")
+        });
+
         if (params.get("alreadyLinked") === "1") {
             const linkedId = params.get("linkedPlayFabId") || "";
+            debugLog("warn", "query_already_linked", { linkedId, inGuildParam });
             lockAlreadyLinkedState(linkedId, inGuildParam);
             return;
         }
         if (params.get("linked") === "meta") {
+            debugLog("log", "query_linked_meta", { inGuildParam });
             setStep(3);
             handleSuccessState("Meta account linked!", { inGuild: inGuildParam });
             return;
         }
         if (params.get("error")) {
-            showError(decodeURIComponent(params.get("error")));
+            const errMsg = decodeURIComponent(params.get("error"));
+            debugLog("error", "query_error", { errMsg });
+            showError(errMsg);
         }
 
         const fragment = new URLSearchParams(window.location.hash.slice(1));
@@ -436,17 +562,22 @@
 
     function loginWithDiscord() {
         const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
+        debugLog("log", "discord_oauth_start", { redirectUri });
         window.location.href = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&redirect_uri=${redirectUri}&response_type=token&scope=identify`;
     }
 
     async function checkExistingDiscordLink(discordId) {
+        debugLog("log", "check_link_start", { discordId });
         try {
             const res = await fetch(`${BOT_SERVER_URL}/api/user-info?discordId=${encodeURIComponent(discordId)}`);
             const data = await res.json();
+            debugLog("log", "check_link_result", { status: res.status, linked: Boolean(data?.linked), playFabId: data?.playFabId || null });
             if (data?.linked) {
                 return { linked: true, playFabId: data.playFabId || "", displayName: data.displayName || "" };
             }
-        } catch {}
+        } catch (err) {
+            debugLog("warn", "check_link_failed", { error: err?.message || String(err) });
+        }
         return { linked: false, playFabId: "", displayName: "" };
     }
 
@@ -457,6 +588,7 @@
             redirectTimer = null;
         }
 
+        debugLog("log", "already_linked_locked", { playFabId, inGuild });
         setStep(3);
         document.getElementById("step-discord").style.display = "none";
         document.getElementById("step-method").style.display = "flex";
@@ -480,6 +612,7 @@
 
     function fetchDiscordUser(token) {
         setStatus("Signing in to Discord...");
+        debugLog("log", "discord_user_fetch_start");
         fetch("https://discord.com/api/users/@me", {
             headers: { authorization: `Bearer ${token}` }
         })
@@ -487,6 +620,7 @@
         .then(async user => {
             if (!user || !user.id) throw new Error("Invalid Discord user response.");
             discordUserData = user;
+            debugLog("log", "discord_user_fetched", { id: user.id, username: user.username });
             document.getElementById("step-discord").style.display = "none";
             document.getElementById("step-method").style.display = "flex";
             document.getElementById("username").innerText = user.username;
@@ -504,7 +638,10 @@
             setStep(2);
             setStatus("");
         })
-        .catch(() => showError("Failed to fetch your Discord profile. Please try again."));
+        .catch((err) => {
+            debugLog("error", "discord_user_fetch_failed", { error: err?.message || String(err) });
+            showError("Failed to fetch your Discord profile. Please try again.");
+        });
     }
 
     function showCodePanel() {
@@ -540,6 +677,7 @@
             redirect_uri: `${BOT_SERVER_URL}/auth/meta/callback`,
             state
         });
+        debugLog("log", "meta_sso_redirect", { discordId: discordUserData.id, state });
         setStatus("Redirecting to Meta Horizon SSO...");
         window.location.href = `https://auth.oculus.com/sso/?${params.toString()}`;
     }
@@ -572,6 +710,7 @@
         }
 
         setStatus("Authenticating session with PlayFab...");
+        debugLog("log", "code_link_start", { discordId: discordUserData.id });
 
         try {
             const customId = "DISCORD_" + discordUserData.id;
@@ -587,6 +726,7 @@
 
             const loginData = await loginResponse.json();
             if (loginData.code !== 200 || !loginData.data?.SessionTicket) {
+                debugLog("error", "playfab_login_failed", { code: loginData.code });
                 showError("Failed to authenticate with PlayFab session.");
                 return;
             }
@@ -611,6 +751,7 @@
 
             const data = await cloudScriptResponse.json();
             const resData = data.data?.FunctionResult;
+            debugLog("log", "code_link_result", { code: data.code, success: Boolean(resData?.success), alreadyLinked: Boolean(resData?.alreadyLinked) });
 
             if (data.code === 200 && resData?.alreadyLinked) {
                 lockAlreadyLinkedState(resData?.linkedPlayerId || "");
@@ -623,7 +764,8 @@
             } else {
                 showError(resData?.message || data.errorMessage || "Invalid or expired 6-digit code.");
             }
-        } catch {
+        } catch (err) {
+            debugLog("error", "code_link_network_error", { error: err?.message || String(err) });
             showError("Network error connecting to PlayFab. Please try again.");
         }
     }
@@ -645,17 +787,96 @@
         const openDiscordBtn = document.getElementById("openDiscordBtn");
         const backHomeBtn = document.getElementById("backHomeBtn");
 
+        debugLog("log", "redirect_actions_shown", { discordHref });
+
         if (openDiscordBtn) {
             openDiscordBtn.href = discordHref;
+            openDiscordBtn.onclick = () => {
+                debugLog("log", "open_discord_button_clicked", {
+                    href: openDiscordBtn.href,
+                    visibilityState: document.visibilityState
+                });
+                flushDebugLogs();
+            };
         }
         if (backHomeBtn) {
             backHomeBtn.disabled = false;
             backHomeBtn.onclick = () => {
+                debugLog("log", "back_home_button_clicked", { homeUrl: HOME_URL });
+                flushDebugLogs();
                 window.location.href = HOME_URL;
             };
         }
         if (actions) {
             actions.style.display = "flex";
+        }
+    }
+
+    function attemptDiscordAppProbe(targetUrl, fallbackMs = 1500, onFallback = null) {
+        let appOpened = false;
+        const startTime = performance.now();
+
+        debugLog("log", "discord_probe_start", {
+            targetUrl,
+            fallbackMs,
+            visibilityState: document.visibilityState,
+            hasFocus: document.hasFocus(),
+            userAgent: navigator.userAgent
+        });
+
+        const onVisibilityChange = () => {
+            if (document.hidden) {
+                appOpened = true;
+                clearTimeout(fallbackTimer);
+                debugLog("log", "discord_probe_visibility_hidden", {
+                    elapsedMs: Math.round(performance.now() - startTime)
+                });
+                flushDebugLogs();
+            }
+        };
+
+        const onBlur = () => {
+            debugLog("log", "discord_probe_window_blur", {
+                elapsedMs: Math.round(performance.now() - startTime),
+                hidden: document.hidden
+            });
+        };
+
+        document.addEventListener("visibilitychange", onVisibilityChange, { once: true });
+        window.addEventListener("blur", onBlur, { once: true });
+
+        const fallbackTimer = setTimeout(() => {
+            document.removeEventListener("visibilitychange", onVisibilityChange);
+            window.removeEventListener("blur", onBlur);
+
+            debugLog("warn", "discord_probe_fallback_triggered", {
+                appOpened,
+                visibilityState: document.visibilityState,
+                hasFocus: document.hasFocus(),
+                elapsedMs: Math.round(performance.now() - startTime)
+            });
+
+            if (!appOpened && typeof onFallback === "function") {
+                onFallback();
+            }
+            flushDebugLogs();
+        }, fallbackMs);
+
+        try {
+            const probe = document.createElement("iframe");
+            probe.style.display = "none";
+            probe.onload = () => debugLog("log", "discord_probe_iframe_onload", { targetUrl });
+            probe.onerror = (ev) => debugLog("error", "discord_probe_iframe_onerror", { targetUrl, type: ev?.type || "error" });
+            probe.src = targetUrl;
+            document.body.appendChild(probe);
+            debugLog("log", "discord_probe_iframe_appended", { targetUrl });
+
+            setTimeout(() => {
+                probe.remove();
+                debugLog("log", "discord_probe_iframe_removed", { targetUrl });
+            }, 2000);
+        } catch (err) {
+            debugLog("error", "discord_probe_exception", { error: err?.message || String(err) });
         }
     }
 
@@ -669,10 +890,13 @@
         el.style.color = "#22c55e";
 
         document.querySelectorAll("button, input").forEach(node => {
-            if (node.id !== "themeBtn" && node.id !== "backHomeBtn") node.disabled = true;
+            if (node.id !== "themeBtn" && node.id !== "backHomeBtn" && node.id !== "toggleDebugBtn" && node.id !== "copyDebugBtn") {
+                node.disabled = true;
+            }
         });
 
         const targetDiscordHref = inGuild === false ? DISCORD_INVITE_URL : DISCORD_SERVER_APP_URL;
+        debugLog("log", "success_state_entered", { message, inGuild, targetDiscordHref });
         showRedirectActions(targetDiscordHref);
 
         let remaining = 3;
@@ -687,33 +911,16 @@
 
                 if (inGuild === false) {
                     el.innerText = `${message} Use the buttons below if the invite didn't open.`;
+                    debugLog("log", "invite_redirect_triggered", { url: DISCORD_INVITE_URL });
+                    flushDebugLogs();
                     window.location.href = DISCORD_INVITE_URL;
                     return;
                 }
 
                 el.innerText = `${message} Attempting to open Discord...`;
-
-                let appOpened = false;
-                const onVisibilityChange = () => {
-                    if (document.hidden) {
-                        appOpened = true;
-                        clearTimeout(fallbackTimer);
-                    }
-                };
-                document.addEventListener("visibilitychange", onVisibilityChange, { once: true });
-
-                const fallbackTimer = setTimeout(() => {
-                    document.removeEventListener("visibilitychange", onVisibilityChange);
-                    if (!appOpened) {
-                        el.innerText = `${message} Click Open Discord to join the server or Back Home to return.`;
-                    }
-                }, 1500);
-
-                const probe = document.createElement("iframe");
-                probe.style.display = "none";
-                probe.src = DISCORD_SERVER_APP_URL;
-                document.body.appendChild(probe);
-                setTimeout(() => probe.remove(), 2000);
+                attemptDiscordAppProbe(DISCORD_SERVER_APP_URL, 1500, () => {
+                    el.innerText = `${message} Click Open Discord to join the server or Back Home to return.`;
+                });
             } else {
                 el.innerText = `${message} ${label} in ${remaining}s...`;
             }
