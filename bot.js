@@ -714,37 +714,19 @@ async function renderLevelUpImage({ user, isMilestone, statusLines = [] }) {
 }
 
 async function renderLeaderboardImage({ guild, boardType, rows = [] }) {
-    const width = 1040;
+    const width = 920;
     const rowCount = Math.max(1, Math.min(10, rows.length));
-    const headerHeight = 128;
-    const rowHeight = 68;
-    const rowGap = 10;
-    const footerHeight = 46;
-    const height = headerHeight + rowCount * (rowHeight + rowGap) + footerHeight;
+    const rowHeight = 96;
+    const rowGap = 8;
+    const padY = 8;
+    const height = padY * 2 + rowCount * rowHeight + (rowCount - 1) * rowGap;
 
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
-    drawBackdrop(ctx, width, height, 'rgba(0, 212, 255, 0.22)');
-
-    // Header
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = LEVEL_CARD_PALETTE.gold;
-    ctx.font = 'bold 20px Sans';
-    ctx.fillText('VOLLEYBALL REVENGERS', 44, 56);
-
-    ctx.fillStyle = '#F8FAFC';
-    ctx.font = 'bold 42px Sans';
-    ctx.fillText(`TOP 10 LEADERBOARD • ${String(boardType || '').toUpperCase()}`, 44, 102);
-
-    // Gold accent bar under header
-    const lineGrad = ctx.createLinearGradient(44, 114, width - 44, 114);
-    lineGrad.addColorStop(0, LEVEL_CARD_PALETTE.electricBlue);
-    lineGrad.addColorStop(0.65, LEVEL_CARD_PALETTE.gold);
-    lineGrad.addColorStop(1, 'rgba(255, 215, 0, 0)');
-    ctx.fillStyle = lineGrad;
-    ctx.fillRect(44, 114, width - 88, 3);
+    // Outer dark background
+    ctx.fillStyle = '#0B0F14';
+    ctx.fillRect(0, 0, width, height);
 
     if (rows.length === 0) {
         ctx.fillStyle = '#94A3B8';
@@ -755,96 +737,111 @@ async function renderLeaderboardImage({ guild, boardType, rows = [] }) {
         return canvas.toBuffer('image/png');
     }
 
-    const maxValue = Math.max(1, ...rows.map((r) => Number(r.numericValue) || 0));
+    const isLevelBoard = boardType === 'Level';
+    const maxNumeric = Math.max(1, ...rows.map((r) => Number(r.numericValue) || 0));
 
-    for (let i = 0; i < rows.length; i++) {
+    for (let i = 0; i < Math.min(10, rows.length); i++) {
         const entry = rows[i];
-        const y = headerHeight + i * (rowHeight + rowGap);
-        const isTop = i === 0;
-        const rankColor = i === 0 ? '#FFD700' : i === 1 ? '#CBD5E1' : i === 2 ? '#D97706' : '#00D4FF';
+        const y = padY + i * (rowHeight + rowGap);
+        const rankNum = i + 1;
 
-        // Row background
+        const rankColor = rankNum === 1
+            ? '#FFD700'
+            : rankNum === 2
+                ? '#CBD5E1'
+                : rankNum === 3
+                    ? '#E08A3C'
+                    : '#F8FAFC';
+
+        // Row card
         ctx.save();
-        drawRoundedRectPath(ctx, 40, y, width - 80, rowHeight, 14);
-        ctx.fillStyle = isTop ? 'rgba(255, 215, 0, 0.11)' : 'rgba(15, 23, 42, 0.78)';
+        drawRoundedRectPath(ctx, 8, y, width - 16, rowHeight, 10);
+        ctx.fillStyle = '#1B1F24';
         ctx.fill();
-        ctx.lineWidth = isTop ? 2 : 1.25;
-        ctx.strokeStyle = isTop ? 'rgba(255, 215, 0, 0.65)' : 'rgba(148, 163, 184, 0.22)';
-        ctx.stroke();
-        ctx.restore();
+        ctx.clip();
 
-        // Rank badge
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = rankColor;
-        ctx.font = 'bold 28px Sans';
-        ctx.fillText(`#${i + 1}`, 86, y + rowHeight / 2 + 1);
-
-        // Avatar
-        const avatarSize = 46;
-        const avatarX = 126;
-        const avatarY = y + (rowHeight - avatarSize) / 2;
+        // Square-ish rounded avatar on the left (flush with row height)
+        const avatarSize = rowHeight;
+        const avatarX = 8;
+        const avatarY = y;
         const avatarImg = entry.avatarUrl ? await fetchAvatarSafe(entry.avatarUrl) : null;
 
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2 + 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = rankColor;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
-        ctx.clip();
         if (avatarImg) {
             ctx.drawImage(avatarImg, avatarX, avatarY, avatarSize, avatarSize);
         } else {
-            ctx.fillStyle = '#1E293B';
+            ctx.fillStyle = '#333A42';
             ctx.fillRect(avatarX, avatarY, avatarSize, avatarSize);
         }
-        ctx.restore();
 
-        // Player name + optional sub-label
+        // Single-line row text: #1 • @username • LVL: 61 (or stat value for non-Level boards)
+        const textX = avatarX + avatarSize + 24;
+        const centerY = y + rowHeight / 2 - 4;
+        const rawName = String(entry.name || 'player').replace(/^@/, '').trim();
+        const handle = `@${rawName.slice(0, 22)}`;
+
+        const rightLabel = isLevelBoard
+            ? `LVL: ${Number(entry.level ?? 0)}`
+            : String(entry.valueText || `${Number(entry.numericValue || 0)} ${boardType}`);
+
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#F8FAFC';
-        ctx.font = 'bold 26px Sans';
-        ctx.fillText(String(entry.name || 'Player').slice(0, 26), 190, y + (entry.subLabel ? 24 : rowHeight / 2 + 1));
+        ctx.font = 'bold 34px Sans';
 
-        if (entry.subLabel) {
-            ctx.fillStyle = '#94A3B8';
-            ctx.font = '16px Sans';
-            ctx.fillText(String(entry.subLabel).slice(0, 42), 190, y + 48);
+        const rankStr = `#${rankNum}`;
+        const dotStr = ' • ';
+        const midDotStr = ' • ';
+
+        // Rank (#1, #2, #3 colored; #4+ crisp white)
+        ctx.fillStyle = rankColor;
+        ctx.fillText(rankStr, textX, centerY);
+        let cursorX = textX + ctx.measureText(rankStr).width;
+
+        // Dot
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillText(dotStr, cursorX, centerY);
+        cursorX += ctx.measureText(dotStr).width;
+
+        // Handle
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillText(handle, cursorX, centerY);
+        cursorX += ctx.measureText(handle).width;
+
+        // Dot
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillText(midDotStr, cursorX, centerY);
+        cursorX += ctx.measureText(midDotStr).width;
+
+        // Level / Stat
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillText(rightLabel, cursorX, centerY);
+
+        // Thin progress bar along the bottom edge of the row
+        const barX = textX;
+        const barW = width - barX - 20;
+        const barH = 5;
+        const barY = y + rowHeight - 13;
+
+        let pct = 0;
+        if (isLevelBoard) {
+            const needed = Math.max(1, Number(entry.neededXP) || getXPForLevel(Number(entry.level) || 0));
+            pct = Math.max(0, Math.min(1, (Number(entry.xp) || 0) / needed));
+        } else {
+            pct = Math.max(0, Math.min(1, (Number(entry.numericValue) || 0) / maxNumeric));
         }
 
-        // Mini progress bar
-        const miniBarX = 560;
-        const miniBarY = y + rowHeight / 2 - 6;
-        const miniBarW = 190;
-        const miniBarH = 12;
-        const ratio = Math.max(0.04, Math.min(1, (Number(entry.numericValue) || 0) / maxValue));
-
-        ctx.save();
-        drawRoundedRectPath(ctx, miniBarX, miniBarY, miniBarW, miniBarH, 6);
-        ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
+        drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
+        ctx.fillStyle = '#4B5563';
         ctx.fill();
 
-        drawRoundedRectPath(ctx, miniBarX, miniBarY, Math.max(12, Math.round(miniBarW * ratio)), miniBarH, 6);
-        ctx.fillStyle = isTop ? '#FFD700' : '#00D4FF';
-        ctx.fill();
+        if (pct > 0) {
+            const fillW = Math.max(barH, Math.round(barW * pct));
+            drawRoundedRectPath(ctx, barX, barY, fillW, barH, barH / 2);
+            ctx.fillStyle = rankNum === 1 ? '#FFD700' : '#00D4FF';
+            ctx.fill();
+        }
+
         ctx.restore();
-
-        // Stat value
-        ctx.textAlign = 'right';
-        ctx.fillStyle = isTop ? '#FFD700' : '#E2E8F0';
-        ctx.font = 'bold 26px Sans';
-        ctx.fillText(String(entry.valueText || '0'), width - 64, y + rowHeight / 2 + 1);
     }
-
-    // Footer
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#64748B';
-    ctx.font = '18px Sans';
-    ctx.fillText(guild?.name ? `${guild.name} • Official Leaderboards` : 'Official Leaderboards', width - 44, height - 16);
 
     return canvas.toBuffer('image/png');
 }
@@ -3061,22 +3058,21 @@ client.on('interactionCreate', async (interaction) => {
                     fetchMappedDiscordPlayFabIds()
                 ]);
                 const pfToDiscord = new Map(mappedLinks.map((m) => [m.playFabId, m.discordId]));
-
-                rows = await Promise.all(entries.slice(0, 10).map(async (entry) => {
-                    const linkedDiscordId = pfToDiscord.get(entry.PlayFabId);
-                    const discordUser = linkedDiscordId
-                        ? await client.users.fetch(linkedDiscordId).catch(() => null)
-                        : null;
-                    const statVal = Number(entry.StatValue) || 0;
+                
+                rows = await Promise.all(top10.map(async (e, idx) => {
+                    const member = await interaction.guild.members.fetch(e.userId).catch(() => null);
+                    const userObj = member?.user || await client.users.fetch(e.userId).catch(() => null);
                     return {
-                        name: entry.DisplayName || discordUser?.username || entry.PlayFabId,
-                        subLabel: linkedDiscordId ? `Linked • ${entry.PlayFabId}` : entry.PlayFabId,
-                        avatarUrl: discordUser?.displayAvatarURL({ extension: 'png', size: 128 }) || null,
-                        numericValue: statVal,
-                        valueText: `${formatCompactXP(statVal)} ${boardType}`
+                        name: userObj?.username || `player_${e.userId.slice(-4)}`,
+                        avatarUrl: userObj?.displayAvatarURL({ extension: 'png', size: 256 }) || null,
+                        level: e.level,
+                        xp: e.xp,
+                        neededXP: getXPForLevel(e.level),
+                        numericValue: e.level * 10000 + e.xp,
+                        valueText: `LVL: ${e.level}`
                     };
                 }));
-            }
+
 
             const lbBuffer = await renderLeaderboardImage({
                 guild: interaction.guild,
