@@ -7,8 +7,8 @@
   <style>
     :root {
       --bg: #060b14;
-      --panel: rgba(13, 25, 44, 0.9);
-      --panel-soft: rgba(7, 17, 32, 0.85);
+      --panel: rgba(13, 25, 44, 0.92);
+      --panel-soft: rgba(7, 17, 32, 0.88);
       --border: rgba(148, 163, 184, 0.2);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -64,6 +64,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      align-items: center;
     }
 
     .step-pill {
@@ -89,6 +90,18 @@
       color: var(--ok);
       border-color: rgba(52, 211, 153, 0.45);
     }
+
+    .dirty-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+    }
+
+    .dirty-pill[hidden] { display: none; }
 
     .preview-card {
       background: var(--panel);
@@ -125,9 +138,7 @@
       cursor: pointer;
     }
 
-    .preset-btn:hover {
-      border-color: var(--accent);
-    }
+    .preset-btn:hover { border-color: var(--accent); }
 
     canvas {
       width: 100%;
@@ -195,25 +206,8 @@
       border-color: rgba(52, 211, 153, 0.45);
     }
 
-    .field {
-      margin-bottom: 14px;
-    }
-
-    .field:last-child {
-      margin-bottom: 0;
-    }
-
-    .two-col {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .three-col {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-    }
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
 
     label {
       display: flex;
@@ -224,32 +218,13 @@
       margin-bottom: 6px;
     }
 
-    .toggle-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-top: 8px;
-    }
-
-    .toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.84rem;
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    .toggle input {
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .inline-row {
+    .inline-row, .two-col {
       display: flex;
       gap: 8px;
       align-items: center;
     }
+
+    .two-col > * { flex: 1; }
 
     .color-row {
       display: flex;
@@ -270,7 +245,8 @@
     input[type="text"],
     input[type="url"],
     input[type="number"],
-    input[type="file"] {
+    input[type="file"],
+    select {
       width: 100%;
       padding: 9px 11px;
       border-radius: 9px;
@@ -285,6 +261,28 @@
       accent-color: var(--accent);
       cursor: pointer;
     }
+
+    .toggles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .toggle-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--panel-soft);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .toggle-chip input { accent-color: var(--accent); cursor: pointer; }
 
     .hint {
       margin-top: 5px;
@@ -309,8 +307,26 @@
       color: #fde68a;
     }
 
-    .locked-wrap.is-locked .lock-banner {
-      display: block;
+    .locked-wrap.is-locked .lock-banner { display: block; }
+
+    details.sample-box {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    details.sample-box summary {
+      cursor: pointer;
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .sample-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
     }
 
     .actions {
@@ -359,45 +375,6 @@
 
     .status.ok { color: var(--ok); }
     .status.err { color: var(--err); }
-
-    details.debug-box {
-      margin-top: 22px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 18px;
-    }
-
-    details.debug-box > summary {
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 0.95rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      list-style: none;
-    }
-
-    .debug-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0;
-    }
-
-    .debug-log {
-      margin: 0;
-      padding: 12px;
-      max-height: 220px;
-      overflow: auto;
-      border-radius: 10px;
-      background: #040912;
-      border: 1px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.78rem;
-      color: #cbd5e1;
-      white-space: pre-wrap;
-    }
   </style>
 </head>
 <body>
@@ -411,6 +388,7 @@
         <span class="step-pill active" id="stepId">1. ID &amp; Status</span>
         <span class="step-pill" id="stepStyle">2. Style &amp; Preview</span>
         <span class="step-pill" id="stepSave">3. Save Card</span>
+        <span class="dirty-pill" id="dirtyBadge" hidden>Unsaved changes</span>
       </div>
     </div>
 
@@ -446,11 +424,11 @@
             <input id="discordId" type="text" inputmode="numeric" placeholder="e.g. 123456789012345678" autocomplete="off" />
             <button class="btn-secondary" id="loadBtn" type="button">Load</button>
           </div>
-          <div class="hint">Loads your saved card and checks Server Booster perks.</div>
+          <div class="hint">Loads your saved card and verifies Server Booster status.</div>
         </div>
 
         <div class="field">
-          <label for="xpBarColor">XP Bar &amp; Wing Accent</label>
+          <label for="xpBarColor">XP Bar &amp; Accent Color</label>
           <div class="color-row">
             <input id="xpBarColor" type="color" value="#00d4ff" />
             <input id="xpBarHex" type="text" value="#00D4FF" maxlength="7" />
@@ -465,12 +443,43 @@
           </div>
         </div>
 
-        <div class="field">
-          <div class="toggle-row">
-            <label class="toggle"><input id="showWatermark" type="checkbox" checked /> VBR Watermark</label>
-            <label class="toggle"><input id="wingBlend" type="checkbox" checked /> Wing Gradient</label>
+        <div class="two-col field">
+          <div>
+            <label for="barStyle">XP Bar Style</label>
+            <select id="barStyle">
+              <option value="gradient">Gradient</option>
+              <option value="solid">Solid</option>
+              <option value="striped">Striped</option>
+            </select>
+          </div>
+          <div>
+            <label for="ringStyle">Avatar Ring</label>
+            <select id="ringStyle">
+              <option value="accent">Accent</option>
+              <option value="gold">Gold</option>
+              <option value="double">Double</option>
+            </select>
           </div>
         </div>
+
+        <div class="field">
+          <label>Overlays</label>
+          <div class="toggles">
+            <label class="toggle-chip"><input id="showGrid" type="checkbox" checked /> Grid</label>
+            <label class="toggle-chip"><input id="showWatermark" type="checkbox" checked /> VBR</label>
+            <label class="toggle-chip"><input id="showGlow" type="checkbox" checked /> Glow</label>
+          </div>
+        </div>
+
+        <details class="sample-box">
+          <summary>Test Sample Stats (Preview Only)</summary>
+          <div class="sample-grid">
+            <input id="sampleHandle" type="text" value="lizardyness" maxlength="22" placeholder="Handle" />
+            <input id="sampleRank" type="text" value="4" maxlength="10" placeholder="Rank" />
+            <input id="sampleLevel" type="number" value="24" min="0" max="999" placeholder="Level" />
+            <input id="sampleXp" type="number" value="1650" min="0" max="999999" placeholder="XP" />
+          </div>
+        </details>
       </section>
 
       <section class="panel locked-wrap is-locked" id="boosterPanel">
@@ -503,6 +512,20 @@
             <div class="hint">Local files preview in your browser; paste an HTTPS URL to save for <code>/level</code>.</div>
           </div>
 
+          <div class="two-col field">
+            <div>
+              <label for="bgFit">Image Fit</label>
+              <select id="bgFit">
+                <option value="cover">Cover</option>
+                <option value="contain">Contain</option>
+              </select>
+            </div>
+            <div>
+              <label for="focalSlider">Focal Y <span id="focalVal">50%</span></label>
+              <input id="focalSlider" type="range" min="0" max="100" value="50" />
+            </div>
+          </div>
+
           <div class="field">
             <label for="scrimSlider">
               <span>Background Dimming Scrim</span>
@@ -512,85 +535,43 @@
           </div>
         </div>
       </section>
-
-      <section class="panel">
-        <div class="panel-title">
-          <span>Preview Stats (Local Only)</span>
-        </div>
-
-        <div class="field">
-          <label for="sampleHandle">Handle</label>
-          <input id="sampleHandle" type="text" maxlength="22" value="lizardyness" />
-        </div>
-
-        <div class="field three-col">
-          <div>
-            <label for="sampleLevel">Level</label>
-            <input id="sampleLevel" type="number" min="0" max="999" value="24" />
-          </div>
-          <div>
-            <label for="sampleXp">XP</label>
-            <input id="sampleXp" type="number" min="0" max="999999" value="1650" />
-          </div>
-          <div>
-            <label for="sampleNeeded">Needed</label>
-            <input id="sampleNeeded" type="number" min="1" max="999999" value="2500" />
-          </div>
-        </div>
-
-        <div class="field two-col">
-          <div>
-            <label for="sampleRank">Rank</label>
-            <input id="sampleRank" type="text" maxlength="12" value="4" />
-          </div>
-          <div style="display:flex;align-items:flex-end;">
-            <button class="btn-ghost" id="clearMediaBtn" type="button" style="width:100%;">Clear Media</button>
-          </div>
-        </div>
-      </section>
     </div>
 
     <div class="actions">
       <button class="btn-primary" id="saveBtn" type="button">Save Rank Card</button>
+      <button class="btn-secondary" id="revertBtn" type="button" disabled>Revert Saved</button>
+      <button class="btn-secondary" id="shareBtn" type="button">Copy Share Link</button>
       <button class="btn-secondary" id="downloadBtn" type="button">Download PNG</button>
       <button class="btn-ghost" id="resetBtn" type="button">Reset Defaults</button>
     </div>
     <div class="status" id="statusMsg" role="status" aria-live="polite"></div>
-
-    <details class="debug-box" id="debugBox">
-      <summary>
-        <span>Bot Debug Logs</span>
-        <span id="debugCount" style="color: var(--muted); font-size: 0.8rem;">0 queued</span>
-      </summary>
-      <div class="debug-controls">
-        <button class="btn-secondary" id="flushLogsBtn" type="button">Flush Logs to Bot</button>
-        <button class="btn-ghost" id="clearLogsBtn" type="button">Clear Console</button>
-      </div>
-      <pre class="debug-log" id="debugLog"></pre>
-    </details>
   </div>
 
   <script>
     const API_BASE = (window.__VBR_API_BASE__ || '').replace(/\/$/, '');
     const params = new URLSearchParams(location.search);
     const GUILD_ID = params.get('guildId') || '1024744333250920510';
-    const SESSION_ID = `card_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
     const DEFAULTS = {
       xpBarColor: '#00D4FF',
       fontColor: '#F8FAFC',
       bgColor: '#071324',
       bgImageUrl: '',
+      bgFit: 'cover',
+      focalY: 0.5,
       scrim: 0.52,
+      barStyle: 'gradient',
+      ringStyle: 'accent',
+      showGrid: true,
       showWatermark: true,
-      wingBlend: true
+      showGlow: true
     };
 
     const PRESETS = {
-      ocean: { xpBarColor: '#00D4FF', fontColor: '#F8FAFC', bgColor: '#071324' },
-      gold: { xpBarColor: '#FFD700', fontColor: '#FFFBEB', bgColor: '#1B1404' },
-      crimson: { xpBarColor: '#FF4B4B', fontColor: '#FFF1F2', bgColor: '#1E0910' },
-      volt: { xpBarColor: '#34D399', fontColor: '#ECFDF5', bgColor: '#051E19' }
+      ocean: { xpBarColor: '#00D4FF', fontColor: '#F8FAFC', bgColor: '#071324', barStyle: 'gradient', ringStyle: 'accent' },
+      gold: { xpBarColor: '#FFD700', fontColor: '#FFFBEB', bgColor: '#1B1404', barStyle: 'gradient', ringStyle: 'gold' },
+      crimson: { xpBarColor: '#FF4B4B', fontColor: '#FFF1F2', bgColor: '#1E0910', barStyle: 'striped', ringStyle: 'double' },
+      volt: { xpBarColor: '#34D399', fontColor: '#ECFDF5', bgColor: '#051E19', barStyle: 'solid', ringStyle: 'accent' }
     };
 
     const els = {
@@ -602,23 +583,29 @@
       xpBarHex: document.getElementById('xpBarHex'),
       fontColor: document.getElementById('fontColor'),
       fontHex: document.getElementById('fontHex'),
+      barStyle: document.getElementById('barStyle'),
+      ringStyle: document.getElementById('ringStyle'),
+      showGrid: document.getElementById('showGrid'),
       showWatermark: document.getElementById('showWatermark'),
-      wingBlend: document.getElementById('wingBlend'),
+      showGlow: document.getElementById('showGlow'),
+      sampleHandle: document.getElementById('sampleHandle'),
+      sampleRank: document.getElementById('sampleRank'),
+      sampleLevel: document.getElementById('sampleLevel'),
+      sampleXp: document.getElementById('sampleXp'),
       bgColor: document.getElementById('bgColor'),
       bgHex: document.getElementById('bgHex'),
       bgUrl: document.getElementById('bgUrl'),
       bgFile: document.getElementById('bgFile'),
+      bgFit: document.getElementById('bgFit'),
+      focalSlider: document.getElementById('focalSlider'),
+      focalVal: document.getElementById('focalVal'),
       scrimSlider: document.getElementById('scrimSlider'),
       scrimVal: document.getElementById('scrimVal'),
-      sampleHandle: document.getElementById('sampleHandle'),
-      sampleLevel: document.getElementById('sampleLevel'),
-      sampleXp: document.getElementById('sampleXp'),
-      sampleNeeded: document.getElementById('sampleNeeded'),
-      sampleRank: document.getElementById('sampleRank'),
-      clearMediaBtn: document.getElementById('clearMediaBtn'),
       boosterPanel: document.getElementById('boosterPanel'),
       boosterBadge: document.getElementById('boosterBadge'),
       saveBtn: document.getElementById('saveBtn'),
+      revertBtn: document.getElementById('revertBtn'),
+      shareBtn: document.getElementById('shareBtn'),
       downloadBtn: document.getElementById('downloadBtn'),
       resetBtn: document.getElementById('resetBtn'),
       statusMsg: document.getElementById('statusMsg'),
@@ -627,10 +614,7 @@
       stepId: document.getElementById('stepId'),
       stepStyle: document.getElementById('stepStyle'),
       stepSave: document.getElementById('stepSave'),
-      debugCount: document.getElementById('debugCount'),
-      debugLog: document.getElementById('debugLog'),
-      flushLogsBtn: document.getElementById('flushLogsBtn'),
-      clearLogsBtn: document.getElementById('clearLogsBtn')
+      dirtyBadge: document.getElementById('dirtyBadge')
     };
 
     const state = {
@@ -643,83 +627,27 @@
       isBooster: false,
       loaded: false,
       saved: false,
+      dirty: false,
+      lastSavedConfig: null,
       previewImage: null
     };
-
-    const logQueue = [];
-    let flushTimer = null;
-
-    function updateDebugUi(line = '') {
-      els.debugCount.textContent = `${logQueue.length} queued`;
-      if (line) {
-        els.debugLog.textContent = `${els.debugLog.textContent}${els.debugLog.textContent ? '\n' : ''}${line}`.slice(-8000);
-        els.debugLog.scrollTop = els.debugLog.scrollHeight;
-      }
-    }
-
-    function sendDebugLog(level, step, details = undefined) {
-      const entry = {
-        timestamp: new Date().toISOString(),
-        level,
-        step,
-        details: details === undefined ? undefined : {
-          ...details,
-          guildId: GUILD_ID,
-          discordId: els.discordId.value.trim() || null
-        }
-      };
-      logQueue.push(entry);
-      updateDebugUi(`[${entry.timestamp.slice(11, 23)}][${level.toUpperCase()}] ${step}`);
-
-      clearTimeout(flushTimer);
-      if (logQueue.length >= 10 || level === 'error') {
-        flushDebugLogs();
-      } else {
-        flushTimer = setTimeout(flushDebugLogs, 1200);
-      }
-    }
-
-    async function flushDebugLogs(useBeacon = false) {
-      if (!logQueue.length) return;
-      const batch = logQueue.splice(0, 50);
-      updateDebugUi();
-
-      const payload = JSON.stringify({
-        page: 'card.html',
-        sessionId: SESSION_ID,
-        entries: batch
-      });
-
-      const endpoint = `${API_BASE}/api/client-logs`;
-      if (useBeacon && navigator.sendBeacon) {
-        navigator.sendBeacon(endpoint, new Blob([payload], { type: 'application/json' }));
-        return;
-      }
-
-      try {
-        await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-          keepalive: true
-        });
-      } catch (_) {
-        logQueue.unshift(...batch);
-        updateDebugUi();
-      }
-    }
-
-    window.addEventListener('error', (ev) => {
-      sendDebugLog('error', 'window.error', { message: ev.message, line: ev.lineno });
-    });
-    window.addEventListener('unhandledrejection', (ev) => {
-      sendDebugLog('error', 'unhandledrejection', { reason: String(ev.reason || 'unknown') });
-    });
-    window.addEventListener('pagehide', () => flushDebugLogs(true));
 
     function setStatus(msg, tone = '') {
       els.statusMsg.textContent = msg;
       els.statusMsg.className = `status ${tone}`.trim();
+    }
+
+    function markDirty() {
+      state.dirty = true;
+      state.saved = false;
+      els.dirtyBadge.hidden = false;
+      updateStepper();
+    }
+
+    function clearDirty() {
+      state.dirty = false;
+      els.dirtyBadge.hidden = true;
+      updateStepper();
     }
 
     function updateStepper() {
@@ -727,7 +655,8 @@
       els.stepId.classList.toggle('done', state.loaded);
       els.stepId.classList.toggle('active', !state.loaded && hasValidId);
       els.stepStyle.classList.toggle('active', state.loaded && !state.saved);
-      els.stepSave.classList.toggle('done', state.saved);
+      els.stepSave.classList.toggle('done', state.saved && !state.dirty);
+      els.revertBtn.disabled = !state.lastSavedConfig;
     }
 
     function relativeLuminance(hex) {
@@ -769,10 +698,7 @@
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
-        img.onerror = () => {
-          sendDebugLog('warn', 'bg_image_load_failed', { src });
-          resolve(null);
-        };
+        img.onerror = () => resolve(null);
         img.src = src;
       });
     }
@@ -788,13 +714,44 @@
       ctx.closePath();
     }
 
-    function drawCoverImage(ctx, img, width, height) {
+    function drawFittedImage(ctx, img, width, height) {
+      if (state.bgFit === 'contain') {
+        const scale = Math.min(width / img.width, height / img.height);
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+        ctx.drawImage(img, (width - dw) / 2, (height - dh) / 2, dw, dh);
+        return;
+      }
       const scale = Math.max(width / img.width, height / img.height);
       const dw = img.width * scale;
       const dh = img.height * scale;
       const dx = (width - dw) / 2;
-      const dy = (height - dh) / 2;
+      const dy = (height - dh) * state.focalY;
       ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    function makeBarFill(ctx, barX, barY, fillW, barH) {
+      if (state.barStyle === 'solid') return state.xpBarColor;
+      if (state.barStyle === 'striped') {
+        const pCanvas = document.createElement('canvas');
+        pCanvas.width = 16;
+        pCanvas.height = 16;
+        const pctx = pCanvas.getContext('2d');
+        pctx.fillStyle = state.xpBarColor;
+        pctx.fillRect(0, 0, 16, 16);
+        pctx.strokeStyle = 'rgba(7, 15, 28, 0.35)';
+        pctx.lineWidth = 4;
+        pctx.beginPath();
+        pctx.moveTo(-4, 16);
+        pctx.lineTo(16, -4);
+        pctx.stroke();
+        return ctx.createPattern(pCanvas, 'repeat');
+      }
+      const barGrad = ctx.createLinearGradient(barX, barY, barX + Math.max(fillW, 1), barY);
+      barGrad.addColorStop(0, '#1e90d8');
+      barGrad.addColorStop(0.55, state.xpBarColor);
+      barGrad.addColorStop(1, '#FFD700');
+      return barGrad;
     }
 
     function renderPreview() {
@@ -811,9 +768,36 @@
 
       if (state.isBooster && state.previewImage) {
         ctx.save();
-        drawCoverImage(ctx, state.previewImage, width, height);
+        drawFittedImage(ctx, state.previewImage, width, height);
         ctx.fillStyle = `rgba(6, 13, 24, ${state.scrim})`;
         ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+
+      if (state.showGlow) {
+        const glow = ctx.createRadialGradient(250, 210, 12, 250, 210, 420);
+        glow.addColorStop(0, 'rgba(0, 212, 255, 0.2)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      if (state.showGrid) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+        ctx.lineWidth = 1;
+        for (let x = 440; x < 840; x += 22) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x - 24, height);
+          ctx.stroke();
+        }
+        for (let y = 26; y < height; y += 26) {
+          ctx.beginPath();
+          ctx.moveTo(420, y);
+          ctx.lineTo(860, y);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -827,15 +811,11 @@
       ctx.lineTo(width, height);
       ctx.lineTo(wingBotX, height);
       ctx.closePath();
-      if (state.wingBlend) {
-        const wingGrad = ctx.createLinearGradient(wingTopX, 0, width, height);
-        wingGrad.addColorStop(0, state.xpBarColor);
-        wingGrad.addColorStop(0.6, '#1e90d8');
-        wingGrad.addColorStop(1, '#0ea5e9');
-        ctx.fillStyle = wingGrad;
-      } else {
-        ctx.fillStyle = state.xpBarColor;
-      }
+      const wingGrad = ctx.createLinearGradient(wingTopX, 0, width, height);
+      wingGrad.addColorStop(0, state.xpBarColor);
+      wingGrad.addColorStop(0.6, '#1e90d8');
+      wingGrad.addColorStop(1, '#0ea5e9');
+      ctx.fillStyle = wingGrad;
       ctx.fill();
 
       ctx.strokeStyle = '#FFD700';
@@ -859,35 +839,45 @@
       const avatarSize = 128;
       const avatarX = 38;
       const avatarY = (height - avatarSize) / 2;
+      const cx = avatarX + avatarSize / 2;
+      const cy = avatarY + avatarSize / 2;
+      const ringColor = state.ringStyle === 'gold' ? '#FFD700' : state.xpBarColor;
+
       ctx.save();
       ctx.beginPath();
-      ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2 + 6, 0, Math.PI * 2);
-      ctx.fillStyle = state.xpBarColor;
+      ctx.arc(cx, cy, avatarSize / 2 + 6, 0, Math.PI * 2);
+      ctx.fillStyle = ringColor;
       ctx.fill();
+      if (state.ringStyle === 'double') {
+        ctx.beginPath();
+        ctx.arc(cx, cy, avatarSize / 2 + 11, 0, Math.PI * 2);
+        ctx.strokeStyle = '#FFD700';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+      ctx.arc(cx, cy, avatarSize / 2, 0, Math.PI * 2);
       ctx.fillStyle = '#1e293b';
       ctx.fill();
       ctx.restore();
 
       const textX = 196;
       const maxDarkRight = wingTopX - 36;
-      const handle = `@${String(state.username || 'player').slice(0, 22)}`;
+      const rawHandle = `@${String(state.username || 'player').slice(0, 22)}`;
+      const handle = rawHandle.length > 18 ? `${rawHandle.slice(0, 17)}…` : rawHandle;
 
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = state.fontColor;
       ctx.font = 'bold 38px sans-serif';
-      const fittedHandle = handle.length > 18 ? `${handle.slice(0, 17)}…` : handle;
-      ctx.fillText(fittedHandle, textX, 76);
+      ctx.fillText(handle, textX, 76);
 
       ctx.fillStyle = '#FFD700';
-      ctx.fillRect(textX, 90, Math.min(maxDarkRight - textX, Math.max(150, ctx.measureText(fittedHandle).width)), 3.5);
+      ctx.fillRect(textX, 90, Math.min(maxDarkRight - textX, Math.max(150, ctx.measureText(handle).width)), 3.5);
 
       ctx.fillStyle = state.fontColor;
       ctx.font = 'bold 23px sans-serif';
-      const cleanRank = String(state.rank || 'Unranked').replace(/^#/, '');
-      ctx.fillText(`Level: ${state.level}   XP: ${state.xp} / ${state.neededXP}   Rank: ${cleanRank}`, textX, 136);
+      ctx.fillText(`Level: ${state.level}   XP: ${state.xp} / ${state.neededXP}   Rank: ${state.rank}`, textX, 136);
 
       const barX = textX;
       const barY = 164;
@@ -904,9 +894,14 @@
       ctx.stroke();
 
       if (pct > 0) {
-        roundRect(ctx, barX, barY, Math.max(barH, Math.round(barW * pct)), barH, barH / 2);
-        ctx.fillStyle = state.xpBarColor;
+        const fillW = Math.max(barH, Math.round(barW * pct));
+        ctx.save();
+        roundRect(ctx, barX, barY, barW, barH, barH / 2);
+        ctx.clip();
+        roundRect(ctx, barX, barY, fillW, barH, barH / 2);
+        ctx.fillStyle = makeBarFill(ctx, barX, barY, fillW, barH);
         ctx.fill();
+        ctx.restore();
       }
 
       ctx.fillStyle = state.fontColor;
@@ -924,26 +919,30 @@
       els.xpBarHex.value = state.xpBarColor;
       els.fontColor.value = state.fontColor;
       els.fontHex.value = state.fontColor;
+      els.barStyle.value = state.barStyle;
+      els.ringStyle.value = state.ringStyle;
+      els.showGrid.checked = state.showGrid;
+      els.showWatermark.checked = state.showWatermark;
+      els.showGlow.checked = state.showGlow;
       els.bgColor.value = state.bgColor;
       els.bgHex.value = state.bgColor;
       els.bgUrl.value = state.bgImageUrl;
+      els.bgFit.value = state.bgFit;
+      els.focalSlider.value = String(Math.round(state.focalY * 100));
+      els.focalVal.textContent = `${Math.round(state.focalY * 100)}%`;
       els.scrimSlider.value = String(Math.round(state.scrim * 100));
       els.scrimVal.textContent = `${Math.round(state.scrim * 100)}%`;
-      els.showWatermark.checked = Boolean(state.showWatermark);
-      els.wingBlend.checked = Boolean(state.wingBlend);
       els.sampleHandle.value = state.username;
+      els.sampleRank.value = state.rank;
       els.sampleLevel.value = String(state.level);
       els.sampleXp.value = String(state.xp);
-      els.sampleNeeded.value = String(state.neededXP);
-      els.sampleRank.value = String(state.rank);
     }
 
     function bindColorPair(picker, hexInput, key) {
       picker.addEventListener('input', () => {
         state[key] = picker.value.toUpperCase();
         hexInput.value = state[key];
-        state.saved = false;
-        updateStepper();
+        markDirty();
         renderPreview();
       });
       hexInput.addEventListener('change', () => {
@@ -951,10 +950,8 @@
         if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
           state[key] = val.toUpperCase();
           picker.value = state[key];
-          state.saved = false;
-          updateStepper();
+          markDirty();
           renderPreview();
-          sendDebugLog('log', 'color_changed', { key, value: state[key] });
         }
       });
     }
@@ -963,38 +960,45 @@
     bindColorPair(els.fontColor, els.fontHex, 'fontColor');
     bindColorPair(els.bgColor, els.bgHex, 'bgColor');
 
-    els.showWatermark.addEventListener('change', () => {
-      state.showWatermark = els.showWatermark.checked;
-      renderPreview();
-      sendDebugLog('log', 'watermark_toggled', { enabled: state.showWatermark });
-    });
+    els.barStyle.addEventListener('change', () => { state.barStyle = els.barStyle.value; markDirty(); renderPreview(); });
+    els.ringStyle.addEventListener('change', () => { state.ringStyle = els.ringStyle.value; markDirty(); renderPreview(); });
+    els.showGrid.addEventListener('change', () => { state.showGrid = els.showGrid.checked; markDirty(); renderPreview(); });
+    els.showWatermark.addEventListener('change', () => { state.showWatermark = els.showWatermark.checked; markDirty(); renderPreview(); });
+    els.showGlow.addEventListener('change', () => { state.showGlow = els.showGlow.checked; markDirty(); renderPreview(); });
+    els.bgFit.addEventListener('change', () => { state.bgFit = els.bgFit.value; markDirty(); renderPreview(); });
 
-    els.wingBlend.addEventListener('change', () => {
-      state.wingBlend = els.wingBlend.checked;
+    els.focalSlider.addEventListener('input', () => {
+      state.focalY = Number(els.focalSlider.value) / 100;
+      els.focalVal.textContent = `${els.focalSlider.value}%`;
+      markDirty();
       renderPreview();
-      sendDebugLog('log', 'wing_blend_toggled', { enabled: state.wingBlend });
-    });
-
-    document.querySelectorAll('[data-preset]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const name = btn.dataset.preset;
-        const p = PRESETS[name];
-        if (!p) return;
-        state.xpBarColor = p.xpBarColor;
-        state.fontColor = p.fontColor;
-        if (state.isBooster) state.bgColor = p.bgColor;
-        syncInputsFromState();
-        state.saved = false;
-        updateStepper();
-        renderPreview();
-        sendDebugLog('log', 'preset_applied', { preset: name });
-      });
     });
 
     els.scrimSlider.addEventListener('input', () => {
       state.scrim = Number(els.scrimSlider.value) / 100;
       els.scrimVal.textContent = `${els.scrimSlider.value}%`;
+      markDirty();
       renderPreview();
+    });
+
+    els.sampleHandle.addEventListener('input', () => { state.username = els.sampleHandle.value || 'player'; renderPreview(); });
+    els.sampleRank.addEventListener('input', () => { state.rank = els.sampleRank.value || 'Unranked'; renderPreview(); });
+    els.sampleLevel.addEventListener('input', () => { state.level = Math.max(0, Number(els.sampleLevel.value) || 0); renderPreview(); });
+    els.sampleXp.addEventListener('input', () => { state.xp = Math.max(0, Number(els.sampleXp.value) || 0); renderPreview(); });
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        state.xpBarColor = p.xpBarColor;
+        state.fontColor = p.fontColor;
+        state.barStyle = p.barStyle;
+        state.ringStyle = p.ringStyle;
+        if (state.isBooster) state.bgColor = p.bgColor;
+        syncInputsFromState();
+        markDirty();
+        renderPreview();
+      });
     });
 
     els.bgUrl.addEventListener('change', async () => {
@@ -1002,15 +1006,12 @@
       const raw = els.bgUrl.value.trim();
       if (raw && !raw.startsWith('https://')) {
         setStatus('Use an https:// URL for saved backgrounds.', 'err');
-        sendDebugLog('warn', 'invalid_bg_url', { raw });
         return;
       }
       state.bgImageUrl = raw;
       state.previewImage = await loadImage(raw);
-      state.saved = false;
-      updateStepper();
+      markDirty();
       renderPreview();
-      sendDebugLog('log', 'bg_url_updated', { hasUrl: Boolean(raw) });
     });
 
     els.bgFile.addEventListener('change', () => {
@@ -1021,36 +1022,10 @@
       reader.onload = async () => {
         state.previewImage = await loadImage(reader.result);
         renderPreview();
-        setStatus('Local preview loaded (not uploaded to server).');
-        sendDebugLog('log', 'bg_local_preview', { name: file.name, size: file.size });
+        setStatus('Local preview loaded (paste an https:// URL to save for /level).');
       };
       reader.readAsDataURL(file);
     });
-
-    els.clearMediaBtn.addEventListener('click', () => {
-      state.bgImageUrl = '';
-      state.previewImage = null;
-      els.bgUrl.value = '';
-      els.bgFile.value = '';
-      state.saved = false;
-      updateStepper();
-      renderPreview();
-      sendDebugLog('log', 'media_cleared');
-    });
-
-    for (const [el, key, isNum] of [
-      [els.sampleHandle, 'username', false],
-      [els.sampleLevel, 'level', true],
-      [els.sampleXp, 'xp', true],
-      [els.sampleNeeded, 'neededXP', true],
-      [els.sampleRank, 'rank', false]
-    ]) {
-      el.addEventListener('input', () => {
-        state[key] = isNum ? Math.max(0, Number(el.value) || 0) : el.value;
-        if (key === 'neededXP') state.neededXP = Math.max(1, state.neededXP);
-        renderPreview();
-      });
-    }
 
     async function loadUserCardConfig() {
       const discordId = els.discordId.value.trim();
@@ -1065,33 +1040,39 @@
       els.loadBtn.disabled = true;
       els.linkState.textContent = 'Checking…';
       setStatus('Loading profile and Booster status…');
-      sendDebugLog('log', 'load_rank_card_start');
 
       try {
         const res = await fetch(`${API_BASE}/api/rank-card?guildId=${encodeURIComponent(GUILD_ID)}&discordId=${encodeURIComponent(discordId)}`);
         const data = await res.json();
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || 'Unable to load rank card.');
-        }
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Unable to load rank card.');
 
         state.loaded = true;
         els.linkState.textContent = data.isBooster ? 'Booster' : 'Standard';
         setBoosterState(Boolean(data.isBooster));
 
         if (data.card) {
-          state.xpBarColor = data.card.xpBarColor || DEFAULTS.xpBarColor;
-          state.fontColor = data.card.fontColor || DEFAULTS.fontColor;
-          if (data.isBooster) {
-            state.bgColor = data.card.bgColor || DEFAULTS.bgColor;
-            state.bgImageUrl = data.card.bgImageUrl || '';
-            state.previewImage = await loadImage(state.bgImageUrl);
-          }
+          Object.assign(state, {
+            xpBarColor: data.card.xpBarColor || DEFAULTS.xpBarColor,
+            fontColor: data.card.fontColor || DEFAULTS.fontColor,
+            barStyle: data.card.barStyle || DEFAULTS.barStyle,
+            ringStyle: data.card.ringStyle || DEFAULTS.ringStyle,
+            showGrid: data.card.showGrid ?? DEFAULTS.showGrid,
+            showWatermark: data.card.showWatermark ?? DEFAULTS.showWatermark,
+            showGlow: data.card.showGlow ?? DEFAULTS.showGlow,
+            bgFit: data.card.bgFit || DEFAULTS.bgFit,
+            focalY: typeof data.card.focalY === 'number' ? data.card.focalY : DEFAULTS.focalY,
+            scrim: typeof data.card.scrim === 'number' ? data.card.scrim : DEFAULTS.scrim,
+            bgColor: data.isBooster ? (data.card.bgColor || DEFAULTS.bgColor) : DEFAULTS.bgColor,
+            bgImageUrl: data.isBooster ? (data.card.bgImageUrl || '') : ''
+          });
+          state.lastSavedConfig = { ...state };
+          state.previewImage = await loadImage(state.bgImageUrl);
           syncInputsFromState();
         }
 
+        clearDirty();
         els.previewNote.textContent = `Loaded settings for ${discordId}.`;
         setStatus('Profile loaded.', 'ok');
-        sendDebugLog('log', 'load_rank_card_ok', { isBooster: Boolean(data.isBooster) });
       } catch (err) {
         const cached = localStorage.getItem(`vbr_card_draft_${discordId}`);
         if (cached) {
@@ -1102,7 +1083,6 @@
         }
         els.linkState.textContent = 'Offline';
         setStatus(`Could not reach API (${err.message}). Using local preview.`, 'err');
-        sendDebugLog('error', 'load_rank_card_failed', { message: err.message });
       } finally {
         els.loadBtn.disabled = false;
         updateStepper();
@@ -1127,7 +1107,6 @@
       const discordId = els.discordId.value.trim();
       if (!/^\d{17,20}$/.test(discordId)) {
         setStatus('Enter a valid 17–20 digit Discord User ID first.', 'err');
-        sendDebugLog('warn', 'save_blocked_invalid_id');
         return;
       }
 
@@ -1136,19 +1115,21 @@
         discordId,
         xpBarColor: state.xpBarColor,
         fontColor: state.fontColor,
+        barStyle: state.barStyle,
+        ringStyle: state.ringStyle,
+        showGrid: state.showGrid,
+        showWatermark: state.showWatermark,
+        showGlow: state.showGlow,
+        bgFit: state.bgFit,
+        focalY: state.focalY,
+        scrim: state.scrim,
         bgColor: state.isBooster ? state.bgColor : null,
         bgImageUrl: state.isBooster ? state.bgImageUrl : null
       };
 
-      localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify({
-        ...payload,
-        scrim: state.scrim,
-        showWatermark: state.showWatermark,
-        wingBlend: state.wingBlend
-      }));
+      localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload));
       els.saveBtn.disabled = true;
       setStatus('Saving rank card…');
-      sendDebugLog('log', 'save_rank_card_start', { isBooster: state.isBooster });
 
       try {
         const res = await fetch(`${API_BASE}/api/rank-card`, {
@@ -1157,20 +1138,40 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || 'Failed to save rank card.');
-        }
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to save rank card.');
 
         setBoosterState(Boolean(data.isBooster));
+        state.lastSavedConfig = { ...state };
         state.saved = true;
-        updateStepper();
+        clearDirty();
         setStatus('Saved! Your next /level card will use these settings.', 'ok');
-        sendDebugLog('log', 'save_rank_card_ok', { isBooster: Boolean(data.isBooster) });
       } catch (err) {
         setStatus(`Save error: ${err.message}`, 'err');
-        sendDebugLog('error', 'save_rank_card_failed', { message: err.message });
       } finally {
         els.saveBtn.disabled = false;
+      }
+    });
+
+    els.revertBtn.addEventListener('click', async () => {
+      if (!state.lastSavedConfig) return;
+      Object.assign(state, state.lastSavedConfig);
+      state.previewImage = await loadImage(state.bgImageUrl);
+      syncInputsFromState();
+      clearDirty();
+      renderPreview();
+      setStatus('Reverted to last saved server configuration.');
+    });
+
+    els.shareBtn.addEventListener('click', async () => {
+      const id = els.discordId.value.trim();
+      const url = new URL(location.href);
+      url.searchParams.set('guildId', GUILD_ID);
+      if (/^\d{17,20}$/.test(id)) url.searchParams.set('discordId', id);
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        setStatus('Share link copied to clipboard.', 'ok');
+      } catch (_) {
+        setStatus(url.toString());
       }
     });
 
@@ -1179,27 +1180,17 @@
       link.download = `vbr-rank-card-${state.username}.png`;
       link.href = els.canvas.toDataURL('image/png');
       link.click();
-      sendDebugLog('log', 'png_downloaded');
     });
 
     els.resetBtn.addEventListener('click', () => {
-      Object.assign(state, DEFAULTS, { previewImage: null, saved: false });
+      Object.assign(state, DEFAULTS, { previewImage: null });
       els.bgFile.value = '';
       syncInputsFromState();
-      updateStepper();
+      markDirty();
       renderPreview();
       setStatus('Reset to default preview.');
-      sendDebugLog('log', 'reset_defaults');
     });
 
-    els.flushLogsBtn.addEventListener('click', () => flushDebugLogs(false));
-    els.clearLogsBtn.addEventListener('click', () => {
-      logQueue.length = 0;
-      els.debugLog.textContent = '';
-      updateDebugUi();
-    });
-
-    sendDebugLog('log', 'page_init', { hasApiBase: Boolean(API_BASE) });
     const initialId = params.get('discordId') || sessionStorage.getItem('vbr_card_discord_id') || '';
     if (initialId) {
       els.discordId.value = initialId;
