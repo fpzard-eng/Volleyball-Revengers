@@ -696,33 +696,6 @@
             opacity: 0.78;
         }
 
-        /* Easter Egg */
-        #lizard-container {
-            position: fixed;
-            bottom: 30px;
-            left: -100px;
-            font-size: 2.5rem;
-            z-index: 10000;
-            pointer-events: none;
-            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
-            opacity: 0;
-        }
-
-        .crawl-active {
-            animation: crawlScreen 12s linear forwards, wobble 0.4s infinite alternate ease-in-out;
-            opacity: 1 !important;
-        }
-
-        @keyframes crawlScreen {
-            0% { left: -100px; transform: scaleX(-1); }
-            100% { left: 110vw; transform: scaleX(-1); }
-        }
-
-        @keyframes wobble {
-            0% { transform: scaleX(-1) translateY(0) rotate(-5deg); }
-            100% { transform: scaleX(-1) translateY(-8px) rotate(5deg); }
-        }
-
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
@@ -859,8 +832,6 @@
         <div class="copyright">&copy; 2026 Lizard Society. All rights reserved.</div>
     </footer>
 
-    <div id="lizard-container" aria-hidden="true">🦎</div>
-
     <script>
         const API_BASE = "https://vbr-assistant-coach.onrender.com";
 
@@ -984,19 +955,6 @@
         }
 
         window.onload = () => fetchLeaderboard(currentStatistic);
-
-        // Easter Egg: Lizard Crawler
-        const lizardContainer = document.getElementById('lizard-container');
-        function triggerLizardCrawl() {
-            lizardContainer.classList.add('crawl-active');
-            setTimeout(() => {
-                lizardContainer.classList.remove('crawl-active');
-            }, 12000);
-
-            const nextCrawlTime = Math.random() * 45000 + 45000;
-            setTimeout(triggerLizardCrawl, nextCrawlTime);
-        }
-        setTimeout(triggerLizardCrawl, 20000);
     </script>
 </body>
 </html>
