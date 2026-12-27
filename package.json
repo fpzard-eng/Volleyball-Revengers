@@ -7,6 +7,7 @@
     "start": "node bot.js"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^0.1.77",
     "discord.js": "^14.14.1",
     "dotenv": "^16.4.5",
     "playfab-sdk": "^2.112.240213"
