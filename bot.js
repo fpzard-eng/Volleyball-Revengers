@@ -3164,25 +3164,10 @@ client.on('interactionCreate', async (interaction) => {
                 Assists: '#38BDF8'
             };
 
-            const topEntry = rows[0];
-            const topSummary = topEntry
-                ? (boardType === 'Level'
-                    ? `👑 **#1:** @${String(topEntry.name || 'Player').replace(/^@/, '')} — **LVL ${topEntry.level ?? 0}**`
-                    : `👑 **#1:** **${topEntry.name || 'Player'}** — **${topEntry.valueText || '0'}**`)
-                : '*No entries recorded yet.*';
-
             const lbEmbed = new EmbedBuilder()
-                .setTitle(`🏆 Top 10 Leaderboard • ${boardType}`)
-                .setDescription(topSummary)
+                .setTitle(`# 🏆 ${boardType} Leaderboard`)
                 .setColor(boardColors[boardType] || '#FFD700')
                 .setImage(`attachment://${fileName}`)
-                .setFooter({
-                    text: boardType === 'Level'
-                        ? 'Volleyball Revengers • Server Level Standings'
-                        : 'Volleyball Revengers • Official PlayFab Leaderboards'
-                })
-                .setTimestamp();
-
             return interaction.editReply({ embeds: [lbEmbed], files: [lbAttachment] });
         }
         
