@@ -567,19 +567,36 @@ async function renderLevelRankCard({
     level,
     xp,
     neededXP,
-    rankText
+    rankText,
+    cardConfig = RANK_CARD_DEFAULTS
 }) {
     const width = 1000;
     const height = 240;
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
+    const xpBarColor = normalizeHexColor(cardConfig?.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor);
+    const fontColor = normalizeHexColor(cardConfig?.fontColor, RANK_CARD_DEFAULTS.fontColor);
+    const bgColor = normalizeHexColor(cardConfig?.bgColor, RANK_CARD_DEFAULTS.bgColor);
+    const bgImageUrl = sanitizeHttpsImageUrl(cardConfig?.bgImageUrl);
+
     const skyGrad = ctx.createLinearGradient(0, 0, width, height);
-    skyGrad.addColorStop(0, '#071324');
+    skyGrad.addColorStop(0, bgColor);
     skyGrad.addColorStop(0.55, '#0E223D');
     skyGrad.addColorStop(1, '#142F52');
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
+
+    if (bgImageUrl) {
+        const customBg = await fetchAvatarSafe(bgImageUrl);
+        if (customBg) {
+            ctx.save();
+            ctx.drawImage(customBg, 0, 0, width, height);
+            ctx.fillStyle = 'rgba(6, 13, 24, 0.52)';
+            ctx.fillRect(0, 0, width, height);
+            ctx.restore();
+        }
+    }
 
     const horizonGlow = ctx.createRadialGradient(250, 210, 12, 250, 210, 420);
     horizonGlow.addColorStop(0, 'rgba(0, 212, 255, 0.22)');
@@ -616,7 +633,7 @@ async function renderLevelRankCard({
     ctx.lineTo(wingBotX, height);
     ctx.closePath();
     const wingGrad = ctx.createLinearGradient(wingTopX, 0, width, height);
-    wingGrad.addColorStop(0, '#00D4FF');
+    wingGrad.addColorStop(0, xpBarColor);
     wingGrad.addColorStop(0.6, '#1E90D8');
     wingGrad.addColorStop(1, '#0EA5E9');
     ctx.fillStyle = wingGrad;
@@ -648,7 +665,7 @@ async function renderLevelRankCard({
     const avatarSize = 128;
     const avatarX = 38;
     const avatarY = (height - avatarSize) / 2;
-    await drawCircularAvatar(ctx, user, avatarX, avatarY, avatarSize, '#00D4FF');
+    await drawCircularAvatar(ctx, user, avatarX, avatarY, avatarSize, xpBarColor);
 
     const textX = 196;
     const maxDarkRight = wingTopX - 36;
@@ -656,7 +673,7 @@ async function renderLevelRankCard({
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#F8FAFC';
+    ctx.fillStyle = fontColor;
     ctx.font = 'bold 38px Sans';
     const fittedHandle = handle.length > 18 ? `${handle.slice(0, 17)}…` : handle;
     ctx.fillText(fittedHandle, textX, 76);
@@ -670,7 +687,7 @@ async function renderLevelRankCard({
     const cleanRank = String(rankText || 'Unranked').replace(/^#/, '');
     const statsLine = `Level: ${level}   XP: ${formatCompactXP(safeXp)} / ${formatCompactXP(safeNeeded)}   Rank: ${cleanRank}`;
 
-    ctx.fillStyle = '#E2E8F0';
+    ctx.fillStyle = fontColor;
     ctx.font = 'bold 23px Sans';
     ctx.fillText(statsLine, textX, 136);
 
@@ -697,14 +714,14 @@ async function renderLevelRankCard({
         drawRoundedRectPath(ctx, barX, barY, fillW, barH, barH / 2);
         const barGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
         barGrad.addColorStop(0, '#1E90D8');
-        barGrad.addColorStop(0.55, '#00D4FF');
+        barGrad.addColorStop(0.55, xpBarColor);
         barGrad.addColorStop(1, '#FFD700');
         ctx.fillStyle = barGrad;
         ctx.fill();
         ctx.restore();
     }
 
-    ctx.fillStyle = '#F8FAFC';
+    ctx.fillStyle = fontColor;
     ctx.font = 'bold 14px Sans';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
