@@ -3041,7 +3041,7 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.editReply({ embeds: [], files: [rankCardAttachment] });
         }
 
-                if (commandName === 'leaderboard') {
+        if (commandName === 'leaderboard') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
@@ -3121,12 +3121,16 @@ client.on('interactionCreate', async (interaction) => {
                 .setDescription(topSummary)
                 .setColor(boardColors[boardType] || '#FFD700')
                 .setImage(`attachment://${fileName}`)
-                .setFooter({'Volleyball Revengers • Official Rankings'})
+                .setFooter({
+                    text: boardType === 'Level'
+                        ? 'Volleyball Revengers • Server Level Standings'
+                        : 'Volleyball Revengers • Official PlayFab Leaderboards'
+                })
                 .setTimestamp();
 
             return interaction.editReply({ embeds: [lbEmbed], files: [lbAttachment] });
         }
-
+        
         if (commandName === 'rewards') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
