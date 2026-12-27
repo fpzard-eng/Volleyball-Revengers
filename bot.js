@@ -854,17 +854,12 @@ const commands = [
         .setName('report')
         .setDescription('Report a community member for Discord server infractions or misconduct')
         .addUserOption((opt) => opt.setName('user').setDescription('The Discord member you are reporting').setRequired(true))
-        .addStringOption((opt) => opt.setName('reason').setDescription('Select the primary reason').setRequired(true)
-            .addChoices(
-                { name: 'Harassment / Direct Messages Abuse', value: 'Harassment / Direct Messages Abuse' },
-                { name: 'Hate Speech / Discriminatory Language', value: 'Hate Speech / Discriminatory Language' },
-                { name: 'Spam / Scam / Phishing Links', value: 'Spam / Scam / Phishing Links' },
-                { name: 'Inappropriate Avatar or Profile Text', value: 'Inappropriate Avatar or Profile Text' },
-                { name: 'NSFW Content', value: 'NSFW Content' },
-                { name: 'Other Community Infraction', value: 'Other Community Infraction' }
-            ))
-        .addStringOption((opt) => opt.setName('details').setDescription('Explain what happened').setRequired(true))
-        .addAttachmentOption((opt) => opt.setName('proof').setDescription('Attach evidence screenshot').setRequired(false)),
+        .addStringOption((opt) =>
+            opt.setName('reason')
+                .setDescription('Enter the reason why you are reporting this member')
+                .setRequired(true)
+                .setMaxLength(1000)
+        ),
     new SlashCommandBuilder()
         .setName('msg')
         .setDescription('Sends custom message (Admin Only)')
@@ -2366,6 +2361,32 @@ client.on('interactionCreate', async (interaction) => {
         return interaction.editReply({ content: `✅ Successfully assigned channel <#${channelId}> to **${channelType}**!` });
     }
 
+    if (interaction.isButton() && (interaction.customId.startsWith('report_claim_') || interaction.customId.startsWith('report_resolve_'))) {
+        if (!await checkPermission(interaction, 'staff')) {
+            return interaction.reply({ content: '❌ Only staff/moderators can update report cases.', flags: [MessageFlags.Ephemeral] });
+        }
+
+        const isResolve = interaction.customId.startsWith('report_resolve_');
+        const currentEmbed = EmbedBuilder.from(interaction.message.embeds[0]);
+        const caseId = interaction.customId.replace(/^report_(claim|resolve)_/, '').slice(-8).toUpperCase();
+
+        currentEmbed
+            .setColor(isResolve ? '#2ECC71' : '#F1C40F')
+            .setFooter({
+                text: `Case #${caseId} • ${isResolve ? `Resolved by ${interaction.user.tag}` : `Claimed by ${interaction.user.tag}`}`
+            });
+
+        const updatedRow = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId(interaction.customId.replace('claim', 'claimed_noop'))
+                .setLabel(isResolve ? 'Resolved' : `Claimed by ${interaction.user.username.slice(0, 18)}`)
+                .setStyle(isResolve ? ButtonStyle.Success : ButtonStyle.Secondary)
+                .setDisabled(true)
+        );
+
+        return interaction.update({ embeds: [currentEmbed], components: isResolve ? [updatedRow] : interaction.message.components });
+    }
+
     if (!interaction.isChatInputCommand()) return;
     await interaction.deferReply({ flags: [MessageFlags.Ephemeral] }).catch(() => {});
 
@@ -2974,18 +2995,21 @@ client.on('interactionCreate', async (interaction) => {
                 components: generateSettingsActionRows()
             });
         }
-
+        
         if (commandName === 'report') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
+
             const targetUser = interaction.options.getUser('user');
-            const reason = interaction.options.getString('reason');
-            const details = interaction.options.getString('details');
-            const proofAttachment = interaction.options.getAttachment('proof');
+            const reason = interaction.options.getString('reason').trim();
 
             if (targetUser.id === interaction.user.id) {
                 return interaction.editReply({ content: '❌ You cannot file a report against yourself.' });
+            }
+
+            if (!reason) {
+                return interaction.editReply({ content: '❌ Please enter a reason for the report.' });
             }
 
             const staffChannelId = config.reportsChannelId || process.env.DISCORD_STAFF_CHANNEL_ID;
@@ -3000,26 +3024,67 @@ client.on('interactionCreate', async (interaction) => {
                 return interaction.editReply({ content: '❌ Unable to find or access the designated Reports Channel.' });
             }
 
+            const [targetMember, linkedPf] = await Promise.all([
+                interaction.guild.members.fetch(targetUser.id).catch(() => null),
+                getPlayFabUserByDiscordId(targetUser.id)
+            ]);
+
+            const caseId = interaction.id.slice(-8).toUpperCase();
+            const joinedText = targetMember?.joinedTimestamp
+                ? `<t:${Math.floor(targetMember.joinedTimestamp / 1000)}:R>`
+                : '*Not in guild cache*';
+            const pfSummary = linkedPf?.user
+                ? `\`${linkedPf.user.PlayFabId}\` (${linkedPf.user.TitleInfo?.DisplayName || 'Unknown'})`
+                : '*Unlinked*';
+
             const reportEmbed = new EmbedBuilder()
-                .setTitle('🛡️ NEW COMMUNITY REPORT')
-                .setColor('#FF9900')
+                .setAuthor({
+                    name: `Volleyball Revengers • Moderation Report #${caseId}`,
+                    iconURL: interaction.guild.iconURL({ dynamic: true }) || undefined
+                })
+                .setTitle('🛡️ Community Report Submitted')
+                .setColor('#FF6B35')
+                .setThumbnail(targetUser.displayAvatarURL({ dynamic: true }))
                 .addFields(
-                    { name: '👤 Reported Member', value: `${targetUser} (\`${targetUser.id}\`)`, inline: false },
-                    { name: '⚠️ Violation Category', value: `\`${reason}\``, inline: true },
-                    { name: '📩 Filed By', value: `${interaction.user}`, inline: true },
-                    { name: '📝 Details', value: details, inline: false }
+                    { name: '👤 Reported Member', value: `${targetUser}\n\`${targetUser.id}\``, inline: true },
+                    { name: '📩 Filed By', value: `${interaction.user}\n\`${interaction.user.id}\``, inline: true },
+                    { name: '📅 Member Joined', value: joinedText, inline: true },
+                    { name: '🎮 Linked PlayFab', value: pfSummary, inline: false },
+                    { name: '📝 Reason', value: `> ${reason.replace(/\n/g, '\n> ')}`, inline: false }
                 )
-                .setFooter({ text: `Volleyball Revengers • Case ID: ${interaction.id}` })
+                .setFooter({ text: `Case ID: ${interaction.id} • Status: Open` })
                 .setTimestamp();
 
-            if (proofAttachment?.contentType?.startsWith('image/')) {
-                reportEmbed.setImage(proofAttachment.url);
-            }
+            const actionRow = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId(`report_claim_${interaction.id}`)
+                    .setLabel('Claim Case')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🙋'),
+                new ButtonBuilder()
+                    .setCustomId(`report_resolve_${interaction.id}`)
+                    .setLabel('Mark Resolved')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('✅')
+            );
 
             const pingMention = modRoleId ? `<@&${modRoleId}>` : '**@Moderation Team**';
-            await staffChannel.send({ content: `🛡️ ${pingMention} - New Report Received!`, embeds: [reportEmbed] });
+            await staffChannel.send({
+                content: `🚨 ${pingMention} — New report filed against ${targetUser}.`,
+                embeds: [reportEmbed],
+                components: [actionRow]
+            });
 
-            return interaction.editReply({ content: '✅ Report successfully dispatched to moderation team.' });
+            const confirmEmbed = new EmbedBuilder()
+                .setTitle('✅ Report Sent')
+                .setDescription(`Your report against ${targetUser} has been sent to the moderation team.`)
+                .setColor('#00FF7F')
+                .addFields(
+                    { name: 'Case ID', value: `\`#${caseId}\``, inline: true },
+                    { name: 'Reason', value: reason, inline: false }
+                );
+
+            return interaction.editReply({ embeds: [confirmEmbed] });
         }
 
         if (commandName === 'msg') {
