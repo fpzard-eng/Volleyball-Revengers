@@ -3043,32 +3043,18 @@ client.on('interactionCreate', async (interaction) => {
                 .setThumbnail(targetUser.displayAvatarURL({ dynamic: true }))
                 .addFields(
                     { name: '👤 Reported Member', value: `${targetUser}\n\`${targetUser.id}\``, inline: true },
-                    { name: '📩 Filed By', value: `${interaction.user}\n\`${interaction.user.id}\``, inline: true },
+                    { name: '📩 Submitted By', value: `${interaction.user}\n\`${interaction.user.id}\``, inline: true },
                     { name: '📅 Member Joined', value: joinedText, inline: true },
                     { name: '🎮 Linked PlayFab', value: pfSummary, inline: false },
                     { name: '📝 Reason', value: `> ${reason.replace(/\n/g, '\n> ')}`, inline: false }
                 )
-                .setFooter({ text: `Case ID: ${interaction.id} • Status: Open` })
+                .setFooter({ text: `Discord Report System • Report: ${interaction.id}` })
                 .setTimestamp();
-
-            const actionRow = new ActionRowBuilder().addComponents(
-                new ButtonBuilder()
-                    .setCustomId(`report_claim_${interaction.id}`)
-                    .setLabel('Claim Case')
-                    .setStyle(ButtonStyle.Primary)
-                    .setEmoji('🙋'),
-                new ButtonBuilder()
-                    .setCustomId(`report_resolve_${interaction.id}`)
-                    .setLabel('Mark Resolved')
-                    .setStyle(ButtonStyle.Success)
-                    .setEmoji('✅')
-            );
-
+            
             const pingMention = modRoleId ? `<@&${modRoleId}>` : '**@Moderation Team**';
             await staffChannel.send({
                 content: `🚨 ${pingMention}`,
-                embeds: [reportEmbed],
-                components: [actionRow]
+                embeds: [reportEmbed]
             });
 
             const confirmEmbed = new EmbedBuilder()
