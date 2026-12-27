@@ -14,23 +14,23 @@
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
       --bg-main: #06080d;
-      --panel: rgba(16, 21, 31, 0.92);
+      --panel: rgba(16, 21, 31, 0.94);
       --panel-hover: rgba(24, 31, 46, 0.98);
       --panel-soft: rgba(9, 12, 19, 0.92);
       --bg-nav: rgba(9, 12, 19, 0.9);
       --bg-subtle: rgba(255, 255, 255, 0.05);
       --border: rgba(255, 255, 255, 0.13);
-      --border-glow: rgba(56, 189, 248, 0.62);
+      --border-glow: rgba(56, 189, 248, 0.65);
       --text: #f4f7fb;
       --muted: #98a3b8;
       --accent: #00d4ff;
-      --accent-glow: rgba(30, 144, 216, 0.3);
+      --accent-glow: rgba(30, 144, 216, 0.32);
       --holo-gradient: linear-gradient(125deg, #38bdf8 0%, #ffffff 48%, #1e90d8 100%);
       --btn-gradient: linear-gradient(135deg, #259ae6 0%, #136ba3 100%);
       --btn-hover: linear-gradient(135deg, #38bdf8 0%, #1982c4 100%);
       --discord-gradient: linear-gradient(135deg, #5865f2 0%, #4752c4 100%);
       --badge-bg: rgba(30, 144, 216, 0.16);
-      --badge-border: rgba(56, 189, 248, 0.38);
+      --badge-border: rgba(56, 189, 248, 0.42);
       --warn: #fbbf24;
       --ok: #34d399;
       --err: #fb7185;
@@ -200,12 +200,12 @@
     .nav-menu a:hover { background: var(--badge-bg); color: var(--text); }
     .nav-menu hr { border: none; border-top: 1px solid var(--border); margin: 6px 4px; }
 
-    .wrap { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 18px 64px; position: relative; z-index: 1; }
+    .wrap { flex: 1; width: 100%; max-width: 1220px; margin: 0 auto; padding: 32px 18px 64px; position: relative; z-index: 1; }
     .topbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
     h1 { margin: 0 0 6px; font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -0.02em; }
     .sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
-    .stepper { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .stepper { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--panel-soft); padding: 5px; border-radius: 999px; border: 1px solid var(--border); }
     .step-pill {
       appearance: none;
       display: inline-flex;
@@ -216,13 +216,14 @@
       font-family: var(--font-display);
       font-size: 0.82rem;
       font-weight: 700;
-      background: var(--panel-soft);
-      border: 1px solid var(--border);
+      background: transparent;
+      border: 1px solid transparent;
       color: var(--muted);
       cursor: pointer;
+      transition: all 0.18s ease;
     }
     .step-pill.active { color: var(--text); border-color: var(--border-glow); background: var(--badge-bg); box-shadow: 0 0 0 1px var(--badge-border); }
-    .step-pill.done { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
+    .step-pill.done { color: var(--ok); }
     .dirty-pill { padding: 6px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: rgba(251, 191, 36, 0.14); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); }
     .dirty-pill[hidden] { display: none; }
 
@@ -231,18 +232,32 @@
     .preview-card, .panel, .cfs-box {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 22px;
       box-shadow: var(--shadow-card);
-      backdrop-filter: blur(16px);
+      backdrop-filter: blur(18px);
       position: relative;
       overflow: hidden;
     }
 
     .preview-card::before, .panel::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: var(--holo-gradient); }
-    .preview-card { padding: 20px; margin-bottom: 20px; }
+    .preview-card { padding: 20px 22px; margin-bottom: 20px; }
     .panel { padding: 22px; }
 
-    .preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .preview-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .active-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .meta-chip {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .meta-chip strong { color: var(--text); }
+
     .presets { display: flex; flex-wrap: wrap; gap: 8px; }
     .preset-btn {
       padding: 7px 14px;
@@ -253,17 +268,18 @@
       color: var(--text);
       border: 1px solid var(--border);
       cursor: pointer;
+      transition: all 0.16s ease;
     }
-    .preset-btn:hover { border-color: var(--border-glow); background: var(--badge-bg); }
+    .preset-btn:hover { border-color: var(--border-glow); background: var(--badge-bg); transform: translateY(-1px); }
 
-    canvas { width: 100%; height: auto; display: block; border-radius: 14px; background: #071324; border: 1px solid rgba(255, 255, 255, 0.08); }
+    canvas { width: 100%; height: auto; display: block; border-radius: 16px; background: #071324; border: 1px solid rgba(255, 255, 255, 0.1); }
     .preview-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 0.83rem; color: var(--muted); }
     .contrast-warn { color: var(--warn); font-weight: 600; }
 
     .auth-card { max-width: 680px; margin: 0 auto 20px; }
-    .auth-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
-    .auth-user { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; }
-    .auth-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); background: #1e293b; }
+    .auth-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
+    .auth-user { display: flex; align-items: center; gap: 12px; color: var(--text); font-weight: 700; }
+    .auth-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--border-glow); background: #1e293b; }
 
     .linked-banner {
       margin-top: 12px;
@@ -278,18 +294,29 @@
     .linked-banner code { font-family: var(--font-mono); padding: 1px 5px; border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
 
     .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .summary-item { padding: 14px 16px; border-radius: 14px; background: var(--panel-soft); border: 1px solid var(--border); }
+    .summary-item { padding: 14px 16px; border-radius: 16px; background: var(--panel-soft); border: 1px solid var(--border); }
     .summary-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
     .summary-value { margin-top: 5px; font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; color: var(--text); word-break: break-all; }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
-    .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px; font-family: var(--font-display); font-size: 1.02rem; font-weight: 800; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 18px; }
+    .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px; font-family: var(--font-display); font-size: 1.04rem; font-weight: 800; }
+
+    .style-block {
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--panel-soft);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .style-block:last-child { margin-bottom: 0; }
+    .style-block-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .style-badge { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent); font-weight: 700; }
 
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
     label { display: flex; align-items: center; justify-content: space-between; font-size: 0.83rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
 
-    .cfs-box { border-radius: 14px; padding: 13px; background: var(--panel-soft); box-shadow: none; }
+    .cfs-box { border-radius: 14px; padding: 13px; background: var(--bg-subtle); box-shadow: none; }
     .cfs-box::before { display: none; }
     .cfs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .cfs-label { font-size: 0.82rem; font-weight: 700; color: var(--text); }
@@ -300,12 +327,12 @@
 
     input[type="color"] { width: 42px; height: 36px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); cursor: pointer; padding: 2px; flex-shrink: 0; }
     input[type="text"], input[type="number"], select {
-      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font-size: 0.86rem;
+      width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 0.86rem; font-weight: 600;
     }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
     .toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .toggle-chip { display: flex; align-items: center; gap: 7px; padding: 9px 12px; border-radius: 11px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.82rem; color: var(--text); cursor: pointer; margin: 0; }
+    .toggle-chip { display: flex; align-items: center; gap: 7px; padding: 9px 12px; border-radius: 11px; background: var(--bg-subtle); border: 1px solid var(--border); font-size: 0.82rem; color: var(--text); cursor: pointer; margin: 0; }
     .toggle-chip input { accent-color: var(--accent); cursor: pointer; }
     .hint { margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
 
@@ -416,7 +443,14 @@
 
     <div class="preview-card" id="previewCard">
       <div class="preview-head">
-        <strong>Live Preview (1000 × 240)</strong>
+        <div class="preview-title-wrap">
+          <strong>Live Preview (1000 × 240)</strong>
+          <div class="active-chips">
+            <span class="meta-chip">Wing: <strong id="chipWing">prism</strong></span>
+            <span class="meta-chip">Bar: <strong id="chipBar">prism</strong></span>
+            <span class="meta-chip">Ring: <strong id="chipRing">double</strong></span>
+          </div>
+        </div>
         <div class="presets" role="group" aria-label="Color presets">
           <button class="preset-btn" type="button" data-preset="ocean">VBR Ocean</button>
           <button class="preset-btn" type="button" data-preset="gold">Gold Ace</button>
@@ -435,63 +469,99 @@
       <div class="grid">
         <section class="panel">
           <div class="panel-title"><span>Identity, Text &amp; Glow</span></div>
-          <div class="field" id="cfs-text"></div>
-          <div class="field">
-            <label class="toggle-chip" style="margin-bottom: 8px;">
-              <input id="glowEnabled" type="checkbox" checked /> Glow Off / On
-            </label>
+          <div class="style-block">
+            <div class="field" id="cfs-text"></div>
+          </div>
+          <div class="style-block">
+            <div class="style-block-head">
+              <label class="toggle-chip" style="margin: 0;">
+                <input id="glowEnabled" type="checkbox" checked /> Glow Off / On
+              </label>
+              <span class="style-badge" id="glowIntensityVal">45%</span>
+            </div>
             <div id="cfs-glow"></div>
             <div class="field" style="margin-top: 10px;">
-              <label for="glowIntensitySlider">Glow Intensity <span id="glowIntensityVal">45%</span></label>
+              <label for="glowIntensitySlider">Glow Intensity</label>
               <input id="glowIntensitySlider" type="range" min="0" max="100" value="45" />
             </div>
           </div>
-          <div class="field">
+          <div class="style-block">
             <label>Overlays</label>
             <div class="toggles">
               <label class="toggle-chip"><input id="showGrid" type="checkbox" checked /> Grid</label>
               <label class="toggle-chip"><input id="showWatermark" type="checkbox" checked /> VBR</label>
             </div>
+            <details class="sample-box">
+              <summary>Test Sample Stats (Preview Only)</summary>
+              <div class="sample-grid">
+                <input id="sampleHandle" type="text" value="lizardyness" maxlength="22" placeholder="Handle" />
+                <input id="sampleRank" type="text" value="4" maxlength="10" placeholder="Rank" />
+                <input id="sampleLevel" type="number" value="24" min="0" max="999" placeholder="Level" />
+                <input id="sampleXp" type="number" value="1650" min="0" max="999999" placeholder="XP" />
+              </div>
+            </details>
           </div>
-          <details class="sample-box">
-            <summary>Test Sample Stats (Preview Only)</summary>
-            <div class="sample-grid">
-              <input id="sampleHandle" type="text" value="lizardyness" maxlength="22" placeholder="Handle" />
-              <input id="sampleRank" type="text" value="4" maxlength="10" placeholder="Rank" />
-              <input id="sampleLevel" type="number" value="24" min="0" max="999" placeholder="Level" />
-              <input id="sampleXp" type="number" value="1650" min="0" max="999999" placeholder="XP" />
-            </div>
-          </details>
         </section>
 
         <section class="panel">
           <div class="panel-title"><span>XP Bar, Wing &amp; Avatar Ring</span></div>
-          <div class="field">
-            <label for="barStyle">XP Bar Style</label>
+          <div class="style-block">
+            <div class="style-block-head">
+              <label for="barStyle" style="margin: 0;">XP Bar Style</label>
+              <span class="style-badge">PRISM • CHARGE</span>
+            </div>
             <select id="barStyle">
+              <option value="prism">Prism (Refractive Spectrum)</option>
+              <option value="charge">Charge (Capacitor Pulse)</option>
               <option value="gradient">Gradient</option>
+              <option value="holographic">Holographic</option>
+              <option value="standard">Standard</option>
+              <option value="sliced">Sliced</option>
+              <option value="lighting">Lighting</option>
+              <option value="fire">Fire</option>
+              <option value="wind">Wind</option>
               <option value="segmented">Segmented</option>
               <option value="neon">Neon</option>
             </select>
-            <div id="cfs-xpBar" style="margin-top: 8px;"></div>
+            <div id="cfs-xpBar" style="margin-top: 10px;"></div>
           </div>
-          <div class="field">
-            <label for="wingStyle">Wing Style</label>
+
+          <div class="style-block">
+            <div class="style-block-head">
+              <label for="wingStyle" style="margin: 0;">Wing Style</label>
+              <span class="style-badge">PRISM • SPIKE WING</span>
+            </div>
             <select id="wingStyle">
+              <option value="prism">Prism (Faceted Refraction)</option>
+              <option value="spike-wing">Spike Wing (Court Trajectory)</option>
               <option value="holo">Holo Slash</option>
+              <option value="solid">Solid</option>
+              <option value="split">Dual Split</option>
               <option value="chevron">Chevron</option>
-              <option value="prism">Prism</option>
+              <option value="cyber">Cyber Grid</option>
+              <option value="wave">Wave</option>
+              <option value="dual-slash">Dual Slash</option>
             </select>
-            <div id="cfs-wing" style="margin-top: 8px;"></div>
+            <div id="cfs-wing" style="margin-top: 10px;"></div>
           </div>
-          <div class="field">
-            <label for="ringStyle">Avatar Ring Style</label>
+
+          <div class="style-block">
+            <div class="style-block-head">
+              <label for="ringStyle" style="margin: 0;">Avatar Ring Style</label>
+              <span class="style-badge">SINGLE • DOUBLE • TRIPLE SHADOW</span>
+            </div>
             <select id="ringStyle">
-              <option value="accent">Accent</option>
+              <option value="single">Single</option>
               <option value="double">Double</option>
+              <option value="triple-shadow">TripleShadow</option>
+              <option value="accent">Accent</option>
+              <option value="gold">Gold</option>
+              <option value="dashed">Dashed</option>
               <option value="halo">Halo</option>
+              <option value="segmented">Segmented</option>
+              <option value="pulse-ring">Pulse Ring</option>
             </select>
-            <div id="cfs-ring" style="margin-top: 8px;"></div>
+            <div id="cfs-ring" style="margin-top: 10px;"></div>
           </div>
         </section>
       </div>
@@ -546,9 +616,9 @@
     const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
     const ID_RE = /^\d{17,20}$/;
     const MODES = new Set(["standard", "gradient", "holographic"]);
-    const BAR_STYLES = new Set(["gradient", "segmented", "neon"]);
-    const WING_STYLES = new Set(["holo", "chevron", "prism"]);
-    const RING_STYLES = new Set(["accent", "double", "halo"]);
+    const BAR_STYLES = new Set(["prism", "charge", "standard", "gradient", "holographic", "sliced", "lighting", "fire", "wind", "segmented", "neon"]);
+    const WING_STYLES = new Set(["prism", "spike-wing", "holo", "solid", "split", "chevron", "cyber", "wave", "dual-slash"]);
+    const RING_STYLES = new Set(["single", "double", "triple-shadow", "accent", "gold", "dashed", "halo", "segmented", "pulse-ring"]);
 
     const clamp = (v, min, max) => Math.max(min, Math.min(max, Number(v)));
     const normalizeHex = (val, fallback) => HEX_RE.test(String(val || "").trim()) ? String(val).trim().toUpperCase() : fallback;
@@ -573,22 +643,22 @@
       glowEnabled: true,
       glow: makeCfs("standard", "#00D4FF", "#38BDF8", "#A855F7"),
       glowIntensity: 0.45,
-      xpBar: makeCfs("gradient", "#00D4FF", "#FFD700", "#A855F7"),
-      barStyle: "gradient",
-      wing: makeCfs("gradient", "#1E90D8", "#00D4FF", "#FFD700"),
-      wingStyle: "holo",
-      ring: makeCfs("standard", "#00D4FF", "#FFD700", "#38BDF8"),
-      ringStyle: "accent",
+      xpBar: makeCfs("holographic", "#00D4FF", "#38BDF8", "#FFD700"),
+      barStyle: "prism",
+      wing: makeCfs("holographic", "#1E90D8", "#00D4FF", "#FFD700"),
+      wingStyle: "prism",
+      ring: makeCfs("gradient", "#00D4FF", "#FFD700", "#A855F7"),
+      ringStyle: "double",
       bgColor: makeCfs("gradient", "#071324", "#0E223D", "#142F52"),
       showGrid: true,
       showWatermark: true
     });
 
     const PRESETS = Object.freeze({
-      ocean: { text: makeCfs("standard", "#F8FAFC", "#FFD700", "#38BDF8"), glow: makeCfs("standard", "#00D4FF", "#38BDF8", "#A855F7"), xpBar: makeCfs("gradient", "#00D4FF", "#FFD700", "#A855F7"), wing: makeCfs("gradient", "#1E90D8", "#00D4FF", "#FFD700"), ring: makeCfs("standard", "#00D4FF", "#FFD700", "#38BDF8"), bgColor: makeCfs("gradient", "#071324", "#0E223D", "#142F52"), barStyle: "gradient", wingStyle: "holo", ringStyle: "accent" },
-      gold: { text: makeCfs("gradient", "#FFFBEB", "#FDE047", "#F97316"), glow: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), xpBar: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), wing: makeCfs("gradient", "#B45309", "#FFD700", "#FDE047"), ring: makeCfs("standard", "#FFD700", "#F97316", "#FEF08A"), bgColor: makeCfs("gradient", "#1B1404", "#332408", "#4A330B"), barStyle: "segmented", wingStyle: "chevron", ringStyle: "double" },
-      crimson: { text: makeCfs("standard", "#FFF1F2", "#FDA4AF", "#FFD700"), glow: makeCfs("standard", "#FF4B4B", "#FB7185", "#FFD700"), xpBar: makeCfs("gradient", "#FF4B4B", "#FFD700", "#FB7185"), wing: makeCfs("gradient", "#991B1B", "#FF4B4B", "#FFD700"), ring: makeCfs("gradient", "#FF4B4B", "#FFD700", "#FB7185"), bgColor: makeCfs("gradient", "#1E0910", "#380E1B", "#4F1325"), barStyle: "neon", wingStyle: "holo", ringStyle: "double" },
-      volt: { text: makeCfs("holographic", "#ECFDF5", "#38BDF8", "#A855F7"), glow: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), xpBar: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), wing: makeCfs("holographic", "#0F766E", "#34D399", "#00D4FF"), ring: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), bgColor: makeCfs("gradient", "#051E19", "#09332A", "#0E4A3D"), barStyle: "neon", wingStyle: "prism", ringStyle: "halo" }
+      ocean: { text: makeCfs("standard", "#F8FAFC", "#FFD700", "#38BDF8"), glow: makeCfs("standard", "#00D4FF", "#38BDF8", "#A855F7"), xpBar: makeCfs("holographic", "#00D4FF", "#38BDF8", "#FFD700"), wing: makeCfs("holographic", "#1E90D8", "#00D4FF", "#FFD700"), ring: makeCfs("gradient", "#00D4FF", "#FFD700", "#A855F7"), bgColor: makeCfs("gradient", "#071324", "#0E223D", "#142F52"), barStyle: "prism", wingStyle: "prism", ringStyle: "double" },
+      gold: { text: makeCfs("gradient", "#FFFBEB", "#FDE047", "#F97316"), glow: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), xpBar: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), wing: makeCfs("gradient", "#B45309", "#FFD700", "#FDE047"), ring: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), bgColor: makeCfs("gradient", "#1B1404", "#332408", "#4A330B"), barStyle: "charge", wingStyle: "spike-wing", ringStyle: "triple-shadow" },
+      crimson: { text: makeCfs("standard", "#FFF1F2", "#FDA4AF", "#FFD700"), glow: makeCfs("standard", "#FF4B4B", "#FB7185", "#FFD700"), xpBar: makeCfs("gradient", "#FF4B4B", "#FFD700", "#FB7185"), wing: makeCfs("gradient", "#991B1B", "#FF4B4B", "#FFD700"), ring: makeCfs("standard", "#FF4B4B", "#FFD700", "#FB7185"), bgColor: makeCfs("gradient", "#1E0910", "#380E1B", "#4F1325"), barStyle: "sliced", wingStyle: "spike-wing", ringStyle: "double" },
+      volt: { text: makeCfs("holographic", "#ECFDF5", "#38BDF8", "#A855F7"), glow: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), xpBar: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), wing: makeCfs("holographic", "#0F766E", "#34D399", "#00D4FF"), ring: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), bgColor: makeCfs("gradient", "#051E19", "#09332A", "#0E4A3D"), barStyle: "prism", wingStyle: "prism", ringStyle: "triple-shadow" }
     });
 
     function normalizeConfig(src) {
@@ -724,6 +794,16 @@
       g.addColorStop(0, cfs.c1); g.addColorStop(1, cfs.c2); return g;
     }
 
+    function makePrismGradient(ctx, x0, y0, x1, y1, alpha = 0.92) {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, `rgba(56, 189, 248, ${alpha})`);
+      g.addColorStop(0.28, `rgba(168, 85, 247, ${alpha})`);
+      g.addColorStop(0.56, `rgba(244, 114, 182, ${alpha})`);
+      g.addColorStop(0.82, `rgba(250, 204, 21, ${alpha})`);
+      g.addColorStop(1, `rgba(52, 211, 153, ${alpha})`);
+      return g;
+    }
+
     function relativeLuminance(hex) {
       const h = normalizeHex(hex, "#071324").slice(1);
       const rgb = [0, 2, 4].map((i) => {
@@ -762,49 +842,182 @@
         ctx.restore();
       }
 
-      const wingTopX = 730, wingBotX = 845;
+      // Upgraded Wing Renderer
+      const wingTopX = 724, wingBotX = 842;
       ctx.save();
-      ctx.beginPath(); ctx.moveTo(wingTopX, 0); ctx.lineTo(width, 0); ctx.lineTo(width, height); ctx.lineTo(wingBotX, height); ctx.closePath();
-      ctx.fillStyle = makeCfsPaint(ctx, cfg.wing, wingTopX, 0, width, height);
+      ctx.beginPath();
+      if (cfg.wingStyle === "spike-wing") {
+        // Unique court-spike silhouette with a sharp mid-wing nose and trailing slipstreams
+        ctx.moveTo(wingTopX + 26, 0);
+        ctx.lineTo(width, 0);
+        ctx.lineTo(width, height);
+        ctx.lineTo(wingBotX + 18, height);
+        ctx.lineTo(wingBotX - 58, height * 0.62);
+        ctx.lineTo(wingTopX - 28, height * 0.44);
+        ctx.closePath();
+      } else {
+        ctx.moveTo(wingTopX, 0);
+        ctx.lineTo(width, 0);
+        ctx.lineTo(width, height);
+        ctx.lineTo(wingBotX, height);
+        ctx.closePath();
+      }
+
+      if (cfg.wingStyle === "solid") ctx.fillStyle = cfg.wing.c1;
+      else if (cfg.wingStyle === "split") {
+        const g = ctx.createLinearGradient(wingTopX, 0, width, height);
+        g.addColorStop(0, cfg.wing.c1); g.addColorStop(0.5, cfg.wing.c1); g.addColorStop(0.5, cfg.wing.c2); g.addColorStop(1, cfg.wing.c2);
+        ctx.fillStyle = g;
+      } else if (cfg.wingStyle === "prism") {
+        ctx.fillStyle = makePrismGradient(ctx, wingTopX, 0, width, height, 0.88);
+      } else {
+        ctx.fillStyle = makeCfsPaint(ctx, cfg.wing, wingTopX, 0, width, height);
+      }
       ctx.fill();
       ctx.clip();
-      if (cfg.wingStyle === "chevron") {
+
+      if (cfg.wingStyle === "prism") {
+        // Faceted refractive shards across the wing
+        const facets = [
+          [[wingTopX - 20, 0], [wingTopX + 120, 0], [wingTopX + 40, 120]],
+          [[wingTopX + 120, 0], [width, 0], [wingTopX + 160, 145]],
+          [[wingTopX + 40, 120], [wingTopX + 160, 145], [wingBotX + 30, height]],
+          [[wingTopX + 160, 145], [width, 70], [width, height]]
+        ];
+        facets.forEach((pts, i) => {
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          ctx.lineTo(pts[1][0], pts[1][1]);
+          ctx.lineTo(pts[2][0], pts[2][1]);
+          ctx.closePath();
+          ctx.fillStyle = i % 2 === 0 ? "rgba(255, 255, 255, 0.22)" : "rgba(7, 19, 36, 0.16)";
+          ctx.fill();
+        });
+      } else if (cfg.wingStyle === "spike-wing") {
+        // High-velocity diagonal spike streaks
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+        ctx.lineWidth = 3;
+        for (let y = -20; y < height + 60; y += 34) {
+          ctx.beginPath();
+          ctx.moveTo(wingTopX - 20, y);
+          ctx.lineTo(width + 20, y - 68);
+          ctx.stroke();
+        }
+      } else if (cfg.wingStyle === "dual-slash") {
+        ctx.fillStyle = cfg.wing.c2;
+        ctx.beginPath(); ctx.moveTo(wingTopX + 44, 0); ctx.lineTo(wingTopX + 74, 0); ctx.lineTo(wingBotX + 74, height); ctx.lineTo(wingBotX + 44, height); ctx.closePath(); ctx.fill();
+      } else if (cfg.wingStyle === "chevron") {
         ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 4;
         for (let y = -30; y < height + 40; y += 44) { ctx.beginPath(); ctx.moveTo(wingTopX + 20, y); ctx.lineTo(wingTopX + 74, y + 22); ctx.lineTo(wingTopX + 20, y + 44); ctx.stroke(); }
-      } else if (cfg.wingStyle === "prism") {
-        const g = ctx.createLinearGradient(wingTopX, 0, width, height);
-        g.addColorStop(0, "rgba(255,255,255,0.38)"); g.addColorStop(0.5, "rgba(0,212,255,0.12)"); g.addColorStop(1, "rgba(255,215,0,0.35)");
-        ctx.fillStyle = g; ctx.fillRect(wingTopX - 40, 0, width - wingTopX + 60, height);
+      } else if (cfg.wingStyle === "cyber") {
+        ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1.5;
+        for (let x = wingTopX; x < width; x += 26) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 18, height); ctx.stroke(); }
+        for (let y = 20; y < height; y += 26) { ctx.beginPath(); ctx.moveTo(wingTopX - 40, y); ctx.lineTo(width, y); ctx.stroke(); }
+      } else if (cfg.wingStyle === "wave") {
+        ctx.strokeStyle = "rgba(255,255,255,0.32)"; ctx.lineWidth = 3;
+        for (let y = 24; y < height; y += 48) {
+          ctx.beginPath();
+          for (let x = wingTopX - 20; x <= width; x += 16) {
+            const wy = y + Math.sin((x + y) * 0.05) * 9;
+            if (x === wingTopX - 20) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+        }
       }
       ctx.restore();
-      ctx.save(); ctx.strokeStyle = cfg.text.c2; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(wingTopX, 0); ctx.lineTo(wingBotX, height); ctx.stroke(); ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = cfg.wingStyle === "prism" ? "#ffffff" : cfg.text.c2;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (cfg.wingStyle === "spike-wing") {
+        ctx.moveTo(wingTopX + 26, 0);
+        ctx.lineTo(wingTopX - 28, height * 0.44);
+        ctx.lineTo(wingBotX - 58, height * 0.62);
+        ctx.lineTo(wingBotX + 18, height);
+      } else {
+        ctx.moveTo(wingTopX, 0);
+        ctx.lineTo(wingBotX, height);
+      }
+      ctx.stroke();
+      ctx.restore();
 
       if (cfg.showWatermark) {
         ctx.save(); ctx.fillStyle = "rgba(7, 19, 36, 0.36)"; ctx.font = "bold 42px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
         ctx.fillText("VBR", width - 22, height / 2); ctx.restore();
       }
 
-      const cx = 102, cy = height / 2, r = 64;
+      // Upgraded Avatar Ring Renderer: Single, Double, TripleShadow + legacy styles
+      const cx = 104, cy = height / 2, r = 62;
       ctx.save();
-      if (cfg.glowEnabled && cfg.glowIntensity > 0) {
-        ctx.shadowColor = hexToRgba(cfg.glow.c1, cfg.glowIntensity);
-        ctx.shadowBlur = cfg.ringStyle === "halo" ? 32 : 18;
+      const ringPaint = makeCfsPaint(ctx, cfg.ring, cx - r, cy - r, cx + r, cy + r);
+      const glowAlpha = cfg.glowEnabled ? cfg.glowIntensity : 0;
+
+      if (cfg.ringStyle === "triple-shadow") {
+        // Three layered offset shadow rings for depth
+        const layers = [
+          { dx: 10, dy: 8, alpha: 0.28, color: cfg.glow.c1 },
+          { dx: 5, dy: 4, alpha: 0.48, color: cfg.ring.c2 },
+          { dx: 0, dy: 0, alpha: 0.95, color: ringPaint }
+        ];
+        layers.forEach((layer, idx) => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx + layer.dx, cy + layer.dy, r + 4, 0, Math.PI * 2);
+          ctx.lineWidth = idx === 2 ? 5.5 : 4;
+          ctx.strokeStyle = typeof layer.color === "string" && layer.color.startsWith("#")
+            ? hexToRgba(layer.color, layer.alpha)
+            : layer.color;
+          if (idx === 2 && glowAlpha > 0) {
+            ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha);
+            ctx.shadowBlur = 20;
+          }
+          ctx.stroke();
+          ctx.restore();
+        });
+      } else if (cfg.ringStyle === "single") {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = ringPaint;
+        if (glowAlpha > 0) { ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha); ctx.shadowBlur = 16; }
+        ctx.stroke();
+      } else if (cfg.ringStyle === "double") {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = ringPaint;
+        if (glowAlpha > 0) { ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha); ctx.shadowBlur = 18; }
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = cfg.text.c2;
+        ctx.stroke();
+      } else {
+        if (glowAlpha > 0) {
+          ctx.shadowColor = hexToRgba(cfg.glow.c1, glowAlpha);
+          ctx.shadowBlur = cfg.ringStyle === "halo" ? 32 : 18;
+        }
+        ctx.lineWidth = cfg.ringStyle === "gold" ? 6 : 5;
+        ctx.strokeStyle = cfg.ringStyle === "gold" ? "#FFD700" : ringPaint;
+        if (cfg.ringStyle === "dashed") ctx.setLineDash([14, 10]);
+        else if (cfg.ringStyle === "segmented") ctx.setLineDash([28, 12]);
+        ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.stroke();
+        if (cfg.ringStyle === "pulse-ring") {
+          ctx.setLineDash([]); ctx.lineWidth = 2.5; ctx.strokeStyle = cfg.text.c2;
+          ctx.beginPath(); ctx.arc(cx, cy, r + 11, 0, Math.PI * 2); ctx.stroke();
+        }
       }
-      ctx.lineWidth = cfg.ringStyle === "double" ? 4 : 6;
-      ctx.strokeStyle = makeCfsPaint(ctx, cfg.ring, cx - r, cy - r, cx + r, cy + r);
-      ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.stroke();
-      if (cfg.ringStyle === "double") {
-        ctx.lineWidth = 2.5; ctx.strokeStyle = cfg.text.c2;
-        ctx.beginPath(); ctx.arc(cx, cy, r + 11, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.shadowBlur = 0;
+
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
       if (meta.avatarImage) ctx.drawImage(meta.avatarImage, cx - r, cy - r, r * 2, r * 2);
       else { ctx.fillStyle = "#1e293b"; ctx.fillRect(cx - r, cy - r, r * 2, r * 2); }
       ctx.restore();
 
-      const textX = 196, maxDarkRight = 694;
+      const textX = 198, maxDarkRight = 694;
       const rawHandle = `@${String(meta.username || "player").trim().slice(0, 22) || "player"}`;
       const handle = rawHandle.length > 18 ? `${rawHandle.slice(0, 17)}…` : rawHandle;
       ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.font = "bold 38px sans-serif";
@@ -817,30 +1030,72 @@
       ctx.fillStyle = makeCfsPaint(ctx, cfg.text, textX, 112, textX + Math.max(320, ctx.measureText(statsText).width), 142);
       ctx.fillText(statsText, textX, 136);
 
-      const barX = textX, barY = 164, barW = maxDarkRight - textX, barH = 24;
+      // Upgraded XP Bar Renderer: Prism & Charge
+      const barX = textX, barY = 164, barW = maxDarkRight - textX, barH = 26;
       const pct = Math.max(0, Math.min(1, meta.xp / Math.max(1, meta.neededXP)));
       const glowHex = cfg.glowEnabled ? cfg.glow.c1 : cfg.xpBar.c1;
       ctx.save();
       roundRect(ctx, barX, barY, barW, barH, barH / 2);
-      ctx.fillStyle = "rgba(7, 15, 28, 0.9)"; ctx.fill();
-      if (cfg.barStyle === "neon" && cfg.glowEnabled && cfg.glowIntensity > 0) {
+      ctx.fillStyle = "rgba(7, 15, 28, 0.92)"; ctx.fill();
+      if ((cfg.barStyle === "neon" || cfg.barStyle === "charge") && cfg.glowEnabled && cfg.glowIntensity > 0) {
         ctx.shadowColor = hexToRgba(glowHex, cfg.glowIntensity); ctx.shadowBlur = 14;
       }
-      ctx.lineWidth = 1.5; ctx.strokeStyle = hexToRgba(glowHex, 0.55); ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = hexToRgba(glowHex, 0.6); ctx.stroke();
       ctx.shadowBlur = 0;
+
       if (pct > 0) {
         const fillW = Math.max(barH, Math.round(barW * pct));
         ctx.save(); roundRect(ctx, barX, barY, barW, barH, barH / 2); ctx.clip();
-        if (cfg.barStyle === "segmented") {
+
+        if (cfg.barStyle === "prism") {
+          ctx.fillStyle = makePrismGradient(ctx, barX, barY, barX + barW, barY + barH, 0.96);
+          ctx.fillRect(barX, barY, fillW, barH);
+          // Specular prism facets
+          ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+          for (let x = barX - 10; x < barX + fillW; x += 36) {
+            ctx.beginPath();
+            ctx.moveTo(x, barY);
+            ctx.lineTo(x + 16, barY);
+            ctx.lineTo(x + 4, barY + barH);
+            ctx.lineTo(x - 12, barY + barH);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (cfg.barStyle === "charge") {
+          const chargeGrad = ctx.createLinearGradient(barX, barY, barX + fillW, barY);
+          chargeGrad.addColorStop(0, cfg.xpBar.c1);
+          chargeGrad.addColorStop(0.72, cfg.xpBar.c2);
+          chargeGrad.addColorStop(1, "#ffffff");
+          ctx.fillStyle = chargeGrad;
+          ctx.fillRect(barX, barY, fillW, barH);
+          // Capacitor notches
+          ctx.fillStyle = "rgba(7, 15, 28, 0.35)";
+          for (let x = barX + 24; x < barX + fillW; x += 24) {
+            ctx.fillRect(x, barY, 3, barH);
+          }
+        } else if (cfg.barStyle === "standard") {
+          ctx.fillStyle = cfg.xpBar.c1; ctx.fillRect(barX, barY, fillW, barH);
+        } else if (cfg.barStyle === "segmented") {
           ctx.fillStyle = makeCfsPaint(ctx, cfg.xpBar, barX, barY, barX + barW, barY);
           for (let x = barX; x < barX + fillW; x += 32) ctx.fillRect(x, barY, Math.min(26, barX + fillW - x), barH);
+        } else if (cfg.barStyle === "sliced") {
+          ctx.fillStyle = makeCfsPaint(ctx, cfg.xpBar, barX, barY, barX + barW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+          ctx.fillStyle = "rgba(7, 15, 28, 0.48)";
+          for (let x = barX + 18; x < barX + fillW; x += 28) {
+            ctx.beginPath(); ctx.moveTo(x, barY); ctx.lineTo(x + 8, barY); ctx.lineTo(x - 2, barY + barH); ctx.lineTo(x - 10, barY + barH); ctx.closePath(); ctx.fill();
+          }
         } else {
           ctx.fillStyle = makeCfsPaint(ctx, cfg.xpBar, barX, barY, barX + barW, barY);
           ctx.fillRect(barX, barY, fillW, barH);
+          if (["fire", "lighting", "wind"].includes(cfg.barStyle)) {
+            ctx.fillStyle = "rgba(255,255,255,0.22)";
+            ctx.fillRect(barX, barY, fillW, Math.max(2, barH * 0.32));
+          }
         }
         ctx.restore();
       }
-      ctx.fillStyle = cfg.text.c1; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
       ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
       ctx.restore();
     }
@@ -953,6 +1208,9 @@
       barStyle: document.getElementById("barStyle"),
       wingStyle: document.getElementById("wingStyle"),
       ringStyle: document.getElementById("ringStyle"),
+      chipWing: document.getElementById("chipWing"),
+      chipBar: document.getElementById("chipBar"),
+      chipRing: document.getElementById("chipRing"),
       showGrid: document.getElementById("showGrid"),
       showWatermark: document.getElementById("showWatermark"),
       sampleHandle: document.getElementById("sampleHandle"),
@@ -1031,6 +1289,9 @@
       els.barStyle.value = cfg.barStyle;
       els.wingStyle.value = cfg.wingStyle;
       els.ringStyle.value = cfg.ringStyle;
+      els.chipWing.textContent = cfg.wingStyle;
+      els.chipBar.textContent = cfg.barStyle;
+      els.chipRing.textContent = cfg.ringStyle;
       els.showGrid.checked = cfg.showGrid;
       els.showWatermark.checked = cfg.showWatermark;
 
