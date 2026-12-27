@@ -744,64 +744,84 @@ function drawFittedBackgroundImage(ctx, img, width, height, fit = 'cover', focal
     ctx.drawImage(img, (width - dw) / 2, (height - dh) * clampedFocal, dw, dh);
 }
 
+function makePrismGradient(ctx, x0, y0, x1, y1, alpha = 0.92) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, `rgba(56, 189, 248, ${alpha})`);
+    g.addColorStop(0.28, `rgba(168, 85, 247, ${alpha})`);
+    g.addColorStop(0.56, `rgba(244, 114, 182, ${alpha})`);
+    g.addColorStop(0.82, `rgba(250, 204, 21, ${alpha})`);
+    g.addColorStop(1, `rgba(52, 211, 153, ${alpha})`);
+    return g;
+}
+
 function drawRankWing(ctx, width, height, wingTopX, wingBotX, style) {
-    const wingCfs = style.wing;
+    const wingCfs = style.wing || {};
     const wingStyle = style.wingStyle || 'holo';
-
-    // Stepped/notched right wing matching Image 1 (adjust ratios if your card.html uses slightly different notches)
-    const notchY = height * 0.62;
-    const notchIndent = 58;
-    const outerTopX = width - 195;
-    const outerBotX = width - 135;
-
-    const traceWingPath = () => {
-        ctx.beginPath();
-        ctx.moveTo(outerTopX, 0);
-        ctx.lineTo(width, 0);
-        ctx.lineTo(width, height);
-        ctx.lineTo(outerBotX, height);
-        ctx.lineTo(wingBotX + notchIndent, notchY);
-        ctx.lineTo(wingTopX + 26, notchY);
-        ctx.lineTo(wingTopX, 0);
-        ctx.closePath();
-    };
+    const isSpike = wingStyle === 'spike-wing';
 
     ctx.save();
-    traceWingPath();
+    ctx.beginPath();
+    if (isSpike) {
+        ctx.moveTo(wingTopX + 26, 0);
+        ctx.lineTo(width, 0);
+        ctx.lineTo(width, height);
+        ctx.lineTo(wingBotX + 18, height);
+        ctx.lineTo(wingBotX - 58, height * 0.62);
+        ctx.lineTo(wingTopX - 28, height * 0.44);
+    } else {
+        ctx.moveTo(wingTopX, 0);
+        ctx.lineTo(width, 0);
+        ctx.lineTo(width, height);
+        ctx.lineTo(wingBotX, height);
+    }
+    ctx.closePath();
 
     if (wingStyle === 'solid') {
-        ctx.fillStyle = normalizeHexColor(wingCfs?.c1, '#D94336');
+        ctx.fillStyle = normalizeHexColor(wingCfs.c1, '#1E90D8');
     } else if (wingStyle === 'split') {
         const g = ctx.createLinearGradient(wingTopX, 0, width, height);
-        const c1 = normalizeHexColor(wingCfs?.c1, '#9E2A2B');
-        const c2 = normalizeHexColor(wingCfs?.c2, '#E05244');
+        const c1 = normalizeHexColor(wingCfs.c1, '#1E90D8');
+        const c2 = normalizeHexColor(wingCfs.c2, '#00D4FF');
         g.addColorStop(0, c1);
         g.addColorStop(0.5, c1);
         g.addColorStop(0.5, c2);
         g.addColorStop(1, c2);
         ctx.fillStyle = g;
+    } else if (wingStyle === 'prism') {
+        ctx.fillStyle = makePrismGradient(ctx, wingTopX, 0, width, height, 0.88);
     } else {
-        ctx.fillStyle = buildCfsPaint(ctx, wingCfs, wingTopX, 0, width, height, '#D94336');
+        ctx.fillStyle = buildCfsPaint(ctx, wingCfs, wingTopX, 0, width, height, '#1E90D8');
     }
     ctx.fill();
     ctx.clip();
 
-    // Diagonal stripes across the wing (Image 1)
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.lineWidth = 2.5;
-    const step = 28;
-    for (let x = wingTopX - height; x < width + height; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, height);
-        ctx.lineTo(x + height * 0.85, 0);
-        ctx.stroke();
-    }
-    ctx.restore();
-
-    // Optional existing sub-styles
-    if (wingStyle === 'dual-slash') {
-        ctx.fillStyle = normalizeHexColor(wingCfs?.c2, '#FFD700');
+    if (wingStyle === 'prism') {
+        const facets = [
+            [[wingTopX - 20, 0], [wingTopX + 120, 0], [wingTopX + 40, 120]],
+            [[wingTopX + 120, 0], [width, 0], [wingTopX + 160, 145]],
+            [[wingTopX + 40, 120], [wingTopX + 160, 145], [wingBotX + 30, height]],
+            [[wingTopX + 160, 145], [width, 70], [width, height]]
+        ];
+        facets.forEach((pts, i) => {
+            ctx.beginPath();
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            ctx.lineTo(pts[1][0], pts[1][1]);
+            ctx.lineTo(pts[2][0], pts[2][1]);
+            ctx.closePath();
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.22)' : 'rgba(7, 19, 36, 0.16)';
+            ctx.fill();
+        });
+    } else if (isSpike) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+        ctx.lineWidth = 3;
+        for (let y = -20; y < height + 60; y += 34) {
+            ctx.beginPath();
+            ctx.moveTo(wingTopX - 20, y);
+            ctx.lineTo(width + 20, y - 68);
+            ctx.stroke();
+        }
+    } else if (wingStyle === 'dual-slash') {
+        ctx.fillStyle = normalizeHexColor(wingCfs.c2, '#FFD700');
         ctx.beginPath();
         ctx.moveTo(wingTopX + 44, 0);
         ctx.lineTo(wingTopX + 74, 0);
@@ -810,37 +830,58 @@ function drawRankWing(ctx, width, height, wingTopX, wingBotX, style) {
         ctx.closePath();
         ctx.fill();
     } else if (wingStyle === 'chevron') {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-        ctx.lineWidth = 3;
-        for (let y = -40; y < height + 60; y += 44) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 4;
+        for (let y = -30; y < height + 40; y += 44) {
             ctx.beginPath();
-            ctx.moveTo(wingTopX + 24, y);
-            ctx.lineTo(wingTopX + 76, y + 22);
-            ctx.lineTo(wingTopX + 24, y + 44);
+            ctx.moveTo(wingTopX + 20, y);
+            ctx.lineTo(wingTopX + 74, y + 22);
+            ctx.lineTo(wingTopX + 20, y + 44);
             ctx.stroke();
         }
     } else if (wingStyle === 'cyber') {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
         ctx.lineWidth = 1.5;
-        for (let x = wingTopX; x < width; x += 28) {
+        for (let x = wingTopX; x < width; x += 26) {
             ctx.beginPath();
             ctx.moveTo(x, 0);
             ctx.lineTo(x - 18, height);
             ctx.stroke();
         }
+        for (let y = 20; y < height; y += 26) {
+            ctx.beginPath();
+            ctx.moveTo(wingTopX - 40, y);
+            ctx.lineTo(width, y);
+            ctx.stroke();
+        }
+    } else if (wingStyle === 'wave') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+        ctx.lineWidth = 3;
+        for (let y = 24; y < height; y += 48) {
+            ctx.beginPath();
+            for (let x = wingTopX - 20; x <= width; x += 16) {
+                const wy = y + Math.sin((x + y) * 0.05) * 9;
+                if (x === wingTopX - 20) ctx.moveTo(x, wy);
+                else ctx.lineTo(x, wy);
+            }
+            ctx.stroke();
+        }
     }
     ctx.restore();
 
-    // Crisp rim highlight along the inner/notched edge
     ctx.save();
-    ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
+    ctx.strokeStyle = wingStyle === 'prism' ? '#ffffff' : normalizeHexColor(style.text?.c2, '#FFD700');
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(outerTopX, 0);
-    ctx.lineTo(wingTopX, 0);
-    ctx.lineTo(wingTopX + 26, notchY);
-    ctx.lineTo(wingBotX + notchIndent, notchY);
-    ctx.lineTo(outerBotX, height);
+    if (isSpike) {
+        ctx.moveTo(wingTopX + 26, 0);
+        ctx.lineTo(wingTopX - 28, height * 0.44);
+        ctx.lineTo(wingBotX - 58, height * 0.62);
+        ctx.lineTo(wingBotX + 18, height);
+    } else {
+        ctx.moveTo(wingTopX, 0);
+        ctx.lineTo(wingBotX, height);
+    }
     ctx.stroke();
     ctx.restore();
 }
@@ -850,36 +891,56 @@ async function drawStyledAvatarRing(ctx, user, cx, cy, r, style) {
     const ringPaint = buildCfsPaint(ctx, style.ring, cx - r, cy - r, cx + r, cy + r, '#00D4FF');
     const glowEnabled = Boolean(style.glowEnabled);
     const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
-    const glowColor = hexToRgbaString(style.glow?.c1, glowIntensity);
+    const glowAlpha = glowEnabled ? glowIntensity : 0;
 
     ctx.save();
-    if (glowEnabled && glowIntensity > 0) {
-        ctx.shadowColor = glowColor;
-        ctx.shadowBlur = ringStyle === 'halo' ? 30 : 18;
-    }
-
-    ctx.lineWidth = ringStyle === 'double' ? 4 : 6;
-    ctx.strokeStyle = ringStyle === 'gold' ? '#FFD700' : ringPaint;
-
-    if (ringStyle === 'dashed') ctx.setLineDash([14, 10]);
-    else if (ringStyle === 'segmented') ctx.setLineDash([28, 12]);
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
-    ctx.stroke();
-
-    if (ringStyle === 'double' || ringStyle === 'pulse-ring') {
-        ctx.setLineDash([]);
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
+    if (ringStyle === 'triple-shadow') {
+        const layers = [
+            { dx: 10, dy: 8, alpha: 0.28, color: style.glow?.c1 },
+            { dx: 5, dy: 4, alpha: 0.48, color: style.ring?.c2 },
+            { dx: 0, dy: 0, alpha: 0.95, color: ringPaint }
+        ];
+        layers.forEach((layer, idx) => {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx + layer.dx, cy + layer.dy, r + 4, 0, Math.PI * 2);
+            ctx.lineWidth = idx === 2 ? 5.5 : 4;
+            ctx.strokeStyle = typeof layer.color === 'string' && layer.color.startsWith('#')
+                ? hexToRgbaString(layer.color, layer.alpha)
+                : layer.color;
+            if (idx === 2 && glowAlpha > 0) {
+                ctx.shadowColor = hexToRgbaString(style.glow?.c1, glowAlpha);
+                ctx.shadowBlur = 20;
+            }
+            ctx.stroke();
+            ctx.restore();
+        });
+    } else {
+        if (glowAlpha > 0) {
+            ctx.shadowColor = hexToRgbaString(style.glow?.c1, glowAlpha);
+            ctx.shadowBlur = ringStyle === 'halo' ? 32 : 18;
+        }
+        ctx.lineWidth = ringStyle === 'gold' ? 6 : 5;
+        ctx.strokeStyle = ringStyle === 'gold' ? '#FFD700' : ringPaint;
+        if (ringStyle === 'dashed') ctx.setLineDash([14, 10]);
+        else if (ringStyle === 'segmented') ctx.setLineDash([28, 12]);
         ctx.beginPath();
-        ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
         ctx.stroke();
+
+        if (ringStyle === 'double' || ringStyle === 'pulse-ring') {
+            ctx.setLineDash([]);
+            ctx.shadowBlur = 0;
+            ctx.lineWidth = 2.6;
+            ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
+            ctx.beginPath();
+            ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
+            ctx.stroke();
+        }
     }
 
     ctx.setLineDash([]);
     ctx.shadowBlur = 0;
-
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.clip();
@@ -900,43 +961,64 @@ function drawStyledXpBar(ctx, barX, barY, barW, barH, pct, style, fontColor) {
     const glowEnabled = Boolean(style.glowEnabled);
     const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
     const glowHex = glowEnabled ? style.glow?.c1 : style.xpBar?.c1;
+    const clampedPct = Math.max(0, Math.min(1, Number(pct) || 0));
 
     ctx.save();
     drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
-    ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
+    ctx.fillStyle = 'rgba(7, 15, 28, 0.92)';
     ctx.fill();
 
-    if (barStyle === 'neon' && glowEnabled && glowIntensity > 0) {
+    if ((barStyle === 'neon' || barStyle === 'charge') && glowEnabled && glowIntensity > 0) {
         ctx.shadowColor = hexToRgbaString(glowHex, glowIntensity);
         ctx.shadowBlur = 14;
     }
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = hexToRgbaString(glowHex, 0.55);
+    ctx.strokeStyle = hexToRgbaString(glowHex, 0.6);
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    if (pct > 0) {
-        const fillW = Math.max(barH, Math.round(barW * pct));
+    if (clampedPct > 0) {
+        const fillW = Math.max(barH, Math.round(barW * clampedPct));
         ctx.save();
         drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
         ctx.clip();
 
-        if (barStyle === 'standard') {
+        if (barStyle === 'prism') {
+            ctx.fillStyle = makePrismGradient(ctx, barX, barY, barX + barW, barY + barH, 0.96);
+            ctx.fillRect(barX, barY, fillW, barH);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            for (let x = barX - 10; x < barX + fillW; x += 36) {
+                ctx.beginPath();
+                ctx.moveTo(x, barY);
+                ctx.lineTo(x + 16, barY);
+                ctx.lineTo(x + 4, barY + barH);
+                ctx.lineTo(x - 12, barY + barH);
+                ctx.closePath();
+                ctx.fill();
+            }
+        } else if (barStyle === 'charge') {
+            const chargeGrad = ctx.createLinearGradient(barX, barY, barX + fillW, barY);
+            chargeGrad.addColorStop(0, normalizeHexColor(style.xpBar?.c1, '#00D4FF'));
+            chargeGrad.addColorStop(0.72, normalizeHexColor(style.xpBar?.c2, '#FFD700'));
+            chargeGrad.addColorStop(1, '#ffffff');
+            ctx.fillStyle = chargeGrad;
+            ctx.fillRect(barX, barY, fillW, barH);
+            ctx.fillStyle = 'rgba(7, 15, 28, 0.35)';
+            for (let x = barX + 24; x < barX + fillW; x += 24) {
+                ctx.fillRect(x, barY, 3, barH);
+            }
+        } else if (barStyle === 'standard') {
             ctx.fillStyle = normalizeHexColor(style.xpBar?.c1, '#00D4FF');
             ctx.fillRect(barX, barY, fillW, barH);
         } else if (barStyle === 'segmented') {
-            const paint = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
-            ctx.fillStyle = paint;
-            const segW = 26;
-            const gap = 6;
-            for (let x = barX; x < barX + fillW; x += segW + gap) {
-                const w = Math.min(segW, barX + fillW - x);
-                if (w > 0) ctx.fillRect(x, barY, w, barH);
+            ctx.fillStyle = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
+            for (let x = barX; x < barX + fillW; x += 32) {
+                ctx.fillRect(x, barY, Math.min(26, barX + fillW - x), barH);
             }
         } else if (barStyle === 'sliced') {
             ctx.fillStyle = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
             ctx.fillRect(barX, barY, fillW, barH);
-            ctx.fillStyle = 'rgba(7, 15, 28, 0.45)';
+            ctx.fillStyle = 'rgba(7, 15, 28, 0.48)';
             for (let x = barX + 18; x < barX + fillW; x += 28) {
                 ctx.beginPath();
                 ctx.moveTo(x, barY);
@@ -949,15 +1031,19 @@ function drawStyledXpBar(ctx, barX, barY, barW, barH, pct, style, fontColor) {
         } else {
             ctx.fillStyle = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
             ctx.fillRect(barX, barY, fillW, barH);
+            if (['fire', 'lighting', 'wind'].includes(barStyle)) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+                ctx.fillRect(barX, barY, fillW, Math.max(2, barH * 0.32));
+            }
         }
         ctx.restore();
     }
 
-    ctx.fillStyle = fontColor;
+    ctx.fillStyle = fontColor || '#ffffff';
     ctx.font = 'bold 14px Sans';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
+    ctx.fillText(`${Math.round(clampedPct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
     ctx.restore();
 }
 
