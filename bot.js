@@ -569,13 +569,6 @@ async function renderLevelRankCard({
     ctx.fillText('VBR', width - 22, height / 2);
     ctx.restore();
 
-    ctx.save();
-    drawRoundedRectPath(ctx, 2, 2, width - 4, height - 4, 14);
-    ctx.strokeStyle = 'rgba(0, 212, 255, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
-
     const avatarSize = 128;
     const avatarX = 38;
     const avatarY = (height - avatarSize) / 2;
