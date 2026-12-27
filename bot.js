@@ -2831,17 +2831,6 @@ client.on('interactionCreate', async (interaction) => {
                 .setTitle(`${theme.badgeIcon} ${targetUser.username} • ${theme.tierName}`)
                 .setColor(theme.embedColor)
                 .setImage(`attachment://vbr-rank-${userId}.png`)
-                .addFields(
-                    { name: '🏅 Server Rank', value: `\`${formattedRank}\``, inline: true },
-                    { name: '⭐ Level', value: `\`Level ${data.level}\``, inline: true },
-                    { name: '🔗 VBR Account', value: linkStatusText, inline: true },
-                    {
-                        name: '✨ Experience Progress',
-                        value: `\`${buildProgressBar(data.xp, neededXP)}\`\n\`${data.xp} / ${neededXP} XP\` (${remainingXP} XP to next level)`,
-                        inline: false
-                    },
-                    { name: '🎯 Next Milestone', value: milestoneText, inline: false }
-                )
                 .setFooter({ text: `Volleyball Revengers • ${theme.tierName} Tier` })
                 .setTimestamp();
 
