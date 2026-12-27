@@ -882,9 +882,7 @@ const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_BOT_TOKEN)
         console.error('Error registering commands:', error);
     }
 })();
-const DEFAULT_LINK_REDIRECT =
-    (process.env.META_APP_REDIRECT_URL || '').trim() ||
-    'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta';
+const DEFAULT_LINK_REDIRECT = 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta';
 
 function executeCloudScript(functionName, functionParameter = {}, playFabId = null) {
     return new Promise((resolve) => {
