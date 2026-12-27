@@ -727,65 +727,108 @@
       };
     }
 
+    
     function createRankCardApi(baseUrl) {
-      return {
-        getOAuthAuthorizeUrl(redirectUri) {
-          const u = new URL("https://discord.com/api/oauth2/authorize");
-          u.searchParams.set("client_id", DISCORD_CLIENT_ID);
-          u.searchParams.set("redirect_uri", redirectUri);
-          u.searchParams.set("response_type", "token");
-          u.searchParams.set("scope", "identify");
-          return u.toString();
-        },
-        async fetchDiscordUser(accessToken) {
-          const res = await fetch("https://discord.com/api/users/@me", {
-            headers: { authorization: `Bearer ${accessToken}` }
-          });
-          if (!res.ok) throw new Error("Failed to fetch Discord profile.");
-          const user = await res.json();
-          if (!user?.id || !ID_RE.test(String(user.id))) throw new Error("Invalid Discord user response.");
-          return user;
-        },
-        async checkUserInfo(discordId, guildId) {
-          try {
-            const res = await fetch(
-              `${baseUrl}/api/user-info?discordId=${encodeURIComponent(discordId)}&guildId=${encodeURIComponent(guildId)}`
-            );
-            const data = await res.json();
-            return {
-              linked: Boolean(data?.linked),
-              inGuild: typeof data?.inGuild === "boolean" ? data.inGuild : null,
-              playFabId: data?.playFabId || "",
-              displayName: data?.displayName || ""
-            };
-          } catch {
-            return { linked: false, inGuild: null, playFabId: "", displayName: "" };
-          }
-        },
-        async load(guildId, discordId) {
-          const res = await fetch(`${baseUrl}/api/rank-card?guildId=${encodeURIComponent(guildId)}&discordId=${encodeURIComponent(discordId)}`, { credentials: "include" });
-          const text = await res.text();
-          let data;
-          try { data = JSON.parse(text); } catch { throw new Error("Server returned non-JSON response."); }
-          if (!res.ok || !data?.ok) throw new Error(data?.error || "Unable to load rank card.");
-          return data;
-        },
-        async save(payload, signal) {
-          const res = await fetch(`${baseUrl}/api/rank-card`, {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify(payload),
-            signal
-          });
-          const text = await res.text();
-          let data;
-          try { data = text ? JSON.parse(text) : null; } catch { throw new Error(`HTTP ${res.status}: non-JSON response.`); }
-          if (!res.ok || !data || data.ok === false) throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
-          return data;
-        }
-      };
+      const cleanBase = baseUrl.replace(/\/$/, "");
+      async function postRankCard(payload, signal) {
+    const res = await fetch(`${cleanBase}/api/rank-card`, {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify(payload),
+      signal
+    });
+
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      throw new Error(`HTTP ${res.status}: non-JSON response`);
     }
+
+    if (!res.ok || !data || data.ok === false) {
+      throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  return {
+    getOAuthAuthorizeUrl(redirectUri) {
+      const u = new URL("https://discord.com/api/oauth2/authorize");
+      u.searchParams.set("client_id", DISCORD_CLIENT_ID);
+      u.searchParams.set("redirect_uri", redirectUri);
+      u.searchParams.set("response_type", "token");
+      u.searchParams.set("scope", "identify");
+      return u.toString();
+    },
+    async fetchDiscordUser(accessToken) {
+      const res = await fetch("https://discord.com/api/users/@me", {
+        headers: { authorization: `Bearer ${accessToken}` }
+      });
+      if (!res.ok) throw new Error("Failed to fetch Discord profile.");
+      const user = await res.json();
+      if (!user?.id || !ID_RE.test(String(user.id))) throw new Error("Invalid Discord user response.");
+      return user;
+    },
+    async checkUserInfo(discordId, guildId) {
+      try {
+        const res = await fetch(
+          `${cleanBase}/api/user-info?discordId=${encodeURIComponent(discordId)}&guildId=${encodeURIComponent(guildId)}`,
+          { mode: "cors", credentials: "omit" }
+        );
+        const data = await res.json();
+        return {
+          linked: Boolean(data?.linked),
+          inGuild: typeof data?.inGuild === "boolean" ? data.inGuild : null,
+          playFabId: data?.playFabId || "",
+          displayName: data?.displayName || ""
+        };
+      } catch {
+        return { linked: false, inGuild: null, playFabId: "", displayName: "" };
+      }
+    },
+    async load(guildId, discordId) {
+      const res = await fetch(
+        `${cleanBase}/api/rank-card?guildId=${encodeURIComponent(guildId)}&discordId=${encodeURIComponent(discordId)}`,
+        { mode: "cors", credentials: "omit" }
+      );
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { throw new Error("Server returned non-JSON response."); }
+      if (!res.ok || !data?.ok) throw new Error(data?.error || "Unable to load rank card.");
+      return data;
+    },
+    async save(payload, outerSignal) {
+      // Wake Render free/idle instance once before retrying if the first attempt fails at network level
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 20000);
+        const onAbort = () => controller.abort();
+        outerSignal?.addEventListener("abort", onAbort, { once: true });
+
+        try {
+          return await postRankCard(payload, controller.signal);
+        } catch (err) {
+          const isNetworkOrTimeout = err?.name === "TypeError" || err?.name === "AbortError";
+          if (attempt === 0 && isNetworkOrTimeout && !outerSignal?.aborted) {
+            setStatus("Server was waking up — retrying save…");
+            await new Promise((r) => setTimeout(r, 1500));
+            continue;
+          }
+          throw err;
+        } finally {
+          clearTimeout(timeoutId);
+          outerSignal?.removeEventListener("abort", onAbort);
+        }
+      }
+    }
+  };
+}
 
     function makeCfsPaint(ctx, cfs, x0, y0, x1, y1) {
       if (cfs.mode === "standard") return cfs.c1;
@@ -1454,40 +1497,41 @@
     }
 
     els.saveBtn.addEventListener("click", async () => {
-      const discordId = store.getMeta().discordId;
-      if (!store.getMeta().authenticated || !ID_RE.test(discordId)) {
-        setStatus("Sign in with Discord first.", "err");
-        goToStage("auth");
-        return;
-      }
+  const discordId = store.getMeta().discordId;
+  if (!store.getMeta().authenticated || !ID_RE.test(discordId)) {
+    setStatus("Sign in with Discord first.", "err");
+    goToStage("auth");
+    return;
+  }
 
-      const cfg = store.getConfig();
-      const payload = {
-        guildId: String(GUILD_ID),
-        discordId: String(discordId),
-        fontColor: cfg.text.c1,
-        xpBarColor: cfg.xpBar.c1,
-        bgColor: cfg.bgColor.c1,
-        style: cfg
-      };
-      try { localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload)); } catch {}
+  const cfg = store.getConfig();
+  const payload = {
+    guildId: String(GUILD_ID),
+    discordId: String(discordId),
+    fontColor: cfg.text.c1,
+    xpBarColor: cfg.xpBar.c1,
+    bgColor: cfg.bgColor.c1,
+    style: cfg
+  };
+  try { localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload)); } catch {}
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
-      els.saveBtn.disabled = true; setStatus("Saving rank card…");
-      try {
-        await api.save(payload, controller.signal);
-        store.setConfig(cfg, { dirty: false, saved: true });
-        store.markSaved();
-        setStatus("Saved! Your next /level card will use these settings.", "ok");
-      } catch (err) {
-        const msg = err?.name === "AbortError" ? "Timed out after 15s (server may be sleeping)." : (err?.message || String(err));
-        setStatus(`Save error: ${msg} (draft kept locally)`, "err");
-      } finally {
-        clearTimeout(timeoutId);
-        els.saveBtn.disabled = false;
-      }
-    });
+  const controller = new AbortController();
+  els.saveBtn.disabled = true;
+  setStatus("Saving rank card…");
+  try {
+    await api.save(payload, controller.signal);
+    store.setConfig(cfg, { dirty: false, saved: true });
+    store.markSaved();
+    setStatus("Saved! Your next /level card will use these settings.", "ok");
+  } catch (err) {
+    const detail = err?.name === "TypeError"
+      ? "Blocked by CORS, DNS, or offline server"
+      : (err?.message || String(err));
+    setStatus(`Save error: ${detail} (draft kept locally)`, "err");
+  } finally {
+    els.saveBtn.disabled = false;
+  }
+});
 
     els.revertBtn.addEventListener("click", () => {
       const savedCfg = store.getLastSaved();
