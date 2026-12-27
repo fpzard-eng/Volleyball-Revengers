@@ -713,6 +713,142 @@ async function renderLevelUpImage({ user, isMilestone, statusLines = [] }) {
     return canvas.toBuffer('image/png');
 }
 
+async function renderLeaderboardImage({ guild, boardType, rows = [] }) {
+    const width = 1040;
+    const rowCount = Math.max(1, Math.min(10, rows.length));
+    const headerHeight = 128;
+    const rowHeight = 68;
+    const rowGap = 10;
+    const footerHeight = 46;
+    const height = headerHeight + rowCount * (rowHeight + rowGap) + footerHeight;
+
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+
+    drawBackdrop(ctx, width, height, 'rgba(0, 212, 255, 0.22)');
+
+    // Header
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = LEVEL_CARD_PALETTE.gold;
+    ctx.font = 'bold 20px Sans';
+    ctx.fillText('VOLLEYBALL REVENGERS', 44, 56);
+
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = 'bold 42px Sans';
+    ctx.fillText(`TOP 10 LEADERBOARD • ${String(boardType || '').toUpperCase()}`, 44, 102);
+
+    // Gold accent bar under header
+    const lineGrad = ctx.createLinearGradient(44, 114, width - 44, 114);
+    lineGrad.addColorStop(0, LEVEL_CARD_PALETTE.electricBlue);
+    lineGrad.addColorStop(0.65, LEVEL_CARD_PALETTE.gold);
+    lineGrad.addColorStop(1, 'rgba(255, 215, 0, 0)');
+    ctx.fillStyle = lineGrad;
+    ctx.fillRect(44, 114, width - 88, 3);
+
+    if (rows.length === 0) {
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = 'bold 28px Sans';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`No records found for ${boardType}.`, width / 2, height / 2);
+        return canvas.toBuffer('image/png');
+    }
+
+    const maxValue = Math.max(1, ...rows.map((r) => Number(r.numericValue) || 0));
+
+    for (let i = 0; i < rows.length; i++) {
+        const entry = rows[i];
+        const y = headerHeight + i * (rowHeight + rowGap);
+        const isTop = i === 0;
+        const rankColor = i === 0 ? '#FFD700' : i === 1 ? '#CBD5E1' : i === 2 ? '#D97706' : '#00D4FF';
+
+        // Row background
+        ctx.save();
+        drawRoundedRectPath(ctx, 40, y, width - 80, rowHeight, 14);
+        ctx.fillStyle = isTop ? 'rgba(255, 215, 0, 0.11)' : 'rgba(15, 23, 42, 0.78)';
+        ctx.fill();
+        ctx.lineWidth = isTop ? 2 : 1.25;
+        ctx.strokeStyle = isTop ? 'rgba(255, 215, 0, 0.65)' : 'rgba(148, 163, 184, 0.22)';
+        ctx.stroke();
+        ctx.restore();
+
+        // Rank badge
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = rankColor;
+        ctx.font = 'bold 28px Sans';
+        ctx.fillText(`#${i + 1}`, 86, y + rowHeight / 2 + 1);
+
+        // Avatar
+        const avatarSize = 46;
+        const avatarX = 126;
+        const avatarY = y + (rowHeight - avatarSize) / 2;
+        const avatarImg = entry.avatarUrl ? await fetchAvatarSafe(entry.avatarUrl) : null;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2 + 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = rankColor;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+        ctx.clip();
+        if (avatarImg) {
+            ctx.drawImage(avatarImg, avatarX, avatarY, avatarSize, avatarSize);
+        } else {
+            ctx.fillStyle = '#1E293B';
+            ctx.fillRect(avatarX, avatarY, avatarSize, avatarSize);
+        }
+        ctx.restore();
+
+        // Player name + optional sub-label
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = 'bold 26px Sans';
+        ctx.fillText(String(entry.name || 'Player').slice(0, 26), 190, y + (entry.subLabel ? 24 : rowHeight / 2 + 1));
+
+        if (entry.subLabel) {
+            ctx.fillStyle = '#94A3B8';
+            ctx.font = '16px Sans';
+            ctx.fillText(String(entry.subLabel).slice(0, 42), 190, y + 48);
+        }
+
+        // Mini progress bar
+        const miniBarX = 560;
+        const miniBarY = y + rowHeight / 2 - 6;
+        const miniBarW = 190;
+        const miniBarH = 12;
+        const ratio = Math.max(0.04, Math.min(1, (Number(entry.numericValue) || 0) / maxValue));
+
+        ctx.save();
+        drawRoundedRectPath(ctx, miniBarX, miniBarY, miniBarW, miniBarH, 6);
+        ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
+        ctx.fill();
+
+        drawRoundedRectPath(ctx, miniBarX, miniBarY, Math.max(12, Math.round(miniBarW * ratio)), miniBarH, 6);
+        ctx.fillStyle = isTop ? '#FFD700' : '#00D4FF';
+        ctx.fill();
+        ctx.restore();
+
+        // Stat value
+        ctx.textAlign = 'right';
+        ctx.fillStyle = isTop ? '#FFD700' : '#E2E8F0';
+        ctx.font = 'bold 26px Sans';
+        ctx.fillText(String(entry.valueText || '0'), width - 64, y + rowHeight / 2 + 1);
+    }
+
+    // Footer
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#64748B';
+    ctx.font = '18px Sans';
+    ctx.fillText(guild?.name ? `${guild.name} • Official Leaderboards` : 'Official Leaderboards', width - 44, height - 16);
+
+    return canvas.toBuffer('image/png');
+}
+
 const PORT = process.env.PORT || 10000;
 const server = http.createServer(async (req, res) => {
     const headers = {
@@ -2868,7 +3004,7 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.editReply({ content: '🌐 **Official VBR Website:** https://fpzard-eng.github.io/Volleyball-Revengers/home' });
         }
 
-                if (commandName === 'level') {
+        if (commandName === 'level') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
@@ -2902,36 +3038,59 @@ client.on('interactionCreate', async (interaction) => {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
             const boardType = interaction.options.getString('type');
-            let leaderboardText = '';
+            let rows = [];
 
             if (boardType === 'Level') {
-                const serverEntries = [];
-                userXPCache.forEach((val, k) => {
-                    const [gId, uId] = k.split('_');
-                    if (gId === interaction.guild.id) serverEntries.push({ userId: uId, ...val });
-                });
-                serverEntries.sort((a, b) => (b.level !== a.level ? b.level - a.level : b.xp - a.xp));
-                const top10 = serverEntries.slice(0, 10);
+                const ranked = await getGuildLevelLeaderboardEntries(interaction.guild.id);
+                const top10 = ranked.slice(0, 10);
 
-                leaderboardText = top10.length === 0
-                    ? '*No level data recorded yet. Start chatting in the server!*'
-                    : top10.map((e, idx) => `${idx === 0 ? '👑 **#1 (In-Game XP Boost)** ' : `**#${idx + 1}** `}<@${e.userId}> — Level ${e.level} (\`${e.xp} XP\`)`).join('\n');
+                rows = await Promise.all(top10.map(async (e, idx) => {
+                    const member = await interaction.guild.members.fetch(e.userId).catch(() => null);
+                    const userObj = member?.user || await client.users.fetch(e.userId).catch(() => null);
+                    return {
+                        name: userObj?.username || `Player ${e.userId.slice(-4)}`,
+                        subLabel: idx === 0 ? 'In-Game XP Boost' : `${e.xp} XP`,
+                        avatarUrl: userObj?.displayAvatarURL({ extension: 'png', size: 128 }) || null,
+                        numericValue: e.level * 10000 + e.xp,
+                        valueText: `Lv ${e.level}`
+                    };
+                }));
             } else {
-                const entries = await fetchPlayFabLeaderboard(boardType);
-                leaderboardText = entries.length === 0
-                    ? `*No records found for ${boardType} leaderboard.*`
-                    : entries.map((entry, idx) => `${idx === 0 ? '👑 **#1** ' : `**#${idx + 1}** `}**${entry.DisplayName || entry.PlayFabId}** — \`${entry.StatValue}\` ${boardType}`).join('\n');
+                const [entries, mappedLinks] = await Promise.all([
+                    fetchPlayFabLeaderboard(boardType),
+                    fetchMappedDiscordPlayFabIds()
+                ]);
+                const pfToDiscord = new Map(mappedLinks.map((m) => [m.playFabId, m.discordId]));
+
+                rows = await Promise.all(entries.slice(0, 10).map(async (entry) => {
+                    const linkedDiscordId = pfToDiscord.get(entry.PlayFabId);
+                    const discordUser = linkedDiscordId
+                        ? await client.users.fetch(linkedDiscordId).catch(() => null)
+                        : null;
+                    const statVal = Number(entry.StatValue) || 0;
+                    return {
+                        name: entry.DisplayName || discordUser?.username || entry.PlayFabId,
+                        subLabel: linkedDiscordId ? `Linked • ${entry.PlayFabId}` : entry.PlayFabId,
+                        avatarUrl: discordUser?.displayAvatarURL({ extension: 'png', size: 128 }) || null,
+                        numericValue: statVal,
+                        valueText: `${formatCompactXP(statVal)} ${boardType}`
+                    };
+                }));
             }
 
-            const lbEmbed = new EmbedBuilder()
-                .setTitle(`🏆 Top 10 Leaderboard: ${boardType}`)
-                .setDescription(leaderboardText)
-                .setColor('#FFD700')
-                .setFooter({ text: 'Volleyball Revengers • Official Leaderboards' });
+            const lbBuffer = await renderLeaderboardImage({
+                guild: interaction.guild,
+                boardType,
+                rows
+            });
 
-            return interaction.editReply({ embeds: [lbEmbed] });
+            const lbAttachment = new AttachmentBuilder(lbBuffer, {
+                name: `vbr-leaderboard-${boardType.toLowerCase()}.png`
+            });
+
+            return interaction.editReply({ embeds: [], files: [lbAttachment] });
         }
-
+        
         if (commandName === 'rewards') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
