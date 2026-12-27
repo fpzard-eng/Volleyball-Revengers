@@ -317,7 +317,6 @@
     .sample-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-    button.action-btn, .stage-nav button { border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--btn-gradient); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; box-shadow: var(--shadow-control); transition: background 0.2s ease, transform 0.15s ease; }
     .btn-primary:hover:not(:disabled) { background: var(--btn-hover); transform: translateY(-1px); }
@@ -613,8 +612,8 @@
 
   <footer>
     <div class="footer-links">
-      <a href="privacy.html">Privacy</a>
-      <a href="terms.html">Terms</a>
+      <a href="privacy">Privacy</a>
+      <a href="terms">Terms</a>
       <a href="https://discord.gg/xG6QcTbfp2" target="_blank" rel="noopener noreferrer">Discord</a>
       <a href="mailto:lizardyness@gmail.com">Contact</a>
     </div>
@@ -1074,7 +1073,7 @@
       }
       drawAvatarRing(ctx, 102, height / 2, 64);
       const textX = 196, maxDarkRight = 694;
-      const rawHandle = `@${String(state.username || 'player').slice(0, 22)}`;
+      const rawHandle = `@${String(state.username || 'player').trim().slice(0, 22) || 'player'}`;
       const handle = rawHandle.length > 18 ? `${rawHandle.slice(0, 17)}…` : rawHandle;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = 'bold 38px sans-serif';
       ctx.fillStyle = makeCfsPaint(ctx, state.text, textX, 40, textX + Math.max(240, ctx.measureText(handle).width), 80);
@@ -1123,10 +1122,10 @@
     els.focalSlider.addEventListener('input', () => { state.focalY = Number(els.focalSlider.value) / 100; els.focalVal.textContent = `${els.focalSlider.value}%`; markDirty(); renderPreview(); });
     els.scrimSlider.addEventListener('input', () => { state.scrim = Number(els.scrimSlider.value) / 100; els.scrimVal.textContent = `${els.scrimSlider.value}%`; markDirty(); renderPreview(); });
 
-    els.sampleHandle.addEventListener('input', () => { state.username = els.sampleHandle.value || 'player'; renderPreview(); });
-    els.sampleRank.addEventListener('input', () => { state.rank = els.sampleRank.value || 'Unranked'; renderPreview(); });
-    els.sampleLevel.addEventListener('input', () => { state.level = Math.max(0, Number(els.sampleLevel.value) || 0); renderPreview(); });
-    els.sampleXp.addEventListener('input', () => { state.xp = Math.max(0, Number(els.sampleXp.value) || 0); renderPreview(); });
+    els.sampleHandle.addEventListener('input', () => { state.username = els.sampleHandle.value.trim() || 'player'; renderPreview(); });
+    els.sampleRank.addEventListener('input', () => { state.rank = els.sampleRank.value.trim() || 'Unranked'; renderPreview(); });
+    els.sampleLevel.addEventListener('input', () => { state.level = Math.max(0, Math.min(999, Math.trunc(Number(els.sampleLevel.value) || 0))); renderPreview(); });
+    els.sampleXp.addEventListener('input', () => { state.xp = Math.max(0, Math.min(999999, Math.trunc(Number(els.sampleXp.value) || 0))); renderPreview(); });
 
     document.querySelectorAll('[data-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1189,6 +1188,7 @@
           try { const cfg = extractConfig(JSON.parse(cached), state.isBooster); Object.assign(state, cfg); state.previewImage = await loadImage(state.bgImageUrl); syncInputsFromState(); renderPreview(); } catch (_) {}
         }
         els.linkState.textContent = 'Offline';
+        updateSummary();
         setStatus(`Could not reach API (${err.message}). Using local preview.`, 'err');
       } finally {
         if (seq === lookupSeq) { els.loadBtn.disabled = false; updateSummary(); }
