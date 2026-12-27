@@ -3165,7 +3165,7 @@ client.on('interactionCreate', async (interaction) => {
             };
 
             const lbEmbed = new EmbedBuilder()
-                .setTitle(`# 🏆 ${boardType} Leaderboard`)
+                .setTitle(`🏆 ${boardType} Leaderboard`)
                 .setColor(boardColors[boardType] || '#FFD700')
                 .setImage(`attachment://${fileName}`)
             return interaction.editReply({ embeds: [lbEmbed], files: [lbAttachment] });
