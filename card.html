@@ -35,7 +35,7 @@
     }
 
     .wrap {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
     }
 
@@ -155,7 +155,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 16px;
     }
 
@@ -212,6 +212,22 @@
       margin-bottom: 6px;
     }
 
+    .check-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
     .inline-row {
       display: flex;
       gap: 8px;
@@ -236,7 +252,8 @@
 
     input[type="text"],
     input[type="url"],
-    input[type="file"] {
+    input[type="file"],
+    select {
       width: 100%;
       padding: 9px 11px;
       border-radius: 9px;
@@ -256,10 +273,6 @@
       margin-top: 5px;
       font-size: 0.78rem;
       color: var(--muted);
-    }
-
-    .locked-wrap {
-      position: relative;
     }
 
     .locked-wrap.is-locked .locked-controls {
@@ -329,6 +342,30 @@
 
     .status.ok { color: var(--ok); }
     .status.err { color: var(--err); }
+
+    .log-panel {
+      margin-top: 22px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .log-box {
+      max-height: 220px;
+      overflow: auto;
+      background: #040913;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .log-line.warn { color: var(--warn); }
+    .log-line.error { color: var(--err); }
+    .log-line.log { color: #cbd5e1; }
   </style>
 </head>
 <body>
@@ -336,7 +373,7 @@
     <div class="topbar">
       <div>
         <h1>Rank Card Customizer</h1>
-        <p class="sub">Customize your Volleyball Revengers <code>/level</code> card in real time. Background color and custom backgrounds unlock for Server Boosters.</p>
+        <p class="sub">Customize your Volleyball Revengers <code>/level</code> card in real time. Activity logs stream to the bot.</p>
       </div>
       <div class="stepper" aria-label="Setup flow">
         <span class="step-pill active" id="stepId">1. ID &amp; Status</span>
@@ -365,7 +402,7 @@
     <div class="grid">
       <section class="panel">
         <div class="panel-title">
-          <span>Identity &amp; Standard Styles</span>
+          <span>Identity &amp; Core Colors</span>
         </div>
 
         <div class="field">
@@ -389,11 +426,140 @@
         </div>
 
         <div class="field">
+          <label for="wingEndColor">Wing Gradient End (1)</label>
+          <div class="color-row">
+            <input id="wingEndColor" type="color" value="#0ea5e9" />
+            <input id="wingEndHex" type="text" value="#0EA5E9" maxlength="7" />
+          </div>
+        </div>
+
+        <div class="field">
           <label for="fontColor">Font Color</label>
           <div class="color-row">
             <input id="fontColor" type="color" value="#f8fafc" />
             <input id="fontHex" type="text" value="#F8FAFC" maxlength="7" />
           </div>
+        </div>
+
+        <div class="field">
+          <label for="glowColor">Horizon Glow Color (2)</label>
+          <div class="color-row">
+            <input id="glowColor" type="color" value="#00d4ff" />
+            <input id="glowHex" type="text" value="#00D4FF" maxlength="7" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>Typography, Avatar &amp; Bar</span>
+        </div>
+
+        <div class="field">
+          <label for="handleFormat">Handle Format (3)</label>
+          <select id="handleFormat">
+            <option value="at">@username</option>
+            <option value="plain">username</option>
+            <option value="upper">@USERNAME</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="underlineColor">Handle Underline Color (4)</label>
+          <div class="color-row">
+            <input id="underlineColor" type="color" value="#ffd700" />
+            <input id="underlineHex" type="text" value="#FFD700" maxlength="7" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="statsMode">Stats Line Mode (5)</label>
+          <select id="statsMode">
+            <option value="full">Level + XP + Rank</option>
+            <option value="compact">Level + XP only</option>
+            <option value="no-rank">Level + XP (Unranked hidden)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="avatarShape">Avatar Shape (6)</label>
+          <select id="avatarShape">
+            <option value="circle">Circle</option>
+            <option value="rounded">Rounded Square</option>
+            <option value="hexagon">Hexagon</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="avatarRingWidth">
+            <span>Avatar Ring Thickness (7)</span>
+            <span id="avatarRingVal">6px</span>
+          </label>
+          <input id="avatarRingWidth" type="range" min="0" max="14" value="6" />
+        </div>
+
+        <div class="field">
+          <label for="barTrackColor">XP Bar Track Color (8)</label>
+          <div class="color-row">
+            <input id="barTrackColor" type="color" value="#070f1c" />
+            <input id="barTrackHex" type="text" value="#070F1C" maxlength="7" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="check-label">
+            <input id="showPercent" type="checkbox" checked />
+            <span>Show percentage inside XP bar (9)</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>Wing, Watermark &amp; Grid</span>
+        </div>
+
+        <div class="field">
+          <label for="strikeColor">Strike Line Color (10)</label>
+          <div class="color-row">
+            <input id="strikeColor" type="color" value="#ffd700" />
+            <input id="strikeHex" type="text" value="#FFD700" maxlength="7" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="strikeWidth">
+            <span>Strike Line Width (11)</span>
+            <span id="strikeWidthVal">4px</span>
+          </label>
+          <input id="strikeWidth" type="range" min="0" max="10" value="4" />
+        </div>
+
+        <div class="field">
+          <label for="watermarkText">Watermark Text (12)</label>
+          <input id="watermarkText" type="text" maxlength="8" value="VBR" placeholder="e.g. VBR" />
+        </div>
+
+        <div class="field">
+          <label for="watermarkOpacity">
+            <span>Watermark Opacity (13)</span>
+            <span id="watermarkOpacityVal">36%</span>
+          </label>
+          <input id="watermarkOpacity" type="range" min="0" max="80" value="36" />
+        </div>
+
+        <div class="field">
+          <label class="check-label">
+            <input id="showGrid" type="checkbox" checked />
+            <span>Show subtle grid overlay (14)</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="check-label">
+            <input id="sendLogs" type="checkbox" checked />
+            <span>Stream activity logs to bot (<code>/api/client-logs</code>)</span>
+          </label>
         </div>
       </section>
 
@@ -409,10 +575,18 @@
 
         <div class="locked-controls">
           <div class="field">
-            <label for="bgColor">Background Color</label>
+            <label for="bgColor">Background Start Color</label>
             <div class="color-row">
               <input id="bgColor" type="color" value="#071324" />
               <input id="bgHex" type="text" value="#071324" maxlength="7" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="bgEndColor">Background End Color (15)</label>
+            <div class="color-row">
+              <input id="bgEndColor" type="color" value="#142f52" />
+              <input id="bgEndHex" type="text" value="#142F52" maxlength="7" />
             </div>
           </div>
 
@@ -444,26 +618,50 @@
       <button class="btn-ghost" id="resetBtn" type="button">Reset Defaults</button>
     </div>
     <div class="status" id="statusMsg" role="status" aria-live="polite"></div>
+
+    <section class="log-panel">
+      <div class="panel-title">
+        <span>Bot Activity Logs</span>
+        <button class="btn-ghost" id="clearLogsBtn" type="button" style="padding: 5px 10px; font-size: 0.78rem;">Clear Logs</button>
+      </div>
+      <div class="log-box" id="logBox"></div>
+    </section>
   </div>
 
   <script>
     const API_BASE = (window.__VBR_API_BASE__ || '').replace(/\/$/, '');
     const params = new URLSearchParams(location.search);
     const GUILD_ID = params.get('guildId') || '1024744333250920510';
+    const SESSION_ID = `card_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
     const DEFAULTS = {
       xpBarColor: '#00D4FF',
+      wingEndColor: '#0EA5E9',
       fontColor: '#F8FAFC',
+      glowColor: '#00D4FF',
       bgColor: '#071324',
+      bgEndColor: '#142F52',
       bgImageUrl: '',
-      scrim: 0.52
+      scrim: 0.52,
+      handleFormat: 'at',
+      underlineColor: '#FFD700',
+      statsMode: 'full',
+      avatarShape: 'circle',
+      avatarRingWidth: 6,
+      barTrackColor: '#070F1C',
+      showPercent: true,
+      strikeColor: '#FFD700',
+      strikeWidth: 4,
+      watermarkText: 'VBR',
+      watermarkOpacity: 0.36,
+      showGrid: true
     };
 
     const PRESETS = {
-      ocean: { xpBarColor: '#00D4FF', fontColor: '#F8FAFC', bgColor: '#071324' },
-      gold: { xpBarColor: '#FFD700', fontColor: '#FFFBEB', bgColor: '#1B1404' },
-      crimson: { xpBarColor: '#FF4B4B', fontColor: '#FFF1F2', bgColor: '#1E0910' },
-      volt: { xpBarColor: '#34D399', fontColor: '#ECFDF5', bgColor: '#051E19' }
+      ocean: { xpBarColor: '#00D4FF', wingEndColor: '#0EA5E9', fontColor: '#F8FAFC', glowColor: '#00D4FF', bgColor: '#071324', bgEndColor: '#142F52', underlineColor: '#FFD700', strikeColor: '#FFD700' },
+      gold: { xpBarColor: '#FFD700', wingEndColor: '#F59E0B', fontColor: '#FFFBEB', glowColor: '#FFD700', bgColor: '#1B1404', bgEndColor: '#3A2A08', underlineColor: '#FFD700', strikeColor: '#FFFBEB' },
+      crimson: { xpBarColor: '#FF4B4B', wingEndColor: '#BE123C', fontColor: '#FFF1F2', glowColor: '#FF4B4B', bgColor: '#1E0910', bgEndColor: '#3F1120', underlineColor: '#FFD700', strikeColor: '#FDA4AF' },
+      volt: { xpBarColor: '#34D399', wingEndColor: '#059669', fontColor: '#ECFDF5', glowColor: '#34D399', bgColor: '#051E19', bgEndColor: '#0C3B31', underlineColor: '#A7F3D0', strikeColor: '#FFD700' }
     };
 
     const els = {
@@ -473,10 +671,35 @@
       linkState: document.getElementById('linkState'),
       xpBarColor: document.getElementById('xpBarColor'),
       xpBarHex: document.getElementById('xpBarHex'),
+      wingEndColor: document.getElementById('wingEndColor'),
+      wingEndHex: document.getElementById('wingEndHex'),
       fontColor: document.getElementById('fontColor'),
       fontHex: document.getElementById('fontHex'),
+      glowColor: document.getElementById('glowColor'),
+      glowHex: document.getElementById('glowHex'),
+      handleFormat: document.getElementById('handleFormat'),
+      underlineColor: document.getElementById('underlineColor'),
+      underlineHex: document.getElementById('underlineHex'),
+      statsMode: document.getElementById('statsMode'),
+      avatarShape: document.getElementById('avatarShape'),
+      avatarRingWidth: document.getElementById('avatarRingWidth'),
+      avatarRingVal: document.getElementById('avatarRingVal'),
+      barTrackColor: document.getElementById('barTrackColor'),
+      barTrackHex: document.getElementById('barTrackHex'),
+      showPercent: document.getElementById('showPercent'),
+      strikeColor: document.getElementById('strikeColor'),
+      strikeHex: document.getElementById('strikeHex'),
+      strikeWidth: document.getElementById('strikeWidth'),
+      strikeWidthVal: document.getElementById('strikeWidthVal'),
+      watermarkText: document.getElementById('watermarkText'),
+      watermarkOpacity: document.getElementById('watermarkOpacity'),
+      watermarkOpacityVal: document.getElementById('watermarkOpacityVal'),
+      showGrid: document.getElementById('showGrid'),
+      sendLogs: document.getElementById('sendLogs'),
       bgColor: document.getElementById('bgColor'),
       bgHex: document.getElementById('bgHex'),
+      bgEndColor: document.getElementById('bgEndColor'),
+      bgEndHex: document.getElementById('bgEndHex'),
       bgUrl: document.getElementById('bgUrl'),
       bgFile: document.getElementById('bgFile'),
       scrimSlider: document.getElementById('scrimSlider'),
@@ -491,7 +714,9 @@
       contrastWarn: document.getElementById('contrastWarn'),
       stepId: document.getElementById('stepId'),
       stepStyle: document.getElementById('stepStyle'),
-      stepSave: document.getElementById('stepSave')
+      stepSave: document.getElementById('stepSave'),
+      logBox: document.getElementById('logBox'),
+      clearLogsBtn: document.getElementById('clearLogsBtn')
     };
 
     const state = {
@@ -507,6 +732,55 @@
       previewImage: null
     };
 
+    const pendingLogs = [];
+    let logFlushTimer = null;
+
+    function appendLocalLog(level, step, details) {
+      const line = document.createElement('div');
+      line.className = `log-line ${level}`;
+      const time = new Date().toLocaleTimeString();
+      const suffix = details ? ` ${JSON.stringify(details)}` : '';
+      line.textContent = `[${time}] [${level.toUpperCase()}] ${step}${suffix}`;
+      els.logBox.prepend(line);
+      while (els.logBox.children.length > 80) {
+        els.logBox.removeChild(els.logBox.lastChild);
+      }
+    }
+
+    function flushLogsToBot() {
+      logFlushTimer = null;
+      if (!els.sendLogs.checked || pendingLogs.length === 0) return;
+      const batch = pendingLogs.splice(0, 50);
+      const payload = JSON.stringify({
+        page: 'card.html',
+        sessionId: SESSION_ID,
+        guildId: GUILD_ID,
+        discordId: els.discordId.value.trim() || null,
+        entries: batch
+      });
+
+      fetch(`${API_BASE}/api/client-logs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true
+      }).catch(() => {});
+    }
+
+    function logEvent(level, step, details = null) {
+      appendLocalLog(level, step, details);
+      if (!els.sendLogs.checked) return;
+      pendingLogs.push({
+        timestamp: new Date().toISOString(),
+        level,
+        step,
+        details
+      });
+      if (!logFlushTimer) {
+        logFlushTimer = setTimeout(flushLogsToBot, 600);
+      }
+    }
+
     function setStatus(msg, tone = '') {
       els.statusMsg.textContent = msg;
       els.statusMsg.className = `status ${tone}`.trim();
@@ -520,8 +794,17 @@
       els.stepSave.classList.toggle('done', state.saved);
     }
 
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '#00D4FF').replace('#', '');
+      if (clean.length !== 6) return `rgba(0, 212, 255, ${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
     function relativeLuminance(hex) {
-      const clean = hex.replace('#', '');
+      const clean = String(hex || '').replace('#', '');
       if (clean.length !== 6) return 1;
       const rgb = [0, 2, 4].map((i) => {
         const c = parseInt(clean.slice(i, i + 2), 16) / 255;
@@ -544,11 +827,10 @@
       els.boosterBadge.classList.toggle('unlocked', state.isBooster);
       if (!state.isBooster) {
         state.bgColor = DEFAULTS.bgColor;
+        state.bgEndColor = DEFAULTS.bgEndColor;
         state.bgImageUrl = '';
         state.previewImage = null;
-        els.bgColor.value = DEFAULTS.bgColor;
-        els.bgHex.value = DEFAULTS.bgColor;
-        els.bgUrl.value = '';
+        syncInputsFromState();
       }
       renderPreview();
     }
@@ -575,6 +857,27 @@
       ctx.closePath();
     }
 
+    function traceAvatarPath(ctx, cx, cy, size, shape) {
+      const r = size / 2;
+      ctx.beginPath();
+      if (shape === 'rounded') {
+        roundRect(ctx, cx - r, cy - r, size, size, 24);
+        return;
+      }
+      if (shape === 'hexagon') {
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 3) * i - Math.PI / 2;
+          const px = cx + r * Math.cos(angle);
+          const py = cy + r * Math.sin(angle);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        return;
+      }
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    }
+
     function drawCoverImage(ctx, img, width, height) {
       const scale = Math.max(width / img.width, height / img.height);
       const dw = img.width * scale;
@@ -582,6 +885,23 @@
       const dx = (width - dw) / 2;
       const dy = (height - dh) / 2;
       ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    function formatHandle(username, mode) {
+      const clean = String(username || 'player').slice(0, 22);
+      if (mode === 'plain') return clean;
+      if (mode === 'upper') return `@${clean.toUpperCase()}`;
+      return `@${clean}`;
+    }
+
+    function formatStatsLine() {
+      const rankPart = state.statsMode === 'no-rank'
+        ? ''
+        : `   Rank: ${state.rank}`;
+      if (state.statsMode === 'compact') {
+        return `Level: ${state.level}   XP: ${state.xp} / ${state.neededXP}`;
+      }
+      return `Level: ${state.level}   XP: ${state.xp} / ${state.neededXP}${rankPart}`;
     }
 
     function renderPreview() {
@@ -592,7 +912,7 @@
       const bgGrad = ctx.createLinearGradient(0, 0, width, height);
       bgGrad.addColorStop(0, state.bgColor);
       bgGrad.addColorStop(0.55, '#0e223d');
-      bgGrad.addColorStop(1, '#142f52');
+      bgGrad.addColorStop(1, state.bgEndColor);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
@@ -601,6 +921,32 @@
         drawCoverImage(ctx, state.previewImage, width, height);
         ctx.fillStyle = `rgba(6, 13, 24, ${state.scrim})`;
         ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+
+      const horizonGlow = ctx.createRadialGradient(250, 210, 12, 250, 210, 420);
+      horizonGlow.addColorStop(0, hexToRgba(state.glowColor, 0.24));
+      horizonGlow.addColorStop(0.6, hexToRgba(state.glowColor, 0.08));
+      horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = horizonGlow;
+      ctx.fillRect(0, 0, width, height);
+
+      if (state.showGrid) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+        ctx.lineWidth = 1;
+        for (let x = 440; x < 840; x += 22) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x - 24, height);
+          ctx.stroke();
+        }
+        for (let y = 26; y < height; y += 26) {
+          ctx.beginPath();
+          ctx.moveTo(420, y);
+          ctx.lineTo(860, y);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -617,43 +963,51 @@
       const wingGrad = ctx.createLinearGradient(wingTopX, 0, width, height);
       wingGrad.addColorStop(0, state.xpBarColor);
       wingGrad.addColorStop(0.6, '#1e90d8');
-      wingGrad.addColorStop(1, '#0ea5e9');
+      wingGrad.addColorStop(1, state.wingEndColor);
       ctx.fillStyle = wingGrad;
       ctx.fill();
 
-      ctx.strokeStyle = '#FFD700';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(wingTopX, 0);
-      ctx.lineTo(wingBotX, height);
-      ctx.stroke();
+      if (state.strikeWidth > 0) {
+        ctx.strokeStyle = state.strikeColor;
+        ctx.lineWidth = state.strikeWidth;
+        ctx.beginPath();
+        ctx.moveTo(wingTopX, 0);
+        ctx.lineTo(wingBotX, height);
+        ctx.stroke();
+      }
       ctx.restore();
 
-      ctx.save();
-      ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
-      ctx.font = 'bold 42px sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('VBR', width - 22, height / 2);
-      ctx.restore();
+      if (state.watermarkText && state.watermarkOpacity > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(7, 19, 36, ${state.watermarkOpacity})`;
+        ctx.font = 'bold 42px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.watermarkText, width - 22, height / 2);
+        ctx.restore();
+      }
 
       const avatarSize = 128;
       const avatarX = 38;
       const avatarY = (height - avatarSize) / 2;
+      const cx = avatarX + avatarSize / 2;
+      const cy = avatarY + avatarSize / 2;
+
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2 + 6, 0, Math.PI * 2);
-      ctx.fillStyle = state.xpBarColor;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+      if (state.avatarRingWidth > 0) {
+        traceAvatarPath(ctx, cx, cy, avatarSize + state.avatarRingWidth * 2, state.avatarShape);
+        ctx.fillStyle = state.xpBarColor;
+        ctx.fill();
+      }
+      traceAvatarPath(ctx, cx, cy, avatarSize, state.avatarShape);
+      ctx.clip();
       ctx.fillStyle = '#1e293b';
-      ctx.fill();
+      ctx.fillRect(avatarX, avatarY, avatarSize, avatarSize);
       ctx.restore();
 
       const textX = 196;
       const maxDarkRight = wingTopX - 36;
-      const handle = `@${state.username}`;
+      const handle = formatHandle(state.username, state.handleFormat);
 
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
@@ -661,12 +1015,12 @@
       ctx.font = 'bold 38px sans-serif';
       ctx.fillText(handle, textX, 76);
 
-      ctx.fillStyle = '#FFD700';
+      ctx.fillStyle = state.underlineColor;
       ctx.fillRect(textX, 90, Math.min(maxDarkRight - textX, ctx.measureText(handle).width), 3.5);
 
       ctx.fillStyle = state.fontColor;
       ctx.font = 'bold 23px sans-serif';
-      ctx.fillText(`Level: ${state.level}   XP: ${state.xp} / ${state.neededXP}   Rank: ${state.rank}`, textX, 136);
+      ctx.fillText(formatStatsLine(), textX, 136);
 
       const barX = textX;
       const barY = 164;
@@ -676,10 +1030,10 @@
 
       ctx.save();
       roundRect(ctx, barX, barY, barW, barH, barH / 2);
-      ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
+      ctx.fillStyle = hexToRgba(state.barTrackColor, 0.92);
       ctx.fill();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.45)';
+      ctx.strokeStyle = hexToRgba(state.xpBarColor, 0.45);
       ctx.stroke();
 
       if (pct > 0) {
@@ -688,26 +1042,49 @@
         ctx.fill();
       }
 
-      ctx.fillStyle = state.fontColor;
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
+      if (state.showPercent) {
+        ctx.fillStyle = state.fontColor;
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
+      }
       ctx.restore();
 
       updateContrastHint();
     }
 
     function syncInputsFromState() {
-      els.xpBarColor.value = state.xpBarColor;
-      els.xpBarHex.value = state.xpBarColor;
-      els.fontColor.value = state.fontColor;
-      els.fontHex.value = state.fontColor;
-      els.bgColor.value = state.bgColor;
-      els.bgHex.value = state.bgColor;
+      const pairs = [
+        ['xpBarColor', 'xpBarHex'],
+        ['wingEndColor', 'wingEndHex'],
+        ['fontColor', 'fontHex'],
+        ['glowColor', 'glowHex'],
+        ['underlineColor', 'underlineHex'],
+        ['barTrackColor', 'barTrackHex'],
+        ['strikeColor', 'strikeHex'],
+        ['bgColor', 'bgHex'],
+        ['bgEndColor', 'bgEndHex']
+      ];
+      for (const [key, hexKey] of pairs) {
+        els[key].value = state[key];
+        els[hexKey].value = state[key];
+      }
       els.bgUrl.value = state.bgImageUrl;
       els.scrimSlider.value = String(Math.round(state.scrim * 100));
       els.scrimVal.textContent = `${Math.round(state.scrim * 100)}%`;
+      els.handleFormat.value = state.handleFormat;
+      els.statsMode.value = state.statsMode;
+      els.avatarShape.value = state.avatarShape;
+      els.avatarRingWidth.value = String(state.avatarRingWidth);
+      els.avatarRingVal.textContent = `${state.avatarRingWidth}px`;
+      els.showPercent.checked = Boolean(state.showPercent);
+      els.strikeWidth.value = String(state.strikeWidth);
+      els.strikeWidthVal.textContent = `${state.strikeWidth}px`;
+      els.watermarkText.value = state.watermarkText;
+      els.watermarkOpacity.value = String(Math.round(state.watermarkOpacity * 100));
+      els.watermarkOpacityVal.textContent = `${Math.round(state.watermarkOpacity * 100)}%`;
+      els.showGrid.checked = Boolean(state.showGrid);
     }
 
     function bindColorPair(picker, hexInput, key) {
@@ -718,6 +1095,7 @@
         updateStepper();
         renderPreview();
       });
+      picker.addEventListener('change', () => logEvent('log', `color_${key}`, { value: state[key] }));
       hexInput.addEventListener('change', () => {
         const val = hexInput.value.trim();
         if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
@@ -726,26 +1104,104 @@
           state.saved = false;
           updateStepper();
           renderPreview();
+          logEvent('log', `hex_${key}`, { value: state[key] });
         }
       });
     }
 
     bindColorPair(els.xpBarColor, els.xpBarHex, 'xpBarColor');
+    bindColorPair(els.wingEndColor, els.wingEndHex, 'wingEndColor');
     bindColorPair(els.fontColor, els.fontHex, 'fontColor');
+    bindColorPair(els.glowColor, els.glowHex, 'glowColor');
+    bindColorPair(els.underlineColor, els.underlineHex, 'underlineColor');
+    bindColorPair(els.barTrackColor, els.barTrackHex, 'barTrackColor');
+    bindColorPair(els.strikeColor, els.strikeHex, 'strikeColor');
     bindColorPair(els.bgColor, els.bgHex, 'bgColor');
+    bindColorPair(els.bgEndColor, els.bgEndHex, 'bgEndColor');
 
     document.querySelectorAll('[data-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const p = PRESETS[btn.dataset.preset];
+        const name = btn.dataset.preset;
+        const p = PRESETS[name];
         if (!p) return;
         state.xpBarColor = p.xpBarColor;
+        state.wingEndColor = p.wingEndColor;
         state.fontColor = p.fontColor;
-        if (state.isBooster) state.bgColor = p.bgColor;
+        state.glowColor = p.glowColor;
+        state.underlineColor = p.underlineColor;
+        state.strikeColor = p.strikeColor;
+        if (state.isBooster) {
+          state.bgColor = p.bgColor;
+          state.bgEndColor = p.bgEndColor;
+        }
         syncInputsFromState();
         state.saved = false;
         updateStepper();
         renderPreview();
+        logEvent('log', 'preset_applied', { preset: name });
       });
+    });
+
+    els.handleFormat.addEventListener('change', () => {
+      state.handleFormat = els.handleFormat.value;
+      state.saved = false;
+      renderPreview();
+      logEvent('log', 'handle_format_changed', { value: state.handleFormat });
+    });
+
+    els.statsMode.addEventListener('change', () => {
+      state.statsMode = els.statsMode.value;
+      state.saved = false;
+      renderPreview();
+      logEvent('log', 'stats_mode_changed', { value: state.statsMode });
+    });
+
+    els.avatarShape.addEventListener('change', () => {
+      state.avatarShape = els.avatarShape.value;
+      state.saved = false;
+      renderPreview();
+      logEvent('log', 'avatar_shape_changed', { value: state.avatarShape });
+    });
+
+    els.avatarRingWidth.addEventListener('input', () => {
+      state.avatarRingWidth = Number(els.avatarRingWidth.value);
+      els.avatarRingVal.textContent = `${state.avatarRingWidth}px`;
+      state.saved = false;
+      renderPreview();
+    });
+
+    els.showPercent.addEventListener('change', () => {
+      state.showPercent = els.showPercent.checked;
+      state.saved = false;
+      renderPreview();
+      logEvent('log', 'show_percent_toggled', { value: state.showPercent });
+    });
+
+    els.strikeWidth.addEventListener('input', () => {
+      state.strikeWidth = Number(els.strikeWidth.value);
+      els.strikeWidthVal.textContent = `${state.strikeWidth}px`;
+      state.saved = false;
+      renderPreview();
+    });
+
+    els.watermarkText.addEventListener('input', () => {
+      state.watermarkText = els.watermarkText.value.slice(0, 8);
+      state.saved = false;
+      renderPreview();
+    });
+
+    els.watermarkOpacity.addEventListener('input', () => {
+      state.watermarkOpacity = Number(els.watermarkOpacity.value) / 100;
+      els.watermarkOpacityVal.textContent = `${els.watermarkOpacity.value}%`;
+      state.saved = false;
+      renderPreview();
+    });
+
+    els.showGrid.addEventListener('change', () => {
+      state.showGrid = els.showGrid.checked;
+      state.saved = false;
+      renderPreview();
+      logEvent('log', 'show_grid_toggled', { value: state.showGrid });
     });
 
     els.scrimSlider.addEventListener('input', () => {
@@ -759,6 +1215,7 @@
       const raw = els.bgUrl.value.trim();
       if (raw && !raw.startsWith('https://')) {
         setStatus('Use an https:// URL for saved backgrounds.', 'err');
+        logEvent('warn', 'invalid_bg_url', { url: raw });
         return;
       }
       state.bgImageUrl = raw;
@@ -766,6 +1223,7 @@
       state.saved = false;
       updateStepper();
       renderPreview();
+      logEvent('log', 'bg_url_updated', { hasUrl: Boolean(raw) });
     });
 
     els.bgFile.addEventListener('change', () => {
@@ -777,6 +1235,7 @@
         state.previewImage = await loadImage(reader.result);
         renderPreview();
         setStatus('Local preview loaded (not uploaded to server).');
+        logEvent('log', 'local_bg_preview', { name: file.name, size: file.size });
       };
       reader.readAsDataURL(file);
     });
@@ -794,6 +1253,7 @@
       els.loadBtn.disabled = true;
       els.linkState.textContent = 'Checking…';
       setStatus('Loading profile and Booster status…');
+      logEvent('log', 'load_profile_start', { discordId, guildId: GUILD_ID });
 
       try {
         const res = await fetch(`${API_BASE}/api/rank-card?guildId=${encodeURIComponent(GUILD_ID)}&discordId=${encodeURIComponent(discordId)}`);
@@ -807,18 +1267,38 @@
         setBoosterState(Boolean(data.isBooster));
 
         if (data.card) {
-          state.xpBarColor = data.card.xpBarColor || DEFAULTS.xpBarColor;
-          state.fontColor = data.card.fontColor || DEFAULTS.fontColor;
+          Object.assign(state, {
+            xpBarColor: data.card.xpBarColor || DEFAULTS.xpBarColor,
+            wingEndColor: data.card.wingEndColor || DEFAULTS.wingEndColor,
+            fontColor: data.card.fontColor || DEFAULTS.fontColor,
+            glowColor: data.card.glowColor || DEFAULTS.glowColor,
+            handleFormat: data.card.handleFormat || DEFAULTS.handleFormat,
+            underlineColor: data.card.underlineColor || DEFAULTS.underlineColor,
+            statsMode: data.card.statsMode || DEFAULTS.statsMode,
+            avatarShape: data.card.avatarShape || DEFAULTS.avatarShape,
+            avatarRingWidth: Number.isFinite(Number(data.card.avatarRingWidth)) ? Number(data.card.avatarRingWidth) : DEFAULTS.avatarRingWidth,
+            barTrackColor: data.card.barTrackColor || DEFAULTS.barTrackColor,
+            showPercent: data.card.showPercent !== undefined ? Boolean(data.card.showPercent) : DEFAULTS.showPercent,
+            strikeColor: data.card.strikeColor || DEFAULTS.strikeColor,
+            strikeWidth: Number.isFinite(Number(data.card.strikeWidth)) ? Number(data.card.strikeWidth) : DEFAULTS.strikeWidth,
+            watermarkText: typeof data.card.watermarkText === 'string' ? data.card.watermarkText : DEFAULTS.watermarkText,
+            watermarkOpacity: Number.isFinite(Number(data.card.watermarkOpacity)) ? Number(data.card.watermarkOpacity) : DEFAULTS.watermarkOpacity,
+            showGrid: data.card.showGrid !== undefined ? Boolean(data.card.showGrid) : DEFAULTS.showGrid
+          });
           if (data.isBooster) {
             state.bgColor = data.card.bgColor || DEFAULTS.bgColor;
+            state.bgEndColor = data.card.bgEndColor || DEFAULTS.bgEndColor;
             state.bgImageUrl = data.card.bgImageUrl || '';
+            state.scrim = Number.isFinite(Number(data.card.scrim)) ? Number(data.card.scrim) : DEFAULTS.scrim;
             state.previewImage = await loadImage(state.bgImageUrl);
           }
           syncInputsFromState();
+          renderPreview();
         }
 
         els.previewNote.textContent = `Loaded settings for ${discordId}.`;
         setStatus('Profile loaded.', 'ok');
+        logEvent('log', 'load_profile_ok', { discordId, isBooster: Boolean(data.isBooster) });
       } catch (err) {
         const cached = localStorage.getItem(`vbr_card_draft_${discordId}`);
         if (cached) {
@@ -829,6 +1309,7 @@
         }
         els.linkState.textContent = 'Offline';
         setStatus(`Could not reach API (${err.message}). Using local preview.`, 'err');
+        logEvent('error', 'load_profile_failed', { discordId, error: err.message });
       } finally {
         els.loadBtn.disabled = false;
         updateStepper();
@@ -853,6 +1334,7 @@
       const discordId = els.discordId.value.trim();
       if (!/^\d{17,20}$/.test(discordId)) {
         setStatus('Enter a valid 17–20 digit Discord User ID first.', 'err');
+        logEvent('warn', 'save_blocked_invalid_id');
         return;
       }
 
@@ -860,14 +1342,31 @@
         guildId: GUILD_ID,
         discordId,
         xpBarColor: state.xpBarColor,
+        wingEndColor: state.wingEndColor,
         fontColor: state.fontColor,
+        glowColor: state.glowColor,
+        handleFormat: state.handleFormat,
+        underlineColor: state.underlineColor,
+        statsMode: state.statsMode,
+        avatarShape: state.avatarShape,
+        avatarRingWidth: state.avatarRingWidth,
+        barTrackColor: state.barTrackColor,
+        showPercent: state.showPercent,
+        strikeColor: state.strikeColor,
+        strikeWidth: state.strikeWidth,
+        watermarkText: state.watermarkText,
+        watermarkOpacity: state.watermarkOpacity,
+        showGrid: state.showGrid,
         bgColor: state.isBooster ? state.bgColor : null,
-        bgImageUrl: state.isBooster ? state.bgImageUrl : null
+        bgEndColor: state.isBooster ? state.bgEndColor : null,
+        bgImageUrl: state.isBooster ? state.bgImageUrl : null,
+        scrim: state.isBooster ? state.scrim : DEFAULTS.scrim
       };
 
       localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload));
       els.saveBtn.disabled = true;
       setStatus('Saving rank card…');
+      logEvent('log', 'save_card_start', { discordId, isBooster: state.isBooster });
 
       try {
         const res = await fetch(`${API_BASE}/api/rank-card`, {
@@ -884,8 +1383,10 @@
         state.saved = true;
         updateStepper();
         setStatus('Saved! Your next /level card will use these settings.', 'ok');
+        logEvent('log', 'save_card_ok', { discordId, isBooster: Boolean(data.isBooster) });
       } catch (err) {
         setStatus(`Save error: ${err.message}`, 'err');
+        logEvent('error', 'save_card_failed', { discordId, error: err.message });
       } finally {
         els.saveBtn.disabled = false;
       }
@@ -896,6 +1397,7 @@
       link.download = `vbr-rank-card-${state.username}.png`;
       link.href = els.canvas.toDataURL('image/png');
       link.click();
+      logEvent('log', 'download_png', { username: state.username });
     });
 
     els.resetBtn.addEventListener('click', () => {
@@ -905,9 +1407,25 @@
       updateStepper();
       renderPreview();
       setStatus('Reset to default preview.');
+      logEvent('log', 'reset_defaults');
     });
 
+    els.clearLogsBtn.addEventListener('click', () => {
+      els.logBox.innerHTML = '';
+    });
+
+    window.addEventListener('error', (ev) => {
+      logEvent('error', 'window_error', { message: ev.message, line: ev.lineno });
+    });
+
+    window.addEventListener('unhandledrejection', (ev) => {
+      logEvent('error', 'unhandled_rejection', { reason: String(ev.reason || 'unknown') });
+    });
+
+    window.addEventListener('pagehide', flushLogsToBot);
+
     const initialId = params.get('discordId') || sessionStorage.getItem('vbr_card_discord_id') || '';
+    logEvent('log', 'page_opened', { guildId: GUILD_ID, hasInitialId: Boolean(initialId) });
     if (initialId) {
       els.discordId.value = initialId;
       loadUserCardConfig();
