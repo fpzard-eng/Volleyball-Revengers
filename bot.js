@@ -501,42 +501,96 @@ async function renderLevelRankCard({
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
-    // Base dark slate background
-    ctx.fillStyle = '#1E2227';
+    // 1. Unique Volleyball Revengers backdrop (deep ocean -> court slate -> horizon glow)
+    const skyGrad = ctx.createLinearGradient(0, 0, width, height);
+    skyGrad.addColorStop(0, '#071324');
+    skyGrad.addColorStop(0.55, '#0E223D');
+    skyGrad.addColorStop(1, '#142F52');
+    ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Diagonal right-edge electric-blue / teal accent panel
+    // Subtle island/horizon radial glow behind the avatar & stats
+    const horizonGlow = ctx.createRadialGradient(260, 220, 12, 260, 220, 420);
+    horizonGlow.addColorStop(0, 'rgba(0, 212, 255, 0.22)');
+    horizonGlow.addColorStop(0.6, 'rgba(30, 144, 216, 0.08)');
+    horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = horizonGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    // Faint volleyball net mesh on the right side of the dark zone
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(740, 0);
-    ctx.lineTo(width, 0);
-    ctx.lineTo(width, height);
-    ctx.lineTo(620, height);
-    ctx.closePath();
-    const diagGrad = ctx.createLinearGradient(620, 0, width, height);
-    diagGrad.addColorStop(0, '#00D4FF');
-    diagGrad.addColorStop(1, '#1E90D8');
-    ctx.fillStyle = diagGrad;
-    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+    ctx.lineWidth = 1;
+    for (let x = 440; x < 760; x += 22) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x - 24, height);
+        ctx.stroke();
+    }
+    for (let y = 26; y < height; y += 26) {
+        ctx.beginPath();
+        ctx.moveTo(420, y);
+        ctx.lineTo(780, y);
+        ctx.stroke();
+    }
     ctx.restore();
 
-    // Subtle gold edge divider along the diagonal
+    // Angled court-line speed chevrons (electric blue + gold accent)
     ctx.save();
-    ctx.strokeStyle = 'rgba(255, 215, 0, 0.55)';
-    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(740, 0);
-    ctx.lineTo(620, height);
+    ctx.moveTo(756, 0);
+    ctx.lineTo(width, 0);
+    ctx.lineTo(width, height);
+    ctx.lineTo(632, height);
+    ctx.closePath();
+    const wingGrad = ctx.createLinearGradient(632, 0, width, height);
+    wingGrad.addColorStop(0, '#00D4FF');
+    wingGrad.addColorStop(0.6, '#1E90D8');
+    wingGrad.addColorStop(1, '#0EA5E9');
+    ctx.fillStyle = wingGrad;
+    ctx.fill();
+
+    // Gold strike line along the diagonal cut
+    ctx.strokeStyle = '#FFD700';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(756, 0);
+    ctx.lineTo(632, height);
+    ctx.stroke();
+
+    // Secondary thin electric-blue accent stripe
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(772, 0);
+    ctx.lineTo(648, height);
     ctx.stroke();
     ctx.restore();
 
-    // Circular avatar
+    // Subtle VBR watermark on the right wing
+    ctx.save();
+    ctx.fillStyle = 'rgba(7, 19, 36, 0.32)';
+    ctx.font = 'bold 54px Sans';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('VBR', width - 34, height / 2);
+    ctx.restore();
+
+    // Outer rounded frame stroke
+    ctx.save();
+    drawRoundedRectPath(ctx, 2, 2, width - 4, height - 4, 14);
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Circular avatar
     const avatarSize = 148;
     const avatarX = 36;
-    const avatarY = 30;
+    const avatarY = (height - avatarSize) / 2;
     await drawCircularAvatar(ctx, user, avatarX, avatarY, avatarSize, '#00D4FF');
 
-    // Name + gold underline
+    // 3. Name + gold underline
     const textX = 214;
     const handle = `@${String(user.username || 'player').slice(0, 22)}`;
 
@@ -544,34 +598,39 @@ async function renderLevelRankCard({
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#F8FAFC';
     ctx.font = 'bold 46px Sans';
-    ctx.fillText(handle, textX, 82);
+    ctx.fillText(handle, textX, 74);
 
-    const handleWidth = Math.min(460, Math.max(180, ctx.measureText(handle).width));
+    const handleWidth = Math.min(430, Math.max(170, ctx.measureText(handle).width));
     ctx.fillStyle = '#FFD700';
-    ctx.fillRect(textX, 98, handleWidth, 4);
+    ctx.fillRect(textX, 88, handleWidth, 4);
 
-    // Compact single-line stats row
+    // 4. Compact single-line stats row
     const safeXp = Math.max(0, Number(xp) || 0);
     const safeNeeded = Math.max(1, Number(neededXP) || 1);
     const cleanRank = String(rankText || 'Unranked').replace(/^#/, '');
     const statsLine = `Level: ${level}   XP: ${formatCompactXP(safeXp)} / ${formatCompactXP(safeNeeded)}   Rank: ${cleanRank}`;
 
     ctx.fillStyle = '#E2E8F0';
-    ctx.font = 'bold 28px Sans';
-    ctx.fillText(statsLine, textX, 152);
+    ctx.font = 'bold 27px Sans';
+    ctx.fillText(statsLine, textX, 138);
 
-    // Slim bottom pill XP bar
-    const barX = 28;
-    const barY = 192;
-    const barW = 636;
+    // 5. Fixed XP bar (aligned under textX, safely inside the diagonal cut)
+    const barX = textX;
+    const barY = 166;
+    const barW = 456;
     const barH = 26;
     const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
 
     ctx.save();
+    // Recessed track
     drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
-    ctx.fillStyle = '#F1F5F9';
+    ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
     ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.45)';
+    ctx.stroke();
 
+    // Clipped electric-blue -> gold fill
     if (pct > 0) {
         const fillW = Math.max(barH, Math.round(barW * pct));
         ctx.save();
@@ -580,12 +639,20 @@ async function renderLevelRankCard({
 
         drawRoundedRectPath(ctx, barX, barY, fillW, barH, barH / 2);
         const barGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
-        barGrad.addColorStop(0, '#D99B00');
+        barGrad.addColorStop(0, '#1E90D8');
+        barGrad.addColorStop(0.55, '#00D4FF');
         barGrad.addColorStop(1, '#FFD700');
         ctx.fillStyle = barGrad;
         ctx.fill();
         ctx.restore();
     }
+
+    // Percentage label tucked cleanly on the right end of the bar
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = 'bold 15px Sans';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
     ctx.restore();
 
     return canvas.toBuffer('image/png');
