@@ -216,15 +216,8 @@ async function awardXP(guild, member, user, baseMin, baseMax, sourceLabel) {
                 const levelUpBuffer = await renderLevelUpImage({ user, isMilestone });
                 const levelUpAttachment = new AttachmentBuilder(levelUpBuffer, { name: `vbr-levelup-${userId}.png` });
 
-                const levelUpEmbed = new EmbedBuilder()
-                    .setDescription(`\`\`\`\n${rewardText}\n\`\`\``)
-                    .setColor(isMilestone ? LEVEL_CARD_PALETTE.gold : LEVEL_CARD_PALETTE.electricBlue)
-                    .setImage(`attachment://vbr-levelup-${userId}.png`)
-                    .setFooter({ text: `Volleyball Revengers • ${sourceLabel}` });
-
                 await levelsChan.send({
-                    content: `${user}`,
-                    embeds: [levelUpEmbed],
+                    content: `${user}\n\`\`\`\n${rewardText}\n\`\`\``,
                     files: [levelUpAttachment]
                 }).catch(() => {});
             }
