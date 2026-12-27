@@ -372,72 +372,102 @@ async function applyLevelMilestoneRewards(member, guildId, userId, userData, pfU
     return notes;
 }
 
-const RANK_CARD_DEFAULTS = Object.freeze({
-    xpBarColor: '#00D4FF',
-    fontColor: '#F8FAFC',
-    bgColor: '#071324',
-    bgImageUrl: ''
+const RANK_CARD_STYLE_DEFAULTS = Object.freeze({
+    text: { mode: 'standard', c1: '#F8FAFC', c2: '#FFD700', c3: '#38BDF8' },
+    glowEnabled: true,
+    glow: { mode: 'standard', c1: '#00D4FF', c2: '#38BDF8', c3: '#A855F7' },
+    glowIntensity: 0.45,
+    xpBar: { mode: 'gradient', c1: '#00D4FF', c2: '#FFD700', c3: '#A855F7' },
+    barStyle: 'gradient',
+    wing: { mode: 'gradient', c1: '#1E90D8', c2: '#00D4FF', c3: '#FFD700' },
+    wingStyle: 'holo',
+    ring: { mode: 'standard', c1: '#00D4FF', c2: '#FFD700', c3: '#38BDF8' },
+    ringStyle: 'accent',
+    bgColor: { mode: 'gradient', c1: '#071324', c2: '#0E223D', c3: '#142F52' },
+    bgImageUrl: '',
+    bgFit: 'cover',
+    focalY: 0.5,
+    scrim: 0.52,
+    showGrid: true,
+    showWatermark: true
 });
 
-function normalizeHexColor(value, fallback) {
-    const raw = String(value || '').trim();
-    return /^#[0-9A-Fa-f]{6}$/.test(raw) ? raw.toUpperCase() : fallback;
+function normalizeCfs(src, fallback) {
+    const mode = ['standard', 'gradient', 'holographic'].includes(src?.mode) ? src.mode : fallback.mode;
+    return {
+        mode,
+        c1: normalizeHexColor(src?.c1, fallback.c1),
+        c2: normalizeHexColor(src?.c2, fallback.c2),
+        c3: normalizeHexColor(src?.c3, fallback.c3)
+    };
 }
 
-function sanitizeHttpsImageUrl(value) {
-    const raw = String(value || '').trim();
-    if (!raw) return '';
-    try {
-        const parsed = new URL(raw);
-        return parsed.protocol === 'https:' ? parsed.toString() : '';
-    } catch (_) {
-        return '';
-    }
+function normalizeRankCardStyle(src, isBooster, legacyBgHex) {
+    const bars = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind', 'segmented', 'neon'];
+    const wings = ['holo', 'solid', 'split', 'chevron', 'prism', 'cyber', 'wave', 'dual-slash'];
+    const rings = ['accent', 'gold', 'double', 'dashed', 'halo', 'segmented', 'pulse-ring'];
+    const d = RANK_CARD_STYLE_DEFAULTS;
+    const style = {
+        text: normalizeCfs(src?.text, d.text),
+        glowEnabled: typeof src?.glowEnabled === 'boolean' ? src.glowEnabled : d.glowEnabled,
+        glow: normalizeCfs(src?.glow, d.glow),
+        glowIntensity: typeof src?.glowIntensity === 'number' ? Math.max(0, Math.min(1, src.glowIntensity)) : d.glowIntensity,
+        xpBar: normalizeCfs(src?.xpBar, d.xpBar),
+        barStyle: bars.includes(src?.barStyle) ? src.barStyle : d.barStyle,
+        wing: normalizeCfs(src?.wing, d.wing),
+        wingStyle: wings.includes(src?.wingStyle) ? src.wingStyle : d.wingStyle,
+        ring: normalizeCfs(src?.ring, d.ring),
+        ringStyle: rings.includes(src?.ringStyle) ? src.ringStyle : d.ringStyle,
+        bgColor: isBooster
+            ? normalizeCfs(src?.bgColor, { ...d.bgColor, c1: normalizeHexColor(legacyBgHex, d.bgColor.c1) })
+            : { ...d.bgColor },
+        bgImageUrl: isBooster ? sanitizeHttpsImageUrl(src?.bgImageUrl) : '',
+        bgFit: src?.bgFit === 'contain' ? 'contain' : 'cover',
+        focalY: typeof src?.focalY === 'number' ? Math.max(0, Math.min(1, src.focalY)) : d.focalY,
+        scrim: typeof src?.scrim === 'number' ? Math.max(0.15, Math.min(0.85, src.scrim)) : d.scrim,
+        showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : d.showGrid,
+        showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : d.showWatermark
+    };
+    return style;
 }
 
-async function getMemberBoosterStatus(guildId, discordId) {
-    const cleanGuildId = String(guildId || '').trim();
-    const cleanUserId = String(discordId || '').replace(/\D/g, '').trim();
-    if (!cleanGuildId || !cleanUserId) return false;
-
-    const guild = client.guilds.cache.get(cleanGuildId)
-        || await client.guilds.fetch(cleanGuildId).catch(() => null);
-    if (!guild) return false;
-
-    const member = guild.members.cache.get(cleanUserId)
-        || await guild.members.fetch(cleanUserId).catch(() => null);
-    return Boolean(member?.premiumSince);
-}
-
-async function getRankCardConfig(guildId, userId) {
+async function getRankCardConfig(guildId, userId, isBooster = true) {
     const key = `RankCard_${guildId}_${userId}`;
     return new Promise((resolve) => {
         PlayFabServer.GetTitleInternalData({ Keys: [key] }, (error, result) => {
             if (error || !result?.data?.Data?.[key]) {
-                return resolve({ ...RANK_CARD_DEFAULTS });
+                return resolve({ ...RANK_CARD_DEFAULTS, style: normalizeRankCardStyle(null, isBooster) });
             }
             try {
                 const parsed = JSON.parse(result.data.Data[key]);
+                const xpBarColor = normalizeHexColor(parsed.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor);
+                const fontColor = normalizeHexColor(parsed.fontColor, RANK_CARD_DEFAULTS.fontColor);
+                const bgColor = normalizeHexColor(parsed.bgColor, RANK_CARD_DEFAULTS.bgColor);
+                const bgImageUrl = sanitizeHttpsImageUrl(parsed.bgImageUrl);
                 resolve({
-                    xpBarColor: normalizeHexColor(parsed.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor),
-                    fontColor: normalizeHexColor(parsed.fontColor, RANK_CARD_DEFAULTS.fontColor),
-                    bgColor: normalizeHexColor(parsed.bgColor, RANK_CARD_DEFAULTS.bgColor),
-                    bgImageUrl: sanitizeHttpsImageUrl(parsed.bgImageUrl)
+                    xpBarColor,
+                    fontColor,
+                    bgColor,
+                    bgImageUrl,
+                    style: normalizeRankCardStyle(parsed.style, isBooster, bgColor)
                 });
             } catch (_) {
-                resolve({ ...RANK_CARD_DEFAULTS });
+                resolve({ ...RANK_CARD_DEFAULTS, style: normalizeRankCardStyle(null, isBooster) });
             }
         });
     });
 }
 
-async function saveRankCardConfig(guildId, userId, config) {
+async function saveRankCardConfig(guildId, userId, config, isBooster = true) {
     const key = `RankCard_${guildId}_${userId}`;
+    const bgColor = isBooster ? normalizeHexColor(config.bgColor, RANK_CARD_DEFAULTS.bgColor) : RANK_CARD_DEFAULTS.bgColor;
+    const bgImageUrl = isBooster ? sanitizeHttpsImageUrl(config.bgImageUrl) : '';
     const value = JSON.stringify({
         xpBarColor: normalizeHexColor(config.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor),
         fontColor: normalizeHexColor(config.fontColor, RANK_CARD_DEFAULTS.fontColor),
-        bgColor: normalizeHexColor(config.bgColor, RANK_CARD_DEFAULTS.bgColor),
-        bgImageUrl: sanitizeHttpsImageUrl(config.bgImageUrl)
+        bgColor,
+        bgImageUrl,
+        style: normalizeRankCardStyle(config.style, isBooster, bgColor)
     });
 
     return new Promise((resolve) => {
@@ -562,68 +592,52 @@ function formatCompactXP(value) {
     return `${Math.floor(num)}`;
 }
 
-async function renderLevelRankCard({
-    user,
-    level,
-    xp,
-    neededXP,
-    rankText,
-    cardConfig = RANK_CARD_DEFAULTS
-}) {
-    const width = 1000;
-    const height = 240;
-    const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext('2d');
+function buildCfsPaint(ctx, cfs, x0, y0, x1, y1, fallbackHex = '#00D4FF') {
+    const mode = ['standard', 'gradient', 'holographic'].includes(cfs?.mode) ? cfs.mode : 'standard';
+    const c1 = normalizeHexColor(cfs?.c1, fallbackHex);
+    const c2 = normalizeHexColor(cfs?.c2, '#FFD700');
+    const c3 = normalizeHexColor(cfs?.c3, '#A855F7');
 
-    const xpBarColor = normalizeHexColor(cardConfig?.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor);
-    const fontColor = normalizeHexColor(cardConfig?.fontColor, RANK_CARD_DEFAULTS.fontColor);
-    const bgColor = normalizeHexColor(cardConfig?.bgColor, RANK_CARD_DEFAULTS.bgColor);
-    const bgImageUrl = sanitizeHttpsImageUrl(cardConfig?.bgImageUrl);
-
-    const skyGrad = ctx.createLinearGradient(0, 0, width, height);
-    skyGrad.addColorStop(0, bgColor);
-    skyGrad.addColorStop(0.55, '#0E223D');
-    skyGrad.addColorStop(1, '#142F52');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    if (bgImageUrl) {
-        const customBg = await fetchAvatarSafe(bgImageUrl);
-        if (customBg) {
-            ctx.save();
-            ctx.drawImage(customBg, 0, 0, width, height);
-            ctx.fillStyle = 'rgba(6, 13, 24, 0.52)';
-            ctx.fillRect(0, 0, width, height);
-            ctx.restore();
-        }
+    if (mode === 'standard') return c1;
+    const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+    if (mode === 'holographic') {
+        grad.addColorStop(0, c1);
+        grad.addColorStop(0.5, c2);
+        grad.addColorStop(1, c3);
+        return grad;
     }
+    grad.addColorStop(0, c1);
+    grad.addColorStop(1, c2);
+    return grad;
+}
 
-    const horizonGlow = ctx.createRadialGradient(250, 210, 12, 250, 210, 420);
-    horizonGlow.addColorStop(0, 'rgba(0, 212, 255, 0.22)');
-    horizonGlow.addColorStop(0.6, 'rgba(30, 144, 216, 0.08)');
-    horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = horizonGlow;
-    ctx.fillRect(0, 0, width, height);
+function hexToRgbaString(hex, alpha) {
+    const clean = normalizeHexColor(hex, '#00D4FF').slice(1);
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    const clampedAlpha = Math.max(0, Math.min(1, Number(alpha) || 0));
+    return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
+}
 
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
-    ctx.lineWidth = 1;
-    for (let x = 440; x < 840; x += 22) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x - 24, height);
-        ctx.stroke();
+function drawFittedBackgroundImage(ctx, img, width, height, fit = 'cover', focalY = 0.5) {
+    if (fit === 'contain') {
+        const scale = Math.min(width / img.width, height / img.height);
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+        ctx.drawImage(img, (width - dw) / 2, (height - dh) / 2, dw, dh);
+        return;
     }
-    for (let y = 26; y < height; y += 26) {
-        ctx.beginPath();
-        ctx.moveTo(420, y);
-        ctx.lineTo(860, y);
-        ctx.stroke();
-    }
-    ctx.restore();
+    const scale = Math.max(width / img.width, height / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    const clampedFocal = Math.max(0, Math.min(1, Number(focalY) || 0.5));
+    ctx.drawImage(img, (width - dw) / 2, (height - dh) * clampedFocal, dw, dh);
+}
 
-    const wingTopX = 730;
-    const wingBotX = 845;
+function drawRankWing(ctx, width, height, wingTopX, wingBotX, style) {
+    const wingCfs = style.wing;
+    const wingStyle = style.wingStyle || 'holo';
 
     ctx.save();
     ctx.beginPath();
@@ -632,78 +646,147 @@ async function renderLevelRankCard({
     ctx.lineTo(width, height);
     ctx.lineTo(wingBotX, height);
     ctx.closePath();
-    const wingGrad = ctx.createLinearGradient(wingTopX, 0, width, height);
-    wingGrad.addColorStop(0, xpBarColor);
-    wingGrad.addColorStop(0.6, '#1E90D8');
-    wingGrad.addColorStop(1, '#0EA5E9');
-    ctx.fillStyle = wingGrad;
-    ctx.fill();
 
-    ctx.strokeStyle = '#FFD700';
+    if (wingStyle === 'solid') {
+        ctx.fillStyle = normalizeHexColor(wingCfs?.c1, '#1E90D8');
+    } else if (wingStyle === 'split') {
+        const g = ctx.createLinearGradient(wingTopX, 0, width, height);
+        const c1 = normalizeHexColor(wingCfs?.c1, '#1E90D8');
+        const c2 = normalizeHexColor(wingCfs?.c2, '#00D4FF');
+        g.addColorStop(0, c1);
+        g.addColorStop(0.5, c1);
+        g.addColorStop(0.5, c2);
+        g.addColorStop(1, c2);
+        ctx.fillStyle = g;
+    } else {
+        ctx.fillStyle = buildCfsPaint(ctx, wingCfs, wingTopX, 0, width, height, '#1E90D8');
+    }
+    ctx.fill();
+    ctx.clip();
+
+    if (wingStyle === 'dual-slash') {
+        ctx.fillStyle = normalizeHexColor(wingCfs?.c2, '#FFD700');
+        ctx.beginPath();
+        ctx.moveTo(wingTopX + 44, 0);
+        ctx.lineTo(wingTopX + 74, 0);
+        ctx.lineTo(wingBotX + 74, height);
+        ctx.lineTo(wingBotX + 44, height);
+        ctx.closePath();
+        ctx.fill();
+    } else if (wingStyle === 'chevron') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.lineWidth = 3;
+        for (let y = -40; y < height + 60; y += 44) {
+            ctx.beginPath();
+            ctx.moveTo(wingTopX + 24, y);
+            ctx.lineTo(wingTopX + 76, y + 22);
+            ctx.lineTo(wingTopX + 24, y + 44);
+            ctx.stroke();
+        }
+    } else if (wingStyle === 'cyber') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 1.5;
+        for (let x = wingTopX; x < width; x += 28) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x - 18, height);
+            ctx.stroke();
+        }
+        for (let y = 24; y < height; y += 28) {
+            ctx.beginPath();
+            ctx.moveTo(wingTopX - 40, y);
+            ctx.lineTo(width, y);
+            ctx.stroke();
+        }
+    } else if (wingStyle === 'prism' || wingStyle === 'wave') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(wingTopX + 16, 0);
+        ctx.lineTo(wingBotX + 16, height);
+        ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(wingTopX, 0);
     ctx.lineTo(wingBotX, height);
     ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(wingTopX + 16, 0);
-    ctx.lineTo(wingBotX + 16, height);
-    ctx.stroke();
     ctx.restore();
+}
+
+async function drawStyledAvatarRing(ctx, user, cx, cy, r, style) {
+    const ringStyle = style.ringStyle || 'accent';
+    const ringPaint = buildCfsPaint(ctx, style.ring, cx - r, cy - r, cx + r, cy + r, '#00D4FF');
+    const glowEnabled = Boolean(style.glowEnabled);
+    const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
+    const glowColor = hexToRgbaString(style.glow?.c1, glowIntensity);
 
     ctx.save();
-    ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
-    ctx.font = 'bold 42px Sans';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('VBR', width - 22, height / 2);
+    if (glowEnabled && glowIntensity > 0) {
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = ringStyle === 'halo' ? 30 : 18;
+    }
+
+    ctx.lineWidth = ringStyle === 'double' ? 4 : 6;
+    ctx.strokeStyle = ringStyle === 'gold' ? '#FFD700' : ringPaint;
+
+    if (ringStyle === 'dashed') ctx.setLineDash([14, 10]);
+    else if (ringStyle === 'segmented') ctx.setLineDash([28, 12]);
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (ringStyle === 'double' || ringStyle === 'pulse-ring') {
+        ctx.setLineDash([]);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = normalizeHexColor(style.text?.c2, '#FFD700');
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+    ctx.shadowBlur = 0;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    const avatarUrl = user.displayAvatarURL({ extension: 'png', size: 512 });
+    const avatarImg = await fetchAvatarSafe(avatarUrl);
+    if (avatarImg) {
+        ctx.drawImage(avatarImg, cx - r, cy - r, r * 2, r * 2);
+    } else {
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
     ctx.restore();
+}
 
-    const avatarSize = 128;
-    const avatarX = 38;
-    const avatarY = (height - avatarSize) / 2;
-    await drawCircularAvatar(ctx, user, avatarX, avatarY, avatarSize, xpBarColor);
-
-    const textX = 196;
-    const maxDarkRight = wingTopX - 36;
-    const handle = `@${String(user.username || 'player').slice(0, 22)}`;
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = fontColor;
-    ctx.font = 'bold 38px Sans';
-    const fittedHandle = handle.length > 18 ? `${handle.slice(0, 17)}…` : handle;
-    ctx.fillText(fittedHandle, textX, 76);
-
-    const handleWidth = Math.min(maxDarkRight - textX, Math.max(150, ctx.measureText(fittedHandle).width));
-    ctx.fillStyle = '#FFD700';
-    ctx.fillRect(textX, 90, handleWidth, 3.5);
-
-    const safeXp = Math.max(0, Number(xp) || 0);
-    const safeNeeded = Math.max(1, Number(neededXP) || 1);
-    const cleanRank = String(rankText || 'Unranked').replace(/^#/, '');
-    const statsLine = `Level: ${level}   XP: ${formatCompactXP(safeXp)} / ${formatCompactXP(safeNeeded)}   Rank: ${cleanRank}`;
-
-    ctx.fillStyle = fontColor;
-    ctx.font = 'bold 23px Sans';
-    ctx.fillText(statsLine, textX, 136);
-
-    const barX = textX;
-    const barY = 164;
-    const barW = maxDarkRight - textX;
-    const barH = 24;
-    const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
+function drawStyledXpBar(ctx, barX, barY, barW, barH, pct, style, fontColor) {
+    const barStyle = style.barStyle || 'gradient';
+    const glowEnabled = Boolean(style.glowEnabled);
+    const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
+    const glowHex = glowEnabled ? style.glow?.c1 : style.xpBar?.c1;
 
     ctx.save();
     drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
     ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
     ctx.fill();
+
+    if (barStyle === 'neon' && glowEnabled && glowIntensity > 0) {
+        ctx.shadowColor = hexToRgbaString(glowHex, glowIntensity);
+        ctx.shadowBlur = 14;
+    }
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = 'rgba(0, 212, 255, 0.45)';
+    ctx.strokeStyle = hexToRgbaString(glowHex, 0.55);
     ctx.stroke();
+    ctx.shadowBlur = 0;
 
     if (pct > 0) {
         const fillW = Math.max(barH, Math.round(barW * pct));
@@ -711,13 +794,35 @@ async function renderLevelRankCard({
         drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
         ctx.clip();
 
-        drawRoundedRectPath(ctx, barX, barY, fillW, barH, barH / 2);
-        const barGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
-        barGrad.addColorStop(0, '#1E90D8');
-        barGrad.addColorStop(0.55, xpBarColor);
-        barGrad.addColorStop(1, '#FFD700');
-        ctx.fillStyle = barGrad;
-        ctx.fill();
+        if (barStyle === 'standard') {
+            ctx.fillStyle = normalizeHexColor(style.xpBar?.c1, '#00D4FF');
+            ctx.fillRect(barX, barY, fillW, barH);
+        } else if (barStyle === 'segmented') {
+            const paint = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
+            ctx.fillStyle = paint;
+            const segW = 26;
+            const gap = 6;
+            for (let x = barX; x < barX + fillW; x += segW + gap) {
+                const w = Math.min(segW, barX + fillW - x);
+                if (w > 0) ctx.fillRect(x, barY, w, barH);
+            }
+        } else if (barStyle === 'sliced') {
+            ctx.fillStyle = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
+            ctx.fillRect(barX, barY, fillW, barH);
+            ctx.fillStyle = 'rgba(7, 15, 28, 0.45)';
+            for (let x = barX + 18; x < barX + fillW; x += 28) {
+                ctx.beginPath();
+                ctx.moveTo(x, barY);
+                ctx.lineTo(x + 8, barY);
+                ctx.lineTo(x - 2, barY + barH);
+                ctx.lineTo(x - 10, barY + barH);
+                ctx.closePath();
+                ctx.fill();
+            }
+        } else {
+            ctx.fillStyle = buildCfsPaint(ctx, style.xpBar, barX, barY, barX + barW, barY, '#00D4FF');
+            ctx.fillRect(barX, barY, fillW, barH);
+        }
         ctx.restore();
     }
 
@@ -727,6 +832,126 @@ async function renderLevelRankCard({
     ctx.textBaseline = 'middle';
     ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
     ctx.restore();
+}
+
+async function renderLevelRankCard({
+    user,
+    level,
+    xp,
+    neededXP,
+    rankText,
+    cardConfig = RANK_CARD_DEFAULTS,
+    isBooster = true
+}) {
+    const width = 1000;
+    const height = 240;
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+
+    const legacyBgHex = normalizeHexColor(cardConfig?.bgColor, RANK_CARD_DEFAULTS.bgColor);
+    const style = normalizeRankCardStyle(cardConfig?.style, Boolean(isBooster), legacyBgHex);
+    const fontColor = normalizeHexColor(cardConfig?.fontColor ?? style.text?.c1, RANK_CARD_DEFAULTS.fontColor);
+    const bgImageUrl = Boolean(isBooster)
+        ? sanitizeHttpsImageUrl(style.bgImageUrl || cardConfig?.bgImageUrl)
+        : '';
+
+    // 1. Background fill (CFS bgColor)
+    ctx.fillStyle = buildCfsPaint(ctx, style.bgColor, 0, 0, width, height, legacyBgHex);
+    ctx.fillRect(0, 0, width, height);
+
+    // 2. Optional booster custom background + dimming scrim
+    if (bgImageUrl) {
+        const customBg = await fetchAvatarSafe(bgImageUrl);
+        if (customBg) {
+            ctx.save();
+            drawFittedBackgroundImage(ctx, customBg, width, height, style.bgFit, style.focalY);
+            ctx.fillStyle = `rgba(6, 13, 24, ${style.scrim})`;
+            ctx.fillRect(0, 0, width, height);
+            ctx.restore();
+        }
+    }
+
+    // 3. Glow radial wash
+    const glowEnabled = Boolean(style.glowEnabled);
+    const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
+    if (glowEnabled && glowIntensity > 0) {
+        const horizonGlow = ctx.createRadialGradient(250, 210, 12, 250, 210, 440);
+        horizonGlow.addColorStop(0, hexToRgbaString(style.glow?.c1, glowIntensity * 0.65));
+        horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = horizonGlow;
+        ctx.fillRect(0, 0, width, height);
+    }
+
+    // 4. Optional grid overlay
+    if (style.showGrid) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+        ctx.lineWidth = 1;
+        for (let x = 440; x < 840; x += 22) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x - 24, height);
+            ctx.stroke();
+        }
+        for (let y = 26; y < height; y += 26) {
+            ctx.beginPath();
+            ctx.moveTo(420, y);
+            ctx.lineTo(860, y);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // 5. Wing + optional VBR watermark
+    const wingTopX = 730;
+    const wingBotX = 845;
+    drawRankWing(ctx, width, height, wingTopX, wingBotX, style);
+
+    if (style.showWatermark) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
+        ctx.font = 'bold 42px Sans';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VBR', width - 22, height / 2);
+        ctx.restore();
+    }
+
+    // 6. Avatar + ring
+    const avatarRadius = 64;
+    const avatarCx = 102;
+    const avatarCy = height / 2;
+    await drawStyledAvatarRing(ctx, user, avatarCx, avatarCy, avatarRadius, style);
+
+    // 7. Handle, accent underline, stats, and XP bar
+    const textX = 196;
+    const maxDarkRight = wingTopX - 36;
+    const handle = `@${String(user.username || 'player').slice(0, 22)}`;
+    const fittedHandle = handle.length > 18 ? `${handle.slice(0, 17)}…` : handle;
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = 'bold 38px Sans';
+    const handleMetricsW = Math.max(240, ctx.measureText(fittedHandle).width);
+    ctx.fillStyle = buildCfsPaint(ctx, style.text, textX, 40, textX + handleMetricsW, 80, fontColor);
+    ctx.fillText(fittedHandle, textX, 76);
+
+    const handleWidth = Math.min(maxDarkRight - textX, Math.max(150, ctx.measureText(fittedHandle).width));
+    ctx.fillStyle = normalizeHexColor(style.text?.c2, '#FFD700');
+    ctx.fillRect(textX, 90, handleWidth, 3.5);
+
+    const safeXp = Math.max(0, Number(xp) || 0);
+    const safeNeeded = Math.max(1, Number(neededXP) || 1);
+    const cleanRank = String(rankText || 'Unranked').replace(/^#/, '');
+    const statsLine = `Level: ${level}   XP: ${formatCompactXP(safeXp)} / ${formatCompactXP(safeNeeded)}   Rank: ${cleanRank}`;
+
+    ctx.font = 'bold 23px Sans';
+    const statsMetricsW = Math.max(320, ctx.measureText(statsLine).width);
+    ctx.fillStyle = buildCfsPaint(ctx, style.text, textX, 112, textX + statsMetricsW, 142, fontColor);
+    ctx.fillText(statsLine, textX, 136);
+
+    const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
+    drawStyledXpBar(ctx, textX, 164, maxDarkRight - textX, 24, pct, style, fontColor);
 
     return canvas.toBuffer('image/png');
 }
@@ -3270,13 +3495,14 @@ client.on('interactionCreate', async (interaction) => {
             const neededXP = getXPForLevel(data.level);
             const rankPos = rankedEntries.findIndex((e) => e.userId === userId);
             const rankText = rankPos !== -1 ? `#${rankPos + 1}` : 'Unranked';
-            const cardBuffer = await renderLevelRankCard({
-                user: targetUser,
+            const cardBuffer = await renderLevelRankCard({    
+                user: targetUser,  
                 level: data.level,
                 xp: data.xp,
                 neededXP,
                 rankText,
-                cardConfig
+                cardConfig,
+                isBooster
             });
 
             const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
