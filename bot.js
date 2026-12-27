@@ -44,6 +44,12 @@ console.log('[Boot] Initializing VBR bot', {
 const DEFAULT_GUILD_ID = process.env.DEFAULT_GUILD_ID || '1024744333250920510';
 const DEFAULT_LINK_REDIRECT = 'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta';
 
+const LEVEL_CARD_PALETTE = Object.freeze({
+    electricBlue: '#00D4FF',
+    gold: '#FFD700',
+    goldBright: '#FDE047'
+});
+
 const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
@@ -57,6 +63,7 @@ const client = new Client({
 
 const guildSettingsCache = new Map();
 const userXPCache = new Map();
+const rankCardConfigCache = new Map();
 const pendingMetaAuthStates = new Map();
 const pendingMetaAuthByDiscord = new Map();
 const pendingCaptchas = new Map();
@@ -102,6 +109,128 @@ function sanitizeHttpsImageUrl(value) {
     } catch (_) {
         return '';
     }
+}
+
+function hexToRgbaString(hex, alpha = 1) {
+    const clean = normalizeHexColor(hex, '#00D4FF').slice(1);
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    const a = Math.max(0, Math.min(1, Number(alpha)));
+    return `rgba(${r}, ${g}, ${b}, ${a})`;
+}
+
+function buildCfsPaint(ctx, cfs, x0, y0, x1, y1, fallbackHex = '#00D4FF') {
+    const c1 = normalizeHexColor(cfs?.c1, fallbackHex);
+    const c2 = normalizeHexColor(cfs?.c2, '#FFD700');
+    const c3 = normalizeHexColor(cfs?.c3, '#38BDF8');
+    const mode = cfs?.mode || 'standard';
+
+    if (mode === 'standard') return c1;
+    const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+    if (mode === 'holographic') {
+        grad.addColorStop(0, c1);
+        grad.addColorStop(0.5, c2);
+        grad.addColorStop(1, c3);
+        return grad;
+    }
+    grad.addColorStop(0, c1);
+    grad.addColorStop(1, c2);
+    return grad;
+}
+
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+}
+
+function drawFittedBackgroundImage(ctx, img, width, height, fit = 'cover', focalY = 0.5) {
+    const iw = img.width || width;
+    const ih = img.height || height;
+    const fy = Math.max(0, Math.min(1, Number(focalY) || 0.5));
+
+    if (fit === 'contain') {
+        const scale = Math.min(width / iw, height / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (width - dw) / 2;
+        const dy = (height - dh) * fy;
+        ctx.drawImage(img, dx, dy, dw, dh);
+        return;
+    }
+
+    const scale = Math.max(width / iw, height / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = (width - dw) / 2;
+    const dy = (height - dh) * fy;
+    ctx.drawImage(img, dx, dy, dw, dh);
+}
+
+function formatCompactXP(value) {
+    const n = Math.max(0, Number(value) || 0);
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+    if (n >= 10_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+    return n.toLocaleString();
+}
+
+async function fetchAvatarSafe(url) {
+    const cleanUrl = sanitizeHttpsImageUrl(url);
+    if (!cleanUrl) return null;
+    try {
+        return await loadImage(cleanUrl);
+    } catch (err) {
+        console.warn('[Canvas] Failed to load image:', cleanUrl, err?.message || err);
+        return null;
+    }
+}
+
+function drawBackdrop(ctx, width, height, glowColor) {
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    bgGrad.addColorStop(0, '#061121');
+    bgGrad.addColorStop(0.55, '#0C203B');
+    bgGrad.addColorStop(1, '#123159');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    const glow = ctx.createRadialGradient(width * 0.25, height * 0.5, 20, width * 0.25, height * 0.5, width * 0.65);
+    glow.addColorStop(0, glowColor);
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+}
+
+async function drawCircularAvatar(ctx, user, x, y, size, ringColor) {
+    const r = size / 2;
+    const cx = x + r;
+    const cy = y + r;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = ringColor;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    const avatarUrl = user?.displayAvatarURL?.({ extension: 'png', size: 512 });
+    const img = await fetchAvatarSafe(avatarUrl);
+    if (img) {
+        ctx.drawImage(img, x, y, size, size);
+    } else {
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(x, y, size, size);
+    }
+    ctx.restore();
 }
 
 async function getMemberBoosterStatus(guildId, discordId) {
@@ -497,7 +626,7 @@ function normalizeRankCardStyle(src, legacyBgHex) {
     const d = RANK_CARD_STYLE_DEFAULTS;
 
     const rawWingStyle = src?.wingStyle === 'spike-wing' ? 'prism' : src?.wingStyle;
-    const normalized = {
+    return {
         text: normalizeCfs(src?.text, d.text),
         glowEnabled: typeof src?.glowEnabled === 'boolean' ? src.glowEnabled : d.glowEnabled,
         glow: normalizeCfs(src?.glow, d.glow),
@@ -516,7 +645,69 @@ function normalizeRankCardStyle(src, legacyBgHex) {
         showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : d.showGrid,
         showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : d.showWatermark
     };
-    return normalized;
+}
+
+function getRankCardKey(guildId, discordId) {
+    return `RankCard_${guildId || DEFAULT_GUILD_ID}_${discordId}`;
+}
+
+async function getRankCardConfig(guildId, discordId) {
+    const key = getRankCardKey(guildId, discordId);
+    if (rankCardConfigCache.has(key)) {
+        return structuredClone(rankCardConfigCache.get(key));
+    }
+
+    return new Promise((resolve) => {
+        PlayFabServer.GetTitleInternalData({ Keys: [key] }, (error, result) => {
+            let cfg = structuredClone(RANK_CARD_DEFAULTS);
+            if (!error && result?.data?.Data?.[key]) {
+                try {
+                    const parsed = JSON.parse(result.data.Data[key]);
+                    const bgHex = normalizeHexColor(parsed?.bgColor ?? parsed?.style?.bgColor?.c1, RANK_CARD_DEFAULTS.bgColor);
+                    const style = normalizeRankCardStyle(parsed?.style || parsed, bgHex);
+                    cfg = {
+                        xpBarColor: normalizeHexColor(parsed?.xpBarColor ?? style.xpBar.c1, RANK_CARD_DEFAULTS.xpBarColor),
+                        fontColor: normalizeHexColor(parsed?.fontColor ?? style.text.c1, RANK_CARD_DEFAULTS.fontColor),
+                        bgColor: bgHex,
+                        bgImageUrl: sanitizeHttpsImageUrl(parsed?.bgImageUrl ?? style.bgImageUrl),
+                        style
+                    };
+                } catch (err) {
+                    console.error('[RankCard Parse Error]:', err);
+                }
+            }
+            rankCardConfigCache.set(key, structuredClone(cfg));
+            resolve(cfg);
+        });
+    });
+}
+
+async function saveRankCardConfig(guildId, discordId, config) {
+    const key = getRankCardKey(guildId, discordId);
+    const bgHex = normalizeHexColor(config?.bgColor ?? config?.style?.bgColor?.c1, RANK_CARD_DEFAULTS.bgColor);
+    const style = normalizeRankCardStyle(config?.style || config, bgHex);
+    const normalized = {
+        xpBarColor: normalizeHexColor(config?.xpBarColor ?? style.xpBar.c1, RANK_CARD_DEFAULTS.xpBarColor),
+        fontColor: normalizeHexColor(config?.fontColor ?? style.text.c1, RANK_CARD_DEFAULTS.fontColor),
+        bgColor: bgHex,
+        bgImageUrl: sanitizeHttpsImageUrl(config?.bgImageUrl ?? style.bgImageUrl),
+        style
+    };
+
+    rankCardConfigCache.set(key, structuredClone(normalized));
+    return new Promise((resolve) => {
+        PlayFabServer.SetTitleInternalData({
+            Key: key,
+            Value: JSON.stringify(normalized)
+        }, (error) => {
+            if (error) {
+                console.error('[RankCard Save Error]:', error);
+                resolve(false);
+            } else {
+                resolve(true);
+            }
+        });
+    });
 }
 
 function buildPrismGradient(ctx, x0, y0, x1, y1, alpha = 0.92) {
@@ -719,7 +910,7 @@ async function drawStyledAvatarRing(ctx, user, cx, cy, r, style) {
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.clip();
 
-    const avatarUrl = user.displayAvatarURL({ extension: 'png', size: 512 });
+    const avatarUrl = user?.displayAvatarURL?.({ extension: 'png', size: 512 });
     const avatarImg = await fetchAvatarSafe(avatarUrl);
     if (avatarImg) {
         ctx.drawImage(avatarImg, cx - r, cy - r, r * 2, r * 2);
@@ -730,7 +921,7 @@ async function drawStyledAvatarRing(ctx, user, cx, cy, r, style) {
     ctx.restore();
 }
 
-function drawStyledXpBar(ctx, barX, barY, barW, barH, pct, style, fontColor) {
+function drawStyledXpBar(ctx, barX, barY, barW, barH, pct, style) {
     const barStyle = style.barStyle || 'prism';
     const glowEnabled = Boolean(style.glowEnabled);
     const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
@@ -828,6 +1019,7 @@ async function renderLevelRankCard({
     rankText,
     cardConfig = RANK_CARD_DEFAULTS
 }) {
+    console.log('[RenderRankCard] Start', { userId: user?.id, level, xp, neededXP, rankText, bgColor: cardConfig?.bgColor });
     const width = 1000;
     const height = 240;
     const canvas = createCanvas(width, height);
@@ -902,7 +1094,7 @@ async function renderLevelRankCard({
 
     const textX = 198;
     const maxDarkRight = 694;
-    const handle = `@${String(user.username || 'player').slice(0, 22)}`;
+    const handle = `@${String(user?.username || 'player').slice(0, 22)}`;
     const fittedHandle = handle.length > 18 ? `${handle.slice(0, 17)}…` : handle;
 
     ctx.textAlign = 'left';
@@ -927,120 +1119,7 @@ async function renderLevelRankCard({
     ctx.fillText(statsLine, textX, 136);
 
     const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
-    drawStyledXpBar(ctx, textX, 164, maxDarkRight - textX, 26, pct, style, fontColor);
-
-    return canvas.toBuffer('image/png');
-}
-
-async function renderLevelRankCard({
-    user,
-    level,
-    xp,
-    neededXP,
-    rankText,
-    cardConfig = RANK_CARD_DEFAULTS
-}) {
-    console.log('[RenderRankCard] Start', { userId: user?.id, level, xp, neededXP, rankText, bgColor: cardConfig?.bgColor });
-    const width = 1000;
-    const height = 240;
-    const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext('2d');
-
-    const legacyBgHex = normalizeHexColor(cardConfig?.bgColor, RANK_CARD_DEFAULTS.bgColor);
-    const style = normalizeRankCardStyle(cardConfig?.style, legacyBgHex);
-    const fontColor = normalizeHexColor(cardConfig?.fontColor ?? style.text?.c1, RANK_CARD_DEFAULTS.fontColor);
-    const bgImageUrl = sanitizeHttpsImageUrl(style.bgImageUrl || cardConfig?.bgImageUrl);
-
-    ctx.fillStyle = buildCfsPaint(ctx, style.bgColor, 0, 0, width, height, legacyBgHex);
-    ctx.fillRect(0, 0, width, height);
-
-    if (bgImageUrl) {
-        const customBg = await fetchAvatarSafe(bgImageUrl);
-        if (customBg) {
-            ctx.save();
-            drawFittedBackgroundImage(ctx, customBg, width, height, style.bgFit, style.focalY);
-            ctx.fillStyle = `rgba(6, 13, 24, ${style.scrim})`;
-            ctx.fillRect(0, 0, width, height);
-            ctx.restore();
-        }
-    }
-
-    const glowEnabled = Boolean(style.glowEnabled);
-    const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
-    if (glowEnabled && glowIntensity > 0) {
-        const horizonGlow = ctx.createRadialGradient(250, 210, 12, 250, 210, 440);
-        horizonGlow.addColorStop(0, hexToRgbaString(style.glow?.c1, glowIntensity * 0.65));
-        horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = horizonGlow;
-        ctx.fillRect(0, 0, width, height);
-    }
-
-    if (style.showGrid) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
-        ctx.lineWidth = 1;
-        for (let x = 440; x < 840; x += 22) {
-            ctx.beginPath();
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x - 24, height);
-            ctx.stroke();
-        }
-        for (let y = 26; y < height; y += 26) {
-            ctx.beginPath();
-            ctx.moveTo(420, y);
-            ctx.lineTo(860, y);
-            ctx.stroke();
-        }
-        ctx.restore();
-    }
-
-    const wingTopX = 730;
-    const wingBotX = 845;
-    drawRankWing(ctx, width, height, wingTopX, wingBotX, style);
-
-    if (style.showWatermark) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
-        ctx.font = 'bold 42px Sans';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('VBR', width - 22, height / 2);
-        ctx.restore();
-    }
-
-    const avatarRadius = 64;
-    const avatarCx = 102;
-    const avatarCy = height / 2;
-    await drawStyledAvatarRing(ctx, user, avatarCx, avatarCy, avatarRadius, style);
-
-    const textX = 196;
-    const maxDarkRight = wingTopX - 36;
-    const handle = `@${String(user.username || 'player').slice(0, 22)}`;
-    const fittedHandle = handle.length > 18 ? `${handle.slice(0, 17)}…` : handle;
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = 'bold 38px Sans';
-    const handleMetricsW = Math.max(240, ctx.measureText(fittedHandle).width);
-    ctx.fillStyle = buildCfsPaint(ctx, style.text, textX, 40, textX + handleMetricsW, 80, fontColor);
-    ctx.fillText(fittedHandle, textX, 76);
-
-    const handleWidth = Math.min(maxDarkRight - textX, Math.max(150, ctx.measureText(fittedHandle).width));
-    ctx.fillStyle = normalizeHexColor(style.text?.c2, '#FFD700');
-    ctx.fillRect(textX, 90, handleWidth, 3.5);
-
-    const safeXp = Math.max(0, Number(xp) || 0);
-    const safeNeeded = Math.max(1, Number(neededXP) || 1);
-    const cleanRank = String(rankText || 'Unranked').replace(/^#/, '');
-    const statsLine = `Level: ${level}   XP: ${formatCompactXP(safeXp)} / ${formatCompactXP(safeNeeded)}   Rank: ${cleanRank}`;
-
-    ctx.font = 'bold 23px Sans';
-    const statsMetricsW = Math.max(320, ctx.measureText(statsLine).width);
-    ctx.fillStyle = buildCfsPaint(ctx, style.text, textX, 112, textX + statsMetricsW, 142, fontColor);
-    ctx.fillText(statsLine, textX, 136);
-
-    const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
-    drawStyledXpBar(ctx, textX, 164, maxDarkRight - textX, 24, pct, style, fontColor);
+    drawStyledXpBar(ctx, textX, 164, maxDarkRight - textX, 26, pct, style);
 
     const buf = canvas.toBuffer('image/png');
     console.log('[RenderRankCard] Done', { bytes: buf.length });
@@ -1342,11 +1421,10 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    if (req.method === 'GET' && req.url.startsWith('/api/rank-card')) {
+    if (req.method === 'GET' && pathname === '/api/rank-card') {
         try {
-            const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-            const guildId = String(parsedUrl.searchParams.get('guildId') || DEFAULT_GUILD_ID).trim();
-            const discordId = String(parsedUrl.searchParams.get('discordId') || '').replace(/\D/g, '').trim();
+            const guildId = String(reqUrl.searchParams.get('guildId') || DEFAULT_GUILD_ID).trim();
+            const discordId = String(reqUrl.searchParams.get('discordId') || '').replace(/\D/g, '').trim();
             console.log('[API RankCard GET]', { guildId, discordId });
 
             if (!/^\d{17,20}$/.test(discordId)) {
@@ -1364,8 +1442,16 @@ const server = http.createServer(async (req, res) => {
                 style: normalizedStyle
             };
 
-            console.log('[API RankCard GET] Returning', { guildId, discordId, card });
-            return sendJson(res, headers, 200, { ok: true, isBooster: true, card });
+            const discordUser = client.users.cache.get(discordId)
+                || await client.users.fetch(discordId).catch(() => null);
+
+            return sendJson(res, headers, 200, {
+                ok: true,
+                isBooster: true,
+                username: discordUser?.username || undefined,
+                avatarUrl: discordUser?.displayAvatarURL?.({ extension: 'png', size: 512 }) || undefined,
+                card
+            });
         } catch (err) {
             console.error('[API Rank Card GET Error]:', err);
             return sendJson(res, headers, 500, { ok: false, error: 'Failed to load rank card config.' });
@@ -1450,7 +1536,7 @@ const server = http.createServer(async (req, res) => {
             });
         }
     }
-    
+
     if (req.method === 'GET' && req.url.startsWith('/api/leaderboard')) {
         try {
             const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
