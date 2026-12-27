@@ -1062,32 +1062,36 @@ function getPlayFabUserByDiscordId(discordId) {
     return new Promise((resolve) => {
         try {
             const cleanDiscordId = String(discordId).replace(/['"]+/g, '').trim();
-            PlayFabServer.GetTitleInternalData({
-                Keys: [`DiscordUserMap_${cleanDiscordId}`]
-            }, (error, result) => {
-                if (error) return resolve({ user: null, reason: 'NOT_LINKED' });
+            if (!cleanDiscordId) return resolve({ user: null, reason: 'NOT_LINKED' });
 
-                const mappedPlayFabId = result?.data?.Data?.[`DiscordUserMap_${cleanDiscordId}`];
+            const key = `DiscordUserMap_${cleanDiscordId}`;
+            PlayFabServer.GetTitleInternalData({ Keys: [key] }, (error, result) => {
+                if (error) {
+                    console.error('[PlayFab] GetTitleInternalData failed:', error.errorMessage || error);
+                    return resolve({ user: null, reason: 'LOOKUP_ERROR' });
+                }
+
+                const mappedPlayFabId = String(result?.data?.Data?.[key] || '').trim();
                 if (!mappedPlayFabId) return resolve({ user: null, reason: 'NOT_LINKED' });
 
                 PlayFabServer.GetUserAccountInfo({ PlayFabId: mappedPlayFabId }, (accErr, accResult) => {
                     if (accErr || !accResult?.data?.UserInfo) {
                         return resolve({ user: null, reason: 'ACCOUNT_NOT_FOUND', playFabId: mappedPlayFabId });
                     }
-                    resolve({ user: accResult.data.UserInfo, reason: 'SUCCESS' });
+                    resolve({ user: accResult.data.UserInfo, reason: 'SUCCESS', playFabId: mappedPlayFabId });
                 });
             });
-        } catch {
-            resolve({ user: null, reason: 'NOT_LINKED' });
+        } catch (err) {
+            console.error('[PlayFab] getPlayFabUserByDiscordId exception:', err);
+            resolve({ user: null, reason: 'LOOKUP_ERROR' });
         }
     });
 }
 
 async function getLinkedDiscordIdForPlayFab(playFabId) {
     const playerData = await getPlayerData(playFabId);
-    if (playerData.DiscordUserId?.Value) {
-        return String(playerData.DiscordUserId.Value).trim();
-    }
+    const value = playerData?.DiscordUserId?.Value;
+    return value ? String(value).trim() : null;
 }
 
 function linkDiscordCustomIdToMasterAccount(playFabId, discordId) {
@@ -1098,8 +1102,11 @@ function linkDiscordCustomIdToMasterAccount(playFabId, discordId) {
             ServerCustomId: discordCustomId,
             ForceLink: false
         }, (err) => {
-            if (err) console.error('[MetaDebug] LinkServerCustomId failed:', err.errorMessage || err.message || err);
-            resolve(!err);
+            if (err) {
+                console.error('[MetaDebug] LinkServerCustomId failed:', err.errorMessage || err.message || err);
+                return resolve(false);
+            }
+            resolve(true);
         });
     });
 }
@@ -1110,11 +1117,11 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
 
     // 1. Check if this Discord account is already linked to a DIFFERENT PlayFab account
     const existingForDiscord = await getPlayFabUserByDiscordId(cleanDiscordId);
-    if (existingForDiscord.user && existingForDiscord.user.PlayFabId !== cleanPlayFabId) {
+    if (existingForDiscord.playFabId && existingForDiscord.playFabId !== cleanPlayFabId) {
         const embed = new EmbedBuilder()
             .setTitle('❌ Discord Account Already Linked')
             .setDescription(
-                `Your Discord account is already linked to VBR account \`${existingForDiscord.user.PlayFabId}\`.\n`
+                `Your Discord account is already linked to VBR account \`${existingForDiscord.playFabId}\`.\n`
             )
             .setColor('#FF4B4B')
             .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
@@ -1124,7 +1131,7 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
             discordId: cleanDiscordId,
             displayName: user.username,
             source: sourceLabel,
-            reason: `Discord already linked to ${existingForDiscord.user.PlayFabId}`
+            reason: `Discord already linked to ${existingForDiscord.playFabId}`
         });
         return embed;
     }
@@ -1176,19 +1183,24 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         new Promise((resolve, reject) => {
             PlayFabServer.SetTitleInternalData({
                 Key: `DiscordUserMap_${cleanDiscordId}`,
-                Value: null
+                Value: cleanPlayFabId
             }, (error, result) => {
                 if (error) {
                     return reject(new Error(error.errorMessage || JSON.stringify(error)));
                 }
                 resolve(result);
             });
-        })
-        new Promise((resolve) => {
+        }),
+        new Promise((resolve, reject) => {
             PlayFabServer.UpdateUserData({
                 PlayFabId: cleanPlayFabId,
                 Data: { DiscordUserId: cleanDiscordId }
-            }, () => resolve());
+            }, (error, result) => {
+                if (error) {
+                    return reject(new Error(error.errorMessage || JSON.stringify(error)));
+                }
+                resolve(result);
+            });
         })
     ]);
 
@@ -1225,12 +1237,11 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         .setFooter({ text: 'Volleyball Revengers • Profile Linker' });
 }
 
-async function unlinkDiscordAccount(playFabId, discordId) {
+async function unlinkDiscordAccount(playFabId, discordId, guildId = null) {
     const cleanPlayFabId = String(playFabId).trim();
     const cleanDiscordId = String(discordId).trim();
     const discordCustomId = `Discord_${cleanDiscordId}`;
 
-    // Best-effort unlink of PlayFab ServerCustomId (SDK method name varies by version)
     if (typeof PlayFabServer.UnlinkServerCustomId === 'function') {
         await new Promise((resolve) => {
             PlayFabServer.UnlinkServerCustomId({
@@ -1240,23 +1251,29 @@ async function unlinkDiscordAccount(playFabId, discordId) {
         });
     }
 
-    // Clear forward/reverse TitleInternalData maps and UserData
     await Promise.all([
-        new Promise((resolve) => {
+        new Promise((resolve, reject) => {
             PlayFabServer.SetTitleInternalData({
                 Key: `DiscordUserMap_${cleanDiscordId}`,
                 Value: ''
-            }, () => resolve());
+            }, (error, result) => {
+                if (error) return reject(new Error(error.errorMessage || JSON.stringify(error)));
+                resolve(result);
+            });
         }),
-        new Promise((resolve) => {
+        new Promise((resolve, reject) => {
             PlayFabServer.UpdateUserData({
                 PlayFabId: cleanPlayFabId,
                 Data: { DiscordUserId: null }
-            }, () => resolve());
+            }, (error, result) => {
+                if (error) return reject(new Error(error.errorMessage || JSON.stringify(error)));
+                resolve(result);
+            });
         })
     ]);
 
-    userXPCache.delete(`${cleanDiscordId}`);
+    userXPCache.delete(cleanDiscordId);
+    if (guildId) userXPCache.delete(`${guildId}_${cleanDiscordId}`);
 }
 
 async function resolvePlayFabIdForMetaLink(orgScopedId) {
