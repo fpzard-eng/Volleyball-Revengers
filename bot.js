@@ -372,6 +372,82 @@ async function applyLevelMilestoneRewards(member, guildId, userId, userData, pfU
     return notes;
 }
 
+const RANK_CARD_DEFAULTS = Object.freeze({
+    xpBarColor: '#00D4FF',
+    fontColor: '#F8FAFC',
+    bgColor: '#071324',
+    bgImageUrl: ''
+});
+
+function normalizeHexColor(value, fallback) {
+    const raw = String(value || '').trim();
+    return /^#[0-9A-Fa-f]{6}$/.test(raw) ? raw.toUpperCase() : fallback;
+}
+
+function sanitizeHttpsImageUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    try {
+        const parsed = new URL(raw);
+        return parsed.protocol === 'https:' ? parsed.toString() : '';
+    } catch (_) {
+        return '';
+    }
+}
+
+async function getMemberBoosterStatus(guildId, discordId) {
+    const cleanGuildId = String(guildId || '').trim();
+    const cleanUserId = String(discordId || '').replace(/\D/g, '').trim();
+    if (!cleanGuildId || !cleanUserId) return false;
+
+    const guild = client.guilds.cache.get(cleanGuildId)
+        || await client.guilds.fetch(cleanGuildId).catch(() => null);
+    if (!guild) return false;
+
+    const member = guild.members.cache.get(cleanUserId)
+        || await guild.members.fetch(cleanUserId).catch(() => null);
+    return Boolean(member?.premiumSince);
+}
+
+async function getRankCardConfig(guildId, userId) {
+    const key = `RankCard_${guildId}_${userId}`;
+    return new Promise((resolve) => {
+        PlayFabServer.GetTitleInternalData({ Keys: [key] }, (error, result) => {
+            if (error || !result?.data?.Data?.[key]) {
+                return resolve({ ...RANK_CARD_DEFAULTS });
+            }
+            try {
+                const parsed = JSON.parse(result.data.Data[key]);
+                resolve({
+                    xpBarColor: normalizeHexColor(parsed.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor),
+                    fontColor: normalizeHexColor(parsed.fontColor, RANK_CARD_DEFAULTS.fontColor),
+                    bgColor: normalizeHexColor(parsed.bgColor, RANK_CARD_DEFAULTS.bgColor),
+                    bgImageUrl: sanitizeHttpsImageUrl(parsed.bgImageUrl)
+                });
+            } catch (_) {
+                resolve({ ...RANK_CARD_DEFAULTS });
+            }
+        });
+    });
+}
+
+async function saveRankCardConfig(guildId, userId, config) {
+    const key = `RankCard_${guildId}_${userId}`;
+    const value = JSON.stringify({
+        xpBarColor: normalizeHexColor(config.xpBarColor, RANK_CARD_DEFAULTS.xpBarColor),
+        fontColor: normalizeHexColor(config.fontColor, RANK_CARD_DEFAULTS.fontColor),
+        bgColor: normalizeHexColor(config.bgColor, RANK_CARD_DEFAULTS.bgColor),
+        bgImageUrl: sanitizeHttpsImageUrl(config.bgImageUrl)
+    });
+
+    return new Promise((resolve) => {
+        PlayFabServer.SetTitleInternalData({ Key: key, Value: value }, (error) => {
+            if (error) console.error('[RankCard Save Error]:', error);
+            resolve(!error);
+        });
+    });
+}
+
 const LEVEL_CARD_PALETTE = {
     electricBlue: '#00D4FF',
     courtBlue: '#1E90D8',
@@ -913,6 +989,77 @@ const server = http.createServer(async (req, res) => {
         } catch (err) {
             console.error('[Send DM Endpoint Error]:', err);
             return sendJson(res, headers, 500, { success: false, error: err.message });
+        }
+    }
+
+        if (req.method === 'GET' && req.url.startsWith('/api/rank-card')) {
+        try {
+            const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+            const guildId = String(parsedUrl.searchParams.get('guildId') || '1024744333250920510').trim();
+            const discordId = String(parsedUrl.searchParams.get('discordId') || '').replace(/\D/g, '').trim();
+
+            if (!/^\d{17,20}$/.test(discordId)) {
+                return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
+            }
+
+            const [isBooster, savedCard] = await Promise.all([
+                getMemberBoosterStatus(guildId, discordId),
+                getRankCardConfig(guildId, discordId)
+            ]);
+
+            const card = isBooster
+                ? savedCard
+                : {
+                    xpBarColor: savedCard.xpBarColor,
+                    fontColor: savedCard.fontColor,
+                    bgColor: RANK_CARD_DEFAULTS.bgColor,
+                    bgImageUrl: ''
+                };
+
+            return sendJson(res, headers, 200, { ok: true, isBooster, card });
+        } catch (err) {
+            console.error('[API Rank Card GET Error]:', err);
+            return sendJson(res, headers, 500, { ok: false, error: 'Failed to load rank card config.' });
+        }
+    }
+
+    if (req.method === 'POST' && req.url === '/api/rank-card') {
+        try {
+            const body = await readJsonBody(req, 64 * 1024);
+            const guildId = String(body.guildId || '1024744333250920510').trim();
+            const discordId = String(body.discordId || '').replace(/\D/g, '').trim();
+
+            if (!/^\d{17,20}$/.test(discordId)) {
+                return sendJson(res, headers, 400, { ok: false, error: 'Invalid discordId.' });
+            }
+
+            const isBooster = await getMemberBoosterStatus(guildId, discordId);
+            const existing = await getRankCardConfig(guildId, discordId);
+
+            const nextConfig = {
+                xpBarColor: normalizeHexColor(body.xpBarColor, existing.xpBarColor),
+                fontColor: normalizeHexColor(body.fontColor, existing.fontColor),
+                bgColor: isBooster
+                    ? normalizeHexColor(body.bgColor, existing.bgColor)
+                    : RANK_CARD_DEFAULTS.bgColor,
+                bgImageUrl: isBooster
+                    ? sanitizeHttpsImageUrl(body.bgImageUrl)
+                    : ''
+            };
+
+            const saved = await saveRankCardConfig(guildId, discordId, nextConfig);
+            if (!saved) {
+                return sendJson(res, headers, 500, { ok: false, error: 'Failed to persist rank card config.' });
+            }
+
+            return sendJson(res, headers, 200, {
+                ok: true,
+                isBooster,
+                card: nextConfig
+            });
+        } catch (err) {
+            console.error('[API Rank Card POST Error]:', err);
+            return sendJson(res, headers, 500, { ok: false, error: err.message });
         }
     }
 
@@ -3052,12 +3199,20 @@ client.on('interactionCreate', async (interaction) => {
             const targetUser = interaction.options.getUser('user') || interaction.user;
             const guildId = interaction.guild.id;
             const userId = targetUser.id;
-
-            const [data, rankedEntries] = await Promise.all([
+            const [data, rankedEntries, isBooster, rawCardConfig] = await Promise.all([
                 getUserXP(guildId, userId),
-                getGuildLevelLeaderboardEntries(guildId)
+                getGuildLevelLeaderboardEntries(guildId),
+                getMemberBoosterStatus(guildId, userId),
+                getRankCardConfig(guildId, userId)
             ]);
-
+            const cardConfig = isBooster
+                ? rawCardConfig
+                : {
+                    xpBarColor: rawCardConfig.xpBarColor,
+                    fontColor: rawCardConfig.fontColor,
+                    bgColor: RANK_CARD_DEFAULTS.bgColor,
+                    bgImageUrl: ''
+                };
             const neededXP = getXPForLevel(data.level);
             const rankPos = rankedEntries.findIndex((e) => e.userId === userId);
             const rankText = rankPos !== -1 ? `#${rankPos + 1}` : 'Unranked';
@@ -3066,7 +3221,8 @@ client.on('interactionCreate', async (interaction) => {
                 level: data.level,
                 xp: data.xp,
                 neededXP,
-                rankText
+                rankText,
+                cardConfig
             });
 
             const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
