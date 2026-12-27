@@ -469,14 +469,7 @@
           <div class="field">
             <label for="barStyle">XP Bar Style</label>
             <select id="barStyle">
-              <option value="standard">Standard</option>
               <option value="gradient">Gradient</option>
-              <option value="holographic">Holographic</option>
-              <option value="charge">Charge</option>
-              <option value="sliced">Sliced</option>
-              <option value="lighting">Lighting</option>
-              <option value="fire">Fire</option>
-              <option value="wind">Wind</option>
               <option value="segmented">Segmented</option>
               <option value="neon">Neon</option>
             </select>
@@ -486,13 +479,8 @@
             <label for="wingStyle">Wing Style</label>
             <select id="wingStyle">
               <option value="holo">Holo Slash</option>
-              <option value="solid">Solid</option>
-              <option value="split">Dual Split</option>
               <option value="chevron">Chevron</option>
               <option value="prism">Prism</option>
-              <option value="cyber">Cyber Grid</option>
-              <option value="wave">Wave</option>
-              <option value="dual-slash">Dual Slash</option>
             </select>
             <div id="cfs-wing" style="margin-top: 8px;"></div>
           </div>
@@ -500,12 +488,8 @@
             <label for="ringStyle">Avatar Ring Style</label>
             <select id="ringStyle">
               <option value="accent">Accent</option>
-              <option value="gold">Gold</option>
               <option value="double">Double</option>
-              <option value="dashed">Dashed</option>
               <option value="halo">Halo</option>
-              <option value="segmented">Segmented</option>
-              <option value="pulse-ring">Pulse Ring</option>
             </select>
             <div id="cfs-ring" style="margin-top: 8px;"></div>
           </div>
@@ -562,9 +546,9 @@
     const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
     const ID_RE = /^\d{17,20}$/;
     const MODES = new Set(["standard", "gradient", "holographic"]);
-    const BAR_STYLES = new Set(["standard", "gradient", "holographic", "charge", "sliced", "lighting", "fire", "wind", "segmented", "neon"]);
-    const WING_STYLES = new Set(["holo", "solid", "split", "chevron", "prism", "cyber", "wave", "dual-slash"]);
-    const RING_STYLES = new Set(["accent", "gold", "double", "dashed", "halo", "segmented", "pulse-ring"]);
+    const BAR_STYLES = new Set(["gradient", "segmented", "neon"]);
+    const WING_STYLES = new Set(["holo", "chevron", "prism"]);
+    const RING_STYLES = new Set(["accent", "double", "halo"]);
 
     const clamp = (v, min, max) => Math.max(min, Math.min(max, Number(v)));
     const normalizeHex = (val, fallback) => HEX_RE.test(String(val || "").trim()) ? String(val).trim().toUpperCase() : fallback;
@@ -602,9 +586,9 @@
 
     const PRESETS = Object.freeze({
       ocean: { text: makeCfs("standard", "#F8FAFC", "#FFD700", "#38BDF8"), glow: makeCfs("standard", "#00D4FF", "#38BDF8", "#A855F7"), xpBar: makeCfs("gradient", "#00D4FF", "#FFD700", "#A855F7"), wing: makeCfs("gradient", "#1E90D8", "#00D4FF", "#FFD700"), ring: makeCfs("standard", "#00D4FF", "#FFD700", "#38BDF8"), bgColor: makeCfs("gradient", "#071324", "#0E223D", "#142F52"), barStyle: "gradient", wingStyle: "holo", ringStyle: "accent" },
-      gold: { text: makeCfs("gradient", "#FFFBEB", "#FDE047", "#F97316"), glow: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), xpBar: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), wing: makeCfs("gradient", "#B45309", "#FFD700", "#FDE047"), ring: makeCfs("standard", "#FFD700", "#F97316", "#FEF08A"), bgColor: makeCfs("gradient", "#1B1404", "#332408", "#4A330B"), barStyle: "charge", wingStyle: "chevron", ringStyle: "gold" },
-      crimson: { text: makeCfs("standard", "#FFF1F2", "#FDA4AF", "#FFD700"), glow: makeCfs("standard", "#FF4B4B", "#FB7185", "#FFD700"), xpBar: makeCfs("gradient", "#FF4B4B", "#FFD700", "#FB7185"), wing: makeCfs("gradient", "#991B1B", "#FF4B4B", "#FFD700"), ring: makeCfs("gradient", "#FF4B4B", "#FFD700", "#FB7185"), bgColor: makeCfs("gradient", "#1E0910", "#380E1B", "#4F1325"), barStyle: "sliced", wingStyle: "dual-slash", ringStyle: "double" },
-      volt: { text: makeCfs("holographic", "#ECFDF5", "#38BDF8", "#A855F7"), glow: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), xpBar: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), wing: makeCfs("holographic", "#0F766E", "#34D399", "#00D4FF"), ring: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), bgColor: makeCfs("gradient", "#051E19", "#09332A", "#0E4A3D"), barStyle: "lighting", wingStyle: "prism", ringStyle: "halo" }
+      gold: { text: makeCfs("gradient", "#FFFBEB", "#FDE047", "#F97316"), glow: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), xpBar: makeCfs("gradient", "#FFD700", "#F97316", "#FEF08A"), wing: makeCfs("gradient", "#B45309", "#FFD700", "#FDE047"), ring: makeCfs("standard", "#FFD700", "#F97316", "#FEF08A"), bgColor: makeCfs("gradient", "#1B1404", "#332408", "#4A330B"), barStyle: "segmented", wingStyle: "chevron", ringStyle: "double" },
+      crimson: { text: makeCfs("standard", "#FFF1F2", "#FDA4AF", "#FFD700"), glow: makeCfs("standard", "#FF4B4B", "#FB7185", "#FFD700"), xpBar: makeCfs("gradient", "#FF4B4B", "#FFD700", "#FB7185"), wing: makeCfs("gradient", "#991B1B", "#FF4B4B", "#FFD700"), ring: makeCfs("gradient", "#FF4B4B", "#FFD700", "#FB7185"), bgColor: makeCfs("gradient", "#1E0910", "#380E1B", "#4F1325"), barStyle: "neon", wingStyle: "holo", ringStyle: "double" },
+      volt: { text: makeCfs("holographic", "#ECFDF5", "#38BDF8", "#A855F7"), glow: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), xpBar: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), wing: makeCfs("holographic", "#0F766E", "#34D399", "#00D4FF"), ring: makeCfs("holographic", "#34D399", "#00D4FF", "#A855F7"), bgColor: makeCfs("gradient", "#051E19", "#09332A", "#0E4A3D"), barStyle: "neon", wingStyle: "prism", ringStyle: "halo" }
     });
 
     function normalizeConfig(src) {
@@ -781,38 +765,16 @@
       const wingTopX = 730, wingBotX = 845;
       ctx.save();
       ctx.beginPath(); ctx.moveTo(wingTopX, 0); ctx.lineTo(width, 0); ctx.lineTo(width, height); ctx.lineTo(wingBotX, height); ctx.closePath();
-      if (cfg.wingStyle === "solid") ctx.fillStyle = cfg.wing.c1;
-      else if (cfg.wingStyle === "split") {
-        const g = ctx.createLinearGradient(wingTopX, 0, width, height);
-        g.addColorStop(0, cfg.wing.c1); g.addColorStop(0.5, cfg.wing.c1); g.addColorStop(0.5, cfg.wing.c2); g.addColorStop(1, cfg.wing.c2);
-        ctx.fillStyle = g;
-      } else ctx.fillStyle = makeCfsPaint(ctx, cfg.wing, wingTopX, 0, width, height);
+      ctx.fillStyle = makeCfsPaint(ctx, cfg.wing, wingTopX, 0, width, height);
       ctx.fill();
       ctx.clip();
-      if (cfg.wingStyle === "dual-slash") {
-        ctx.fillStyle = cfg.wing.c2;
-        ctx.beginPath(); ctx.moveTo(wingTopX + 44, 0); ctx.lineTo(wingTopX + 74, 0); ctx.lineTo(wingBotX + 74, height); ctx.lineTo(wingBotX + 44, height); ctx.closePath(); ctx.fill();
-      } else if (cfg.wingStyle === "chevron") {
+      if (cfg.wingStyle === "chevron") {
         ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 4;
         for (let y = -30; y < height + 40; y += 44) { ctx.beginPath(); ctx.moveTo(wingTopX + 20, y); ctx.lineTo(wingTopX + 74, y + 22); ctx.lineTo(wingTopX + 20, y + 44); ctx.stroke(); }
       } else if (cfg.wingStyle === "prism") {
         const g = ctx.createLinearGradient(wingTopX, 0, width, height);
         g.addColorStop(0, "rgba(255,255,255,0.38)"); g.addColorStop(0.5, "rgba(0,212,255,0.12)"); g.addColorStop(1, "rgba(255,215,0,0.35)");
         ctx.fillStyle = g; ctx.fillRect(wingTopX - 40, 0, width - wingTopX + 60, height);
-      } else if (cfg.wingStyle === "cyber") {
-        ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1.5;
-        for (let x = wingTopX; x < width; x += 26) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 18, height); ctx.stroke(); }
-        for (let y = 20; y < height; y += 26) { ctx.beginPath(); ctx.moveTo(wingTopX - 40, y); ctx.lineTo(width, y); ctx.stroke(); }
-      } else if (cfg.wingStyle === "wave") {
-        ctx.strokeStyle = "rgba(255,255,255,0.32)"; ctx.lineWidth = 3;
-        for (let y = 24; y < height; y += 48) {
-          ctx.beginPath();
-          for (let x = wingTopX - 20; x <= width; x += 16) {
-            const wy = y + Math.sin((x + y) * 0.05) * 9;
-            if (x === wingTopX - 20) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
-          }
-          ctx.stroke();
-        }
       }
       ctx.restore();
       ctx.save(); ctx.strokeStyle = cfg.text.c2; ctx.lineWidth = 4;
@@ -830,15 +792,13 @@
         ctx.shadowBlur = cfg.ringStyle === "halo" ? 32 : 18;
       }
       ctx.lineWidth = cfg.ringStyle === "double" ? 4 : 6;
-      ctx.strokeStyle = cfg.ringStyle === "gold" ? "#FFD700" : makeCfsPaint(ctx, cfg.ring, cx - r, cy - r, cx + r, cy + r);
-      if (cfg.ringStyle === "dashed") ctx.setLineDash([14, 10]);
-      else if (cfg.ringStyle === "segmented") ctx.setLineDash([28, 12]);
+      ctx.strokeStyle = makeCfsPaint(ctx, cfg.ring, cx - r, cy - r, cx + r, cy + r);
       ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.stroke();
-      if (cfg.ringStyle === "double" || cfg.ringStyle === "pulse-ring") {
-        ctx.setLineDash([]); ctx.lineWidth = 2.5; ctx.strokeStyle = cfg.text.c2;
+      if (cfg.ringStyle === "double") {
+        ctx.lineWidth = 2.5; ctx.strokeStyle = cfg.text.c2;
         ctx.beginPath(); ctx.arc(cx, cy, r + 11, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.setLineDash([]); ctx.shadowBlur = 0;
+      ctx.shadowBlur = 0;
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
       if (meta.avatarImage) ctx.drawImage(meta.avatarImage, cx - r, cy - r, r * 2, r * 2);
       else { ctx.fillStyle = "#1e293b"; ctx.fillRect(cx - r, cy - r, r * 2, r * 2); }
@@ -871,24 +831,12 @@
       if (pct > 0) {
         const fillW = Math.max(barH, Math.round(barW * pct));
         ctx.save(); roundRect(ctx, barX, barY, barW, barH, barH / 2); ctx.clip();
-        if (cfg.barStyle === "standard") { ctx.fillStyle = cfg.xpBar.c1; ctx.fillRect(barX, barY, fillW, barH); }
-        else if (cfg.barStyle === "segmented") {
+        if (cfg.barStyle === "segmented") {
           ctx.fillStyle = makeCfsPaint(ctx, cfg.xpBar, barX, barY, barX + barW, barY);
           for (let x = barX; x < barX + fillW; x += 32) ctx.fillRect(x, barY, Math.min(26, barX + fillW - x), barH);
-        } else if (cfg.barStyle === "sliced") {
-          ctx.fillStyle = makeCfsPaint(ctx, cfg.xpBar, barX, barY, barX + barW, barY);
-          ctx.fillRect(barX, barY, fillW, barH);
-          ctx.fillStyle = "rgba(7, 15, 28, 0.48)";
-          for (let x = barX + 18; x < barX + fillW; x += 28) {
-            ctx.beginPath(); ctx.moveTo(x, barY); ctx.lineTo(x + 8, barY); ctx.lineTo(x - 2, barY + barH); ctx.lineTo(x - 10, barY + barH); ctx.closePath(); ctx.fill();
-          }
         } else {
           ctx.fillStyle = makeCfsPaint(ctx, cfg.xpBar, barX, barY, barX + barW, barY);
           ctx.fillRect(barX, barY, fillW, barH);
-          if (["charge", "fire", "lighting", "wind"].includes(cfg.barStyle)) {
-            ctx.fillStyle = "rgba(255,255,255,0.22)";
-            ctx.fillRect(barX, barY, fillW, Math.max(2, barH * 0.32));
-          }
         }
         ctx.restore();
       }
