@@ -485,8 +485,7 @@ async function renderLevelRankCard({
     level,
     xp,
     neededXP,
-    rankText,
-    milestoneDistanceText
+    rankText
 }) {
     const width = 1200;
     const height = 420;
@@ -564,13 +563,7 @@ async function renderLevelRankCard({
         ctx.fill();
     }
     ctx.restore();
-
-    // Milestone Distance
-    ctx.textAlign = 'left';
-    ctx.fillStyle = LEVEL_CARD_PALETTE.goldBright;
-    ctx.font = 'bold 26px Sans';
-    ctx.fillText(`Milestone Distance: ${milestoneDistanceText}`, leftX, 344);
-
+    
     return canvas.toBuffer('image/png');
 }
 
@@ -2772,7 +2765,7 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.editReply({ content: '🌐 **Official VBR Website:** https://fpzard-eng.github.io/Volleyball-Revengers/home' });
         }
 
-        if (commandName === 'level') {
+                if (commandName === 'level') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
@@ -2788,35 +2781,19 @@ client.on('interactionCreate', async (interaction) => {
 
             const neededXP = getXPForLevel(data.level);
             const rankPos = rankedEntries.findIndex((e) => e.userId === userId);
-            const rankText = rankPos !== -1 ? `#${rankPos + 1} / ${rankedEntries.length}` : 'Unranked';
-
-            const nextMilestone = data.level < 100
-                ? (Math.floor(data.level / 10) + 1) * 10
-                : null;
-            const milestoneDistanceText = nextMilestone
-                ? `${nextMilestone - data.level} level${nextMilestone - data.level === 1 ? '' : 's'} (Lv ${nextMilestone})`
-                : 'Completed (Lv 100)';
-
+            const rankText = rankPos !== -1 ? `#${rankPos + 1}` : 'Unranked';
             const cardBuffer = await renderLevelRankCard({
                 user: targetUser,
                 level: data.level,
                 xp: data.xp,
                 neededXP,
-                rankText,
-                milestoneDistanceText
+                rankText
             });
 
             const rankCardAttachment = new AttachmentBuilder(cardBuffer, { name: `vbr-rank-${userId}.png` });
-
-            const levelCardEmbed = new EmbedBuilder()
-                .setColor(LEVEL_CARD_PALETTE.electricBlue)
-                .setImage(`attachment://vbr-rank-${userId}.png`)
-                .setFooter({ text: 'Volleyball Revengers • Player Level System' })
-                .setTimestamp();
-
-            return interaction.editReply({ embeds: [levelCardEmbed], files: [rankCardAttachment] });
+            return interaction.editReply({ embeds: [], files: [rankCardAttachment] });
         }
-
+        
         if (commandName === 'leaderboard') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
