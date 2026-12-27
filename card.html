@@ -11,127 +11,348 @@
     :root {
       --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --bg-main: #06080d; --panel: rgba(16, 21, 31, 0.88); --panel-soft: rgba(9, 12, 19, 0.88); --bg-nav: rgba(9, 12, 19, 0.86);
-      --bg-subtle: rgba(255, 255, 255, 0.04); --border: rgba(255, 255, 255, 0.12); --border-glow: rgba(56, 189, 248, 0.55);
-      --text: #f4f7fb; --muted: #98a3b8; --accent: #00d4ff; --accent-glow: rgba(30, 144, 216, 0.28);
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --bg-main: #06080d;
+      --panel: rgba(16, 21, 31, 0.88);
+      --panel-hover: rgba(24, 31, 46, 0.96);
+      --panel-soft: rgba(9, 12, 19, 0.88);
+      --bg-nav: rgba(9, 12, 19, 0.86);
+      --bg-subtle: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-glow: rgba(56, 189, 248, 0.55);
+      --text: #f4f7fb;
+      --muted: #98a3b8;
+      --accent: #00d4ff;
+      --accent-2: #1e90d8;
+      --accent-glow: rgba(30, 144, 216, 0.28);
       --holo-gradient: linear-gradient(125deg, #38bdf8 0%, #ffffff 48%, #1e90d8 100%);
-      --btn-gradient: linear-gradient(135deg, #259ae6 0%, #136ba3 100%); --badge-bg: rgba(30, 144, 216, 0.14);
-      --gold: #ffd700; --warn: #fbbf24; --ok: #34d399; --err: #fb7185;
+      --btn-gradient: linear-gradient(135deg, #259ae6 0%, #136ba3 100%);
+      --btn-hover: linear-gradient(135deg, #38bdf8 0%, #1982c4 100%);
+      --badge-bg: rgba(30, 144, 216, 0.14);
+      --badge-border: rgba(56, 189, 248, 0.35);
+      --gold: #ffd700;
+      --warn: #fbbf24;
+      --ok: #34d399;
+      --err: #fb7185;
+
       --shadow-nav: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px -12px rgba(0, 0, 0, 0.72);
       --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 6px 16px -6px rgba(0, 0, 0, 0.65);
       --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 36px -18px rgba(0, 0, 0, 0.82), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
       --shadow-footer: 0 -12px 36px -18px rgba(0, 0, 0, 0.78);
     }
+
     [data-theme="light"] {
-      --bg-main: #f8f4f4; --panel: rgba(255, 255, 255, 0.94); --panel-soft: rgba(15, 23, 42, 0.04); --bg-nav: rgba(252, 247, 247, 0.9);
-      --bg-subtle: rgba(15, 23, 42, 0.04); --border: rgba(15, 23, 42, 0.12); --border-glow: rgba(220, 38, 38, 0.5);
-      --text: #0f172a; --muted: #5b667a; --accent: #dc2626; --accent-glow: rgba(220, 38, 38, 0.18);
+      --bg-main: #f8f4f4;
+      --panel: rgba(255, 255, 255, 0.94);
+      --panel-hover: #ffffff;
+      --panel-soft: rgba(15, 23, 42, 0.04);
+      --bg-nav: rgba(252, 247, 247, 0.9);
+      --bg-subtle: rgba(15, 23, 42, 0.04);
+      --border: rgba(15, 23, 42, 0.12);
+      --border-glow: rgba(220, 38, 38, 0.5);
+      --text: #0f172a;
+      --muted: #5b667a;
+      --accent: #dc2626;
+      --accent-2: #991b1b;
+      --accent-glow: rgba(220, 38, 38, 0.18);
       --holo-gradient: linear-gradient(125deg, #dc2626 0%, #111827 50%, #b91c1c 100%);
-      --btn-gradient: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); --badge-bg: rgba(220, 38, 38, 0.09);
+      --btn-gradient: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      --btn-hover: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+      --badge-bg: rgba(220, 38, 38, 0.09);
+      --badge-border: rgba(220, 38, 38, 0.28);
+
       --shadow-nav: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 8px 24px -12px rgba(15, 23, 42, 0.12);
       --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 14px -8px rgba(15, 23, 42, 0.18);
       --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 16px 32px -18px rgba(15, 23, 42, 0.16), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
       --shadow-footer: 0 -10px 30px -18px rgba(15, 23, 42, 0.12);
     }
+
     *, *::before, *::after { box-sizing: border-box; }
     :focus-visible { outline: 2px solid var(--border-glow); outline-offset: 2px; }
-    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: var(--font-sans); background: var(--bg-main); color: var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; transition: background-color .3s, color .3s; }
-    body::before { content: ''; position: fixed; top: -18%; left: 50%; transform: translateX(-50%); width: 88vw; height: 540px; background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%); pointer-events: none; z-index: 0; }
-    .holo-text { font-family: var(--font-display); background: var(--holo-gradient) 0/200% auto text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: holoGlow 5s linear infinite; font-weight: 800; }
-    @keyframes holoGlow { 0% { background-position: 0 center; } 100% { background-position: 200% center; } }
-    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 32px; background: var(--bg-nav); backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 9999; box-shadow: var(--shadow-nav); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font-sans);
+      background-color: var(--bg-main);
+      color: var(--text);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -18%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 88vw;
+      height: 540px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .holo-text {
+      font-family: var(--font-display);
+      background: var(--holo-gradient);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: holoGlow 5s linear infinite;
+      font-weight: 800;
+    }
+
+    @keyframes holoGlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 32px;
+      background: var(--bg-nav);
+      backdrop-filter: blur(18px) saturate(140%);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 9999;
+      box-shadow: var(--shadow-nav);
+    }
+
     .header-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
     .header-logo-img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--border); }
-    .logo-text { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; }
+    .logo-text { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 800; }
+
     .nav-actions { display: flex; align-items: center; gap: 12px; position: relative; }
-    .theme-toggle-btn { appearance: none; display: inline-flex; align-items: center; justify-content: space-between; position: relative; width: 74px; height: 36px; padding: 3px; border-radius: 9999px; border: 1px solid var(--border); background: var(--bg-subtle); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28), var(--shadow-control); cursor: pointer; }
-    .theme-toggle-thumb { position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: var(--btn-gradient); transition: transform .36s cubic-bezier(.34, 1.56, .64, 1); z-index: 1; }
+
+    .theme-toggle-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      width: 74px;
+      height: 36px;
+      padding: 3px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28), var(--shadow-control);
+      cursor: pointer;
+    }
+
+    .theme-toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--btn-gradient);
+      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 1;
+    }
+
     [data-theme="light"] .theme-toggle-thumb { transform: translateX(38px); }
     .theme-icon-slot { position: relative; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center; color: var(--muted); }
     .theme-icon-slot svg { width: 15px; height: 15px; }
     [data-theme="dark"] .theme-icon-slot.is-moon, [data-theme="light"] .theme-icon-slot.is-sun { color: #fff; }
-    .menu-btn { appearance: none; background: var(--panel); color: var(--text); border: 1px solid var(--border); width: 40px; height: 36px; font-size: 1.05rem; font-weight: 700; border-radius: 10px; cursor: pointer; }
-    .nav-menu { display: none; position: absolute; top: calc(100% + 12px); right: 0; background: var(--panel); backdrop-filter: blur(22px); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-card); width: 244px; padding: 10px; flex-direction: column; gap: 4px; z-index: 9998; }
+
+    .menu-btn {
+      appearance: none;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 40px;
+      height: 36px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .nav-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 12px);
+      right: 0;
+      background: var(--panel);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      width: 244px;
+      padding: 10px;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 9998;
+    }
+
     .nav-menu.active { display: flex; }
-    .nav-menu-header { font-size: .68rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); padding: 8px 12px 4px; font-weight: 800; }
-    .nav-menu a { color: var(--muted); padding: 10px 12px; text-decoration: none; font-size: .9rem; font-weight: 600; display: flex; align-items: center; gap: 10px; border-radius: 10px; }
+    .nav-menu-header { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); padding: 8px 12px 4px; font-weight: 800; }
+    .nav-menu a { color: var(--muted); padding: 10px 12px; text-decoration: none; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 10px; border-radius: 10px; }
     .nav-menu a:hover { background: var(--badge-bg); color: var(--text); }
     .nav-menu hr { border: none; border-top: 1px solid var(--border); margin: 6px 4px; }
+
     .wrap { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 18px 64px; position: relative; z-index: 1; }
     .topbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-    h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; }
-    .sub { margin: 0; color: var(--muted); font-size: .95rem; }
+    h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -0.02em; }
+    .sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
     .stepper { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .step-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: var(--panel-soft); border: 1px solid var(--border); color: var(--muted); }
-    .step-pill.active { color: var(--text); border-color: var(--border-glow); }
+    .step-pill {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--panel-soft);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .step-pill.active { color: var(--text); border-color: var(--border-glow); background: var(--badge-bg); }
     .step-pill.done { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
-    .dirty-pill { padding: 5px 10px; border-radius: 999px; font-size: .76rem; font-weight: 700; background: rgba(251, 191, 36, 0.14); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .dirty-pill { padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: rgba(251, 191, 36, 0.14); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); }
     .dirty-pill[hidden] { display: none; }
-    .preview-card, .panel, .cfs-box { background: var(--panel); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-card); backdrop-filter: blur(14px); position: relative; overflow: hidden; }
+
+    .stage[hidden] { display: none; }
+
+    .preview-card, .panel, .cfs-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      position: relative;
+      overflow: hidden;
+    }
+
     .preview-card::before, .panel::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: var(--holo-gradient); }
     .preview-card { padding: 18px; margin-bottom: 18px; }
     .panel { padding: 20px; }
+
     .preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-    .preset-btn { padding: 6px 12px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--panel-soft); color: var(--text); border: 1px solid var(--border); cursor: pointer; }
+    .preset-btn { padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--panel-soft); color: var(--text); border: 1px solid var(--border); cursor: pointer; }
     .preset-btn:hover { border-color: var(--border-glow); }
+
     canvas { width: 100%; height: auto; display: block; border-radius: 12px; background: #071324; }
-    .preview-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: .82rem; color: var(--muted); }
+    .preview-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
     .contrast-warn { color: var(--warn); font-weight: 600; }
+
+    .auth-card { max-width: 680px; margin: 0 auto 18px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .summary-item { padding: 12px 14px; border-radius: 14px; background: var(--panel-soft); border: 1px solid var(--border); }
+    .summary-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+    .summary-value { margin-top: 4px; font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; color: var(--text); word-break: break-all; }
+
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
     .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; font-size: 1rem; font-weight: 800; }
-    .badge { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: rgba(255, 215, 0, 0.14); color: var(--gold); border: 1px solid rgba(255, 215, 0, 0.4); }
+
+    .badge { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: rgba(255, 215, 0, 0.14); color: var(--gold); border: 1px solid rgba(255, 215, 0, 0.4); }
     .badge.unlocked { background: rgba(52, 211, 153, 0.15); color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
+
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
-    label { display: flex; align-items: center; justify-content: space-between; font-size: .83rem; color: var(--muted); margin-bottom: 6px; }
+    label { display: flex; align-items: center; justify-content: space-between; font-size: 0.83rem; color: var(--muted); margin-bottom: 6px; }
     .inline-row, .two-col { display: flex; gap: 8px; align-items: center; }
     .two-col > * { flex: 1; }
+
     .cfs-box { border-radius: 14px; padding: 12px; background: var(--panel-soft); box-shadow: none; }
     .cfs-box::before { display: none; }
     .cfs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-    .cfs-label { font-size: .82rem; font-weight: 700; color: var(--text); }
-    .cfs-mode { width: auto; min-width: 148px; padding: 6px 10px; font-size: .82rem; }
+    .cfs-label { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    .cfs-mode { width: auto; min-width: 148px; padding: 6px 10px; font-size: 0.82rem; }
     .cfs-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .swatch-cell { display: flex; align-items: center; gap: 6px; }
     .swatch-cell[hidden] { display: none; }
+
     input[type="color"] { width: 42px; height: 34px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; padding: 2px; flex-shrink: 0; }
-    input[type="text"], input[type="url"], input[type="number"], input[type="file"], select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font-size: .86rem; }
+    input[type="text"], input[type="url"], input[type="number"], input[type="file"], select {
+      width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font-size: 0.86rem;
+    }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
     .toggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .toggle-chip { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--panel-soft); border: 1px solid var(--border); font-size: .8rem; color: var(--text); cursor: pointer; margin: 0; }
+    .toggle-chip { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.8rem; color: var(--text); cursor: pointer; margin: 0; }
     .toggle-chip input { accent-color: var(--accent); cursor: pointer; }
-    .hint { margin-top: 5px; font-size: .77rem; color: var(--muted); }
-    .locked-wrap.is-locked .locked-controls { opacity: .45; pointer-events: none; filter: grayscale(.4); }
-    .lock-banner { display: none; margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; font-size: .82rem; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.3); color: #fde68a; }
+    .hint { margin-top: 5px; font-size: 0.77rem; color: var(--muted); }
+
+    .locked-wrap.is-locked .locked-controls { opacity: 0.45; pointer-events: none; filter: grayscale(0.4); }
+    .lock-banner { display: none; margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; font-size: 0.82rem; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.3); color: #fde68a; }
     .locked-wrap.is-locked .lock-banner { display: block; }
+
     details.sample-box { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
-    details.sample-box summary { cursor: pointer; font-size: .84rem; color: var(--muted); font-weight: 600; }
+    details.sample-box summary { cursor: pointer; font-size: 0.84rem; color: var(--muted); font-weight: 600; }
     .sample-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+
+    details.debug-box { margin-top: 16px; background: var(--panel-soft); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+    details.debug-box summary { cursor: pointer; font-size: 0.84rem; font-weight: 700; color: var(--muted); }
+    #debug-console {
+      margin: 10px 0 0;
+      max-height: 220px;
+      overflow: auto;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(4, 7, 13, 0.92);
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-    button { border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: .9rem; }
-    button:disabled { opacity: .55; cursor: not-allowed; }
-    .btn-primary { background: var(--btn-gradient); color: #fff; }
-    .btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
-    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
-    .status { margin-top: 12px; min-height: 22px; font-size: .9rem; color: var(--accent); }
-    .status.ok { color: var(--ok); } .status.err { color: var(--err); }
+    button.action-btn, .stage-nav button { border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--btn-gradient); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+
+    .status { margin-top: 12px; min-height: 22px; font-size: 0.9rem; color: var(--accent); }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+
     footer { background: var(--panel); border-top: 1px solid var(--border); padding: 36px 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; box-shadow: var(--shadow-footer); z-index: 1; }
     .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
-    .footer-links a { color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
     .footer-links a:hover { color: var(--text); }
-    .copyright { color: var(--muted); font-size: .82rem; font-weight: 600; opacity: .78; }
-    @media (max-width: 600px) { .cfs-swatches { grid-template-columns: 1fr; } }
+    .copyright { color: var(--muted); font-size: 0.82rem; font-weight: 600; opacity: 0.78; }
+
+    @media (max-width: 600px) {
+      .cfs-swatches { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <a href="home" class="header-brand"><img src="logo.png" alt="Lizard Society Logo" class="header-logo-img"><span class="logo-text holo-text">Volleyball Revengers</span></a>
+    <a href="home" class="header-brand">
+      <img src="logo.png" alt="Lizard Society Logo" class="header-logo-img">
+      <span class="logo-text holo-text">Volleyball Revengers</span>
+    </a>
     <div class="nav-actions">
       <button type="button" class="theme-toggle-btn" id="themeToggleBtn" role="switch" aria-checked="false" aria-label="Toggle light mode">
         <span class="theme-toggle-thumb" aria-hidden="true"></span>
-        <span class="theme-icon-slot is-moon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></span>
-        <span class="theme-icon-slot is-sun" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></span>
+        <span class="theme-icon-slot is-moon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </span>
+        <span class="theme-icon-slot is-sun" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        </span>
       </button>
       <button type="button" class="menu-btn" id="menuToggleBtn" aria-expanded="false" aria-controls="navMenu" aria-label="Toggle navigation menu">☰</button>
       <nav class="nav-menu" id="navMenu" aria-label="Primary navigation">
@@ -139,28 +360,59 @@
         <a href="home"><span class="menu-icon">🏠</span> Home</a>
         <a href="link-discord"><span class="menu-icon">📺</span> Link Discord</a>
         <a href="updates"><span class="menu-icon">🚀</span> Update Log</a>
-        <hr><div class="nav-menu-header">Community</div>
+        <hr>
+        <div class="nav-menu-header">Community</div>
         <a href="https://discord.gg/xG6QcTbfp2" target="_blank" rel="noopener noreferrer"><span class="menu-icon">💬</span> Discord</a>
-        <hr><div class="nav-menu-header">Legal &amp; Info</div>
+        <hr>
+        <div class="nav-menu-header">Legal &amp; Info</div>
         <a href="privacy"><span class="menu-icon">🛡️</span> Privacy Policy</a>
         <a href="terms"><span class="menu-icon">📄</span> Terms of Service</a>
       </nav>
     </div>
   </header>
+
   <main class="wrap">
     <div class="topbar">
       <div>
         <h1 class="holo-text">Rank Card Customizer</h1>
-        <p class="sub">Customize your Volleyball Revengers <code>/level</code> card. Color Font Settings support Standard (1), Gradient (2), and Holographic (3).</p>
+        <p class="sub">Auth Discord → Style Card → Final Preview &amp; Save for your <code>/level</code> rank card.</p>
       </div>
-      <div class="stepper" aria-label="Setup flow">
-        <span class="step-pill active" id="stepId">1. ID &amp; Status</span>
-        <span class="step-pill" id="stepStyle">2. Style &amp; Preview</span>
-        <span class="step-pill" id="stepSave">3. Save Card</span>
+      <div class="stepper" role="tablist" aria-label="Setup flow">
+        <button type="button" class="step-pill active" id="stepAuth" data-stage="auth">1. Auth Discord</button>
+        <button type="button" class="step-pill" id="stepStyle" data-stage="style">2. Style Card</button>
+        <button type="button" class="step-pill" id="stepPreview" data-stage="preview">3. Final Preview &amp; Save</button>
         <span class="dirty-pill" id="dirtyBadge" hidden>Unsaved changes</span>
       </div>
     </div>
-    <div class="preview-card">
+
+    <!-- Stage 1: Auth Discord -->
+    <section class="stage" id="stageAuth" aria-labelledby="stepAuth">
+      <div class="panel auth-card">
+        <div class="panel-title">
+          <span>Step 1 • Auth Discord</span>
+          <span id="linkState" style="color: var(--muted); font-size: 0.82rem;">Unchecked</span>
+        </div>
+
+        <div class="field">
+          <label for="discordId">
+            <span>Discord User ID (17–20 digits)</span>
+            <span style="font-size: 0.78rem;">Guild: <code id="guildBadge"></code></span>
+          </label>
+          <div class="inline-row">
+            <input id="discordId" type="text" inputmode="numeric" placeholder="e.g. 123456789012345678" autocomplete="off" />
+            <button class="btn-secondary" id="loadBtn" type="button">Load Profile</button>
+          </div>
+          <div class="hint">Verifies your linked profile and Server Booster perks before styling.</div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="continueToStyleBtn" type="button">Continue to Style Card →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shared Preview Card (visible in Style Card and Final Preview & Save) -->
+    <div class="preview-card" id="previewCard">
       <div class="preview-head">
         <strong>Live Preview (1000 × 240)</strong>
         <div class="presets" role="group" aria-label="Color presets">
@@ -176,250 +428,742 @@
         <span class="contrast-warn" id="contrastWarn" hidden>Low text contrast detected — consider a brighter text color.</span>
       </div>
     </div>
-    <div class="grid">
-      <section class="panel">
-        <div class="panel-title"><span>Identity, Text &amp; Glow</span></div>
-        <div class="field">
-          <label for="discordId"><span>Discord User ID</span><span id="linkState" style="color: var(--muted); font-size: .78rem;">Unchecked</span></label>
-          <div class="inline-row"><input id="discordId" type="text" inputmode="numeric" placeholder="e.g. 123456789012345678" autocomplete="off" /><button class="btn-secondary" id="loadBtn" type="button">Load</button></div>
-          <div class="hint">Loads your saved card and verifies Server Booster status.</div>
-        </div>
-        <div class="field" id="cfs-text"></div>
-        <div class="field">
-          <label class="toggle-chip" style="margin-bottom: 8px;"><input id="glowEnabled" type="checkbox" checked /> Glow Off / On</label>
-          <div id="cfs-glow"></div>
-          <div class="field" style="margin-top: 10px;"><label for="glowIntensitySlider">Glow Intensity <span id="glowIntensityVal">45%</span></label><input id="glowIntensitySlider" type="range" min="0" max="100" value="45" /></div>
-        </div>
-        <div class="field">
-          <label>Overlays</label>
-          <div class="toggles" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
-            <label class="toggle-chip"><input id="showGrid" type="checkbox" checked /> Grid</label>
-            <label class="toggle-chip"><input id="showWatermark" type="checkbox" checked /> VBR</label>
-          </div>
-        </div>
-        <details class="sample-box">
-          <summary>Test Sample Stats (Preview Only)</summary>
-          <div class="sample-grid">
-            <input id="sampleHandle" type="text" value="lizardyness" maxlength="22" placeholder="Handle" />
-            <input id="sampleRank" type="text" value="4" maxlength="10" placeholder="Rank" />
-            <input id="sampleLevel" type="number" value="24" min="0" max="999" placeholder="Level" />
-            <input id="sampleXp" type="number" value="1650" min="0" max="999999" placeholder="XP" />
-          </div>
-        </details>
-      </section>
-      <section class="panel">
-        <div class="panel-title"><span>XP Bar, Wing &amp; Avatar Ring</span></div>
-        <div class="field"><label for="barStyle">XP Bar Style</label><select id="barStyle"><option value="standard">Standard</option><option value="gradient">Gradient</option><option value="holographic">Holographic</option><option value="charge">Charge</option><option value="sliced">Sliced</option><option value="lighting">Lighting</option><option value="fire">Fire</option><option value="wind">Wind</option><option value="segmented">Segmented</option><option value="neon">Neon</option></select><div id="cfs-xpBar" style="margin-top: 8px;"></div></div>
-        <div class="field"><label for="wingStyle">Wing Style</label><select id="wingStyle"><option value="holo">Holo Slash</option><option value="solid">Solid</option><option value="split">Dual Split</option><option value="chevron">Chevron</option><option value="prism">Prism</option><option value="cyber">Cyber Grid</option><option value="wave">Wave</option><option value="dual-slash">Dual Slash</option></select><div id="cfs-wing" style="margin-top: 8px;"></div></div>
-        <div class="field"><label for="ringStyle">Avatar Ring Style</label><select id="ringStyle"><option value="accent">Accent</option><option value="gold">Gold</option><option value="double">Double</option><option value="dashed">Dashed</option><option value="halo">Halo</option><option value="segmented">Segmented</option><option value="pulse-ring">Pulse Ring</option></select><div id="cfs-ring" style="margin-top: 8px;"></div></div>
-      </section>
-      <section class="panel locked-wrap is-locked" id="boosterPanel">
-        <div class="panel-title"><span>Booster Only</span><span class="badge" id="boosterBadge">Boosters Only</span></div>
-        <div class="lock-banner">Load a Discord ID that is actively boosting the server to unlock Background Color and Custom Background (1000 × 240).</div>
-        <div class="locked-controls">
-          <div class="field"><div id="cfs-bgColor"></div></div>
+
+    <!-- Stage 2: Style Card -->
+    <section class="stage" id="stageStyle" aria-labelledby="stepStyle" hidden>
+      <div class="grid">
+        <section class="panel">
+          <div class="panel-title"><span>Identity, Text &amp; Glow</span></div>
+
+          <div class="field" id="cfs-text"></div>
+
           <div class="field">
-            <label for="bgUrl">Custom Background URL (HTTPS)</label>
-            <div class="inline-row"><input id="bgUrl" type="url" placeholder="https://example.com/banner-1000x240.png" /><button class="btn-secondary" id="openBgBtn" type="button">Open Image (1000×240)</button></div>
-            <input id="bgFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
-            <div class="hint">Target dimensions: <strong>1000 × 240</strong>. Local files preview in browser; paste an HTTPS URL to save for <code>/level</code>.</div>
+            <label class="toggle-chip" style="margin-bottom: 8px;">
+              <input id="glowEnabled" type="checkbox" checked /> Glow Off / On
+            </label>
+            <div id="cfs-glow"></div>
+            <div class="field" style="margin-top: 10px;">
+              <label for="glowIntensitySlider">Glow Intensity <span id="glowIntensityVal">45%</span></label>
+              <input id="glowIntensitySlider" type="range" min="0" max="100" value="45" />
+            </div>
           </div>
-          <div class="two-col field">
-            <div><label for="bgFit">Image Fit</label><select id="bgFit"><option value="cover">Cover</option><option value="contain">Contain</option></select></div>
-            <div><label for="focalSlider">Focal Y <span id="focalVal">50%</span></label><input id="focalSlider" type="range" min="0" max="100" value="50" /></div>
+
+          <div class="field">
+            <label>Overlays</label>
+            <div class="toggles" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+              <label class="toggle-chip"><input id="showGrid" type="checkbox" checked /> Grid</label>
+              <label class="toggle-chip"><input id="showWatermark" type="checkbox" checked /> VBR</label>
+            </div>
           </div>
-          <div class="field"><label for="scrimSlider"><span>Background Dimming Scrim</span><span id="scrimVal">52%</span></label><input id="scrimSlider" type="range" min="15" max="85" value="52" /></div>
+
+          <details class="sample-box">
+            <summary>Test Sample Stats (Preview Only)</summary>
+            <div class="sample-grid">
+              <input id="sampleHandle" type="text" value="lizardyness" maxlength="22" placeholder="Handle" />
+              <input id="sampleRank" type="text" value="4" maxlength="10" placeholder="Rank" />
+              <input id="sampleLevel" type="number" value="24" min="0" max="999" placeholder="Level" />
+              <input id="sampleXp" type="number" value="1650" min="0" max="999999" placeholder="XP" />
+            </div>
+          </details>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title"><span>XP Bar, Wing &amp; Avatar Ring</span></div>
+
+          <div class="field">
+            <label for="barStyle">XP Bar Style</label>
+            <select id="barStyle">
+              <option value="standard">Standard</option>
+              <option value="gradient">Gradient</option>
+              <option value="holographic">Holographic</option>
+              <option value="charge">Charge</option>
+              <option value="sliced">Sliced</option>
+              <option value="lighting">Lighting</option>
+              <option value="fire">Fire</option>
+              <option value="wind">Wind</option>
+              <option value="segmented">Segmented</option>
+              <option value="neon">Neon</option>
+            </select>
+            <div id="cfs-xpBar" style="margin-top: 8px;"></div>
+          </div>
+
+          <div class="field">
+            <label for="wingStyle">Wing Style</label>
+            <select id="wingStyle">
+              <option value="holo">Holo Slash</option>
+              <option value="solid">Solid</option>
+              <option value="split">Dual Split</option>
+              <option value="chevron">Chevron</option>
+              <option value="prism">Prism</option>
+              <option value="cyber">Cyber Grid</option>
+              <option value="wave">Wave</option>
+              <option value="dual-slash">Dual Slash</option>
+            </select>
+            <div id="cfs-wing" style="margin-top: 8px;"></div>
+          </div>
+
+          <div class="field">
+            <label for="ringStyle">Avatar Ring Style</label>
+            <select id="ringStyle">
+              <option value="accent">Accent</option>
+              <option value="gold">Gold</option>
+              <option value="double">Double</option>
+              <option value="dashed">Dashed</option>
+              <option value="halo">Halo</option>
+              <option value="segmented">Segmented</option>
+              <option value="pulse-ring">Pulse Ring</option>
+            </select>
+            <div id="cfs-ring" style="margin-top: 8px;"></div>
+          </div>
+        </section>
+
+        <section class="panel locked-wrap is-locked" id="boosterPanel">
+          <div class="panel-title">
+            <span>Booster Only</span>
+            <span class="badge" id="boosterBadge">Boosters Only</span>
+          </div>
+
+          <div class="lock-banner">
+            Auth a Discord ID that is actively boosting the server to unlock Background Color and Custom Background (1000 × 240).
+          </div>
+
+          <div class="locked-controls">
+            <div class="field">
+              <div id="cfs-bgColor"></div>
+            </div>
+
+            <div class="field">
+              <label for="bgUrl">Custom Background URL (HTTPS)</label>
+              <div class="inline-row">
+                <input id="bgUrl" type="url" placeholder="https://example.com/banner-1000x240.png" />
+                <button class="btn-secondary" id="openBgBtn" type="button">Open Image (1000×240)</button>
+              </div>
+              <input id="bgFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+              <div class="hint">Target dimensions: <strong>1000 × 240</strong>. Local files preview in browser; paste an HTTPS URL to save for <code>/level</code>.</div>
+            </div>
+
+            <div class="two-col field">
+              <div>
+                <label for="bgFit">Image Fit</label>
+                <select id="bgFit">
+                  <option value="cover">Cover</option>
+                  <option value="contain">Contain</option>
+                </select>
+              </div>
+              <div>
+                <label for="focalSlider">Focal Y <span id="focalVal">50%</span></label>
+                <input id="focalSlider" type="range" min="0" max="100" value="50" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="scrimSlider">
+                <span>Background Dimming Scrim</span>
+                <span id="scrimVal">52%</span>
+              </label>
+              <input id="scrimSlider" type="range" min="15" max="85" value="52" />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="actions stage-nav">
+        <button class="btn-secondary" id="backToAuthBtn" type="button">← Auth Discord</button>
+        <button class="btn-primary" id="toPreviewBtn" type="button">Final Preview &amp; Save →</button>
+      </div>
+    </section>
+
+    <!-- Stage 3: Final Preview & Save -->
+    <section class="stage" id="stagePreview" aria-labelledby="stepPreview" hidden>
+      <div class="panel">
+        <div class="panel-title"><span>Step 3 • Final Preview &amp; Save</span></div>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="summary-label">Discord ID</div>
+            <div class="summary-value" id="sumDiscordId">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Booster Tier</div>
+            <div class="summary-value" id="sumBooster">Standard</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Styles</div>
+            <div class="summary-value" id="sumStyles">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Sync State</div>
+            <div class="summary-value" id="sumSync">Draft</div>
+          </div>
         </div>
-      </section>
-    </div>
-    <div class="actions">
-      <button class="btn-primary" id="saveBtn" type="button">Save Rank Card</button>
-      <button class="btn-secondary" id="revertBtn" type="button" disabled>Revert Saved</button>
-      <button class="btn-secondary" id="shareBtn" type="button">Copy Share Link</button>
-      <button class="btn-secondary" id="downloadBtn" type="button">Download PNG</button>
-      <button class="btn-ghost" id="resetBtn" type="button">Reset Defaults</button>
-    </div>
+
+        <div class="actions">
+          <button class="btn-secondary" id="backToStyleBtn" type="button">← Back to Style Card</button>
+          <button class="btn-primary" id="saveBtn" type="button">Save Rank Card</button>
+          <button class="btn-secondary" id="revertBtn" type="button" disabled>Revert Saved</button>
+          <button class="btn-secondary" id="shareBtn" type="button">Copy Share Link</button>
+          <button class="btn-secondary" id="downloadBtn" type="button">Download PNG</button>
+          <button class="btn-ghost" id="resetBtn" type="button">Reset Defaults</button>
+        </div>
+      </div>
+    </section>
+
     <div class="status" id="statusMsg" role="status" aria-live="polite"></div>
+
+    <details class="debug-box">
+      <summary>Client Debug Console</summary>
+      <pre id="debug-console"></pre>
+    </details>
   </main>
+
   <footer>
-    <div class="footer-links"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://discord.gg/xG6QcTbfp2" target="_blank" rel="noopener noreferrer">Discord</a><a href="mailto:lizardyness@gmail.com">Contact</a></div>
+    <div class="footer-links">
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="https://discord.gg/xG6QcTbfp2" target="_blank" rel="noopener noreferrer">Discord</a>
+      <a href="mailto:lizardyness@gmail.com">Contact</a>
+    </div>
     <div class="copyright">&copy; 2026 Lizard Society. All rights reserved.</div>
   </footer>
+
   <script>
     const API_BASE = (window.__VBR_API_BASE__ || 'https://vbr-assistant-coach.onrender.com').replace(/\/$/, '');
+    const BOT_SERVER_URL = API_BASE;
     const params = new URLSearchParams(location.search);
     const GUILD_ID = params.get('guildId') || '1024744333250920510';
-    const menuBtn = document.getElementById('menuToggleBtn'), navMenu = document.getElementById('navMenu');
-    const setMenuOpen = (o) => { navMenu.classList.toggle('active', o); menuBtn.setAttribute('aria-expanded', String(o)); };
+    document.getElementById('guildBadge').textContent = GUILD_ID;
+
+    const sessionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const debugBuffer = [];
+    let flushTimer = null;
+
+    function flushDebugLogs() {
+      flushTimer = null;
+      if (debugBuffer.length === 0) return;
+      const batch = debugBuffer.splice(0, debugBuffer.length);
+      const body = JSON.stringify({ page: 'card.html', sessionId, entries: batch });
+      fetch(`${BOT_SERVER_URL}/api/client-logs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        keepalive: true
+      }).catch(() => {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(`${BOT_SERVER_URL}/api/client-logs`, new Blob([body], { type: 'application/json' }));
+        }
+      });
+    }
+
+    function debugLog(level, step, details = null) {
+      const timestamp = new Date().toISOString();
+      debugBuffer.push({ timestamp, level, step, details });
+      const consoleEl = document.getElementById('debug-console');
+      if (consoleEl) {
+        const line = `[${timestamp.slice(11, 23)}][${level.toUpperCase()}] ${step}${details !== null ? ` ${JSON.stringify(details)}` : ''}`;
+        consoleEl.textContent += (consoleEl.textContent ? '\n' : '') + line;
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+      }
+      if (!flushTimer) flushTimer = setTimeout(flushDebugLogs, 400);
+    }
+    window.addEventListener('pagehide', flushDebugLogs);
+
+    const menuBtn = document.getElementById('menuToggleBtn');
+    const navMenu = document.getElementById('navMenu');
+    const setMenuOpen = (isOpen) => { navMenu.classList.toggle('active', isOpen); menuBtn.setAttribute('aria-expanded', String(isOpen)); };
     menuBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenuOpen(!navMenu.classList.contains('active')); });
     document.addEventListener('click', (e) => { if (!navMenu.contains(e.target) && !menuBtn.contains(e.target)) setMenuOpen(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenuOpen(false); });
+
     const themeBtn = document.getElementById('themeToggleBtn');
-    const applyTheme = (t) => { const l = t === 'light'; document.documentElement.setAttribute('data-theme', l ? 'light' : 'dark'); themeBtn.setAttribute('aria-checked', String(l)); localStorage.setItem('preferred-theme', l ? 'light' : 'dark'); };
+    const applyTheme = (theme) => {
+      const isLight = theme === 'light';
+      document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+      themeBtn.setAttribute('aria-checked', String(isLight));
+      localStorage.setItem('preferred-theme', isLight ? 'light' : 'dark');
+    };
     themeBtn.addEventListener('click', (e) => { e.stopPropagation(); applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'); });
     applyTheme(localStorage.getItem('preferred-theme') || 'dark');
 
-    const normalizeHex = (v, f) => /^#[0-9A-Fa-f]{6}$/.test(String(v || '').trim()) ? String(v).trim().toUpperCase() : f;
-    const hexToRgba = (hex, a) => { const c = normalizeHex(hex, '#00D4FF').slice(1); return `rgba(${parseInt(c.slice(0,2),16)}, ${parseInt(c.slice(2,4),16)}, ${parseInt(c.slice(4,6),16)}, ${a})`; };
-    const sanitizeHttpsUrl = (v) => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' ? u.toString() : ''; } catch (_) { return ''; } };
-    const makeCfs = (mode, c1, c2, c3) => ({ mode: ['standard', 'gradient', 'holographic'].includes(mode) ? mode : 'standard', c1: normalizeHex(c1, '#00D4FF'), c2: normalizeHex(c2, '#FFD700'), c3: normalizeHex(c3, '#A855F7') });
+    function normalizeHex(val, fallback) { const clean = String(val || '').trim(); return /^#[0-9A-Fa-f]{6}$/.test(clean) ? clean.toUpperCase() : fallback; }
+    function hexToRgba(hex, alpha) {
+      const clean = normalizeHex(hex, '#00D4FF').slice(1);
+      return `rgba(${parseInt(clean.slice(0, 2), 16)}, ${parseInt(clean.slice(2, 4), 16)}, ${parseInt(clean.slice(4, 6), 16)}, ${alpha})`;
+    }
+    function sanitizeHttpsUrl(val) {
+      const clean = String(val || '').trim();
+      if (!clean) return '';
+      try { const parsed = new URL(clean); return parsed.protocol === 'https:' ? parsed.toString() : ''; } catch (_) { return ''; }
+    }
+    function makeCfs(mode, c1, c2, c3) {
+      return {
+        mode: ['standard', 'gradient', 'holographic'].includes(mode) ? mode : 'standard',
+        c1: normalizeHex(c1, '#00D4FF'),
+        c2: normalizeHex(c2, '#FFD700'),
+        c3: normalizeHex(c3, '#A855F7')
+      };
+    }
 
     const DEFAULTS = Object.freeze({
-      text: makeCfs('standard', '#F8FAFC', '#FFD700', '#38BDF8'), glowEnabled: true, glow: makeCfs('standard', '#00D4FF', '#38BDF8', '#A855F7'), glowIntensity: .45,
-      xpBar: makeCfs('gradient', '#00D4FF', '#FFD700', '#A855F7'), barStyle: 'gradient', wing: makeCfs('gradient', '#1E90D8', '#00D4FF', '#FFD700'), wingStyle: 'holo',
-      ring: makeCfs('standard', '#00D4FF', '#FFD700', '#38BDF8'), ringStyle: 'accent', bgColor: makeCfs('gradient', '#071324', '#0E223D', '#142F52'),
-      bgImageUrl: '', bgFit: 'cover', focalY: .5, scrim: .52, showGrid: true, showWatermark: true
+      text: makeCfs('standard', '#F8FAFC', '#FFD700', '#38BDF8'),
+      glowEnabled: true,
+      glow: makeCfs('standard', '#00D4FF', '#38BDF8', '#A855F7'),
+      glowIntensity: 0.45,
+      xpBar: makeCfs('gradient', '#00D4FF', '#FFD700', '#A855F7'),
+      barStyle: 'gradient',
+      wing: makeCfs('gradient', '#1E90D8', '#00D4FF', '#FFD700'),
+      wingStyle: 'holo',
+      ring: makeCfs('standard', '#00D4FF', '#FFD700', '#38BDF8'),
+      ringStyle: 'accent',
+      bgColor: makeCfs('gradient', '#071324', '#0E223D', '#142F52'),
+      bgImageUrl: '',
+      bgFit: 'cover',
+      focalY: 0.5,
+      scrim: 0.52,
+      showGrid: true,
+      showWatermark: true
     });
+
     const PRESETS = Object.freeze({
       ocean: { text: makeCfs('standard', '#F8FAFC', '#FFD700', '#38BDF8'), glow: makeCfs('standard', '#00D4FF', '#38BDF8', '#A855F7'), xpBar: makeCfs('gradient', '#00D4FF', '#FFD700', '#A855F7'), wing: makeCfs('gradient', '#1E90D8', '#00D4FF', '#FFD700'), ring: makeCfs('standard', '#00D4FF', '#FFD700', '#38BDF8'), bgColor: makeCfs('gradient', '#071324', '#0E223D', '#142F52'), barStyle: 'gradient', wingStyle: 'holo', ringStyle: 'accent' },
       gold: { text: makeCfs('gradient', '#FFFBEB', '#FDE047', '#F97316'), glow: makeCfs('gradient', '#FFD700', '#F97316', '#FEF08A'), xpBar: makeCfs('gradient', '#FFD700', '#F97316', '#FEF08A'), wing: makeCfs('gradient', '#B45309', '#FFD700', '#FDE047'), ring: makeCfs('standard', '#FFD700', '#F97316', '#FEF08A'), bgColor: makeCfs('gradient', '#1B1404', '#332408', '#4A330B'), barStyle: 'charge', wingStyle: 'chevron', ringStyle: 'gold' },
       crimson: { text: makeCfs('standard', '#FFF1F2', '#FDA4AF', '#FFD700'), glow: makeCfs('standard', '#FF4B4B', '#FB7185', '#FFD700'), xpBar: makeCfs('gradient', '#FF4B4B', '#FFD700', '#FB7185'), wing: makeCfs('split', '#991B1B', '#FF4B4B', '#FFD700'), ring: makeCfs('gradient', '#FF4B4B', '#FFD700', '#FB7185'), bgColor: makeCfs('gradient', '#1E0910', '#380E1B', '#4F1325'), barStyle: 'sliced', wingStyle: 'dual-slash', ringStyle: 'double' },
       volt: { text: makeCfs('holographic', '#ECFDF5', '#38BDF8', '#A855F7'), glow: makeCfs('holographic', '#34D399', '#00D4FF', '#A855F7'), xpBar: makeCfs('holographic', '#34D399', '#00D4FF', '#A855F7'), wing: makeCfs('holographic', '#0F766E', '#34D399', '#00D4FF'), ring: makeCfs('holographic', '#34D399', '#00D4FF', '#A855F7'), bgColor: makeCfs('gradient', '#051E19', '#09332A', '#0E4A3D'), barStyle: 'lighting', wingStyle: 'prism', ringStyle: 'halo' }
     });
+
     const cfsMounts = [
-      { id: 'cfs-text', key: 'text', label: 'Text • Color Font Setting' }, { id: 'cfs-glow', key: 'glow', label: 'Glow • Color Font Setting' },
-      { id: 'cfs-xpBar', key: 'xpBar', label: 'XP Bar • Color Font Setting' }, { id: 'cfs-wing', key: 'wing', label: 'Wing • Color Font Setting' },
-      { id: 'cfs-ring', key: 'ring', label: 'Ring • Color Font Setting' }, { id: 'cfs-bgColor', key: 'bgColor', label: 'Background Color • Color Font Setting' }
+      { id: 'cfs-text', key: 'text', label: 'Text • Color Font Setting' },
+      { id: 'cfs-glow', key: 'glow', label: 'Glow • Color Font Setting' },
+      { id: 'cfs-xpBar', key: 'xpBar', label: 'XP Bar • Color Font Setting' },
+      { id: 'cfs-wing', key: 'wing', label: 'Wing • Color Font Setting' },
+      { id: 'cfs-ring', key: 'ring', label: 'Ring • Color Font Setting' },
+      { id: 'cfs-bgColor', key: 'bgColor', label: 'Background Color • Color Font Setting' }
     ];
     const cfsRefs = {};
-    const ids = ['canvas','discordId','loadBtn','linkState','glowEnabled','glowIntensitySlider','glowIntensityVal','barStyle','wingStyle','ringStyle','showGrid','showWatermark','sampleHandle','sampleRank','sampleLevel','sampleXp','boosterPanel','boosterBadge','bgUrl','openBgBtn','bgFile','bgFit','focalSlider','focalVal','scrimSlider','scrimVal','saveBtn','revertBtn','shareBtn','downloadBtn','resetBtn','statusMsg','previewNote','contrastWarn','stepId','stepStyle','stepSave','dirtyBadge'];
-    const els = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
-    const state = { username: 'lizardyness', level: 24, xp: 1650, neededXP: 2500, rank: '4', ...Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, typeof v === 'object' && v ? { ...v } : v])), isBooster: false, loaded: false, saved: false, dirty: false, lastSavedConfig: null, previewImage: null, previewIsLocalFile: false };
+
+    const els = {
+      canvas: document.getElementById('rankCanvas'),
+      previewCard: document.getElementById('previewCard'),
+      stageAuth: document.getElementById('stageAuth'),
+      stageStyle: document.getElementById('stageStyle'),
+      stagePreview: document.getElementById('stagePreview'),
+      stepAuth: document.getElementById('stepAuth'),
+      stepStyle: document.getElementById('stepStyle'),
+      stepPreview: document.getElementById('stepPreview'),
+      continueToStyleBtn: document.getElementById('continueToStyleBtn'),
+      backToAuthBtn: document.getElementById('backToAuthBtn'),
+      toPreviewBtn: document.getElementById('toPreviewBtn'),
+      backToStyleBtn: document.getElementById('backToStyleBtn'),
+      discordId: document.getElementById('discordId'),
+      loadBtn: document.getElementById('loadBtn'),
+      linkState: document.getElementById('linkState'),
+      glowEnabled: document.getElementById('glowEnabled'),
+      glowIntensitySlider: document.getElementById('glowIntensitySlider'),
+      glowIntensityVal: document.getElementById('glowIntensityVal'),
+      barStyle: document.getElementById('barStyle'),
+      wingStyle: document.getElementById('wingStyle'),
+      ringStyle: document.getElementById('ringStyle'),
+      showGrid: document.getElementById('showGrid'),
+      showWatermark: document.getElementById('showWatermark'),
+      sampleHandle: document.getElementById('sampleHandle'),
+      sampleRank: document.getElementById('sampleRank'),
+      sampleLevel: document.getElementById('sampleLevel'),
+      sampleXp: document.getElementById('sampleXp'),
+      boosterPanel: document.getElementById('boosterPanel'),
+      boosterBadge: document.getElementById('boosterBadge'),
+      bgUrl: document.getElementById('bgUrl'),
+      openBgBtn: document.getElementById('openBgBtn'),
+      bgFile: document.getElementById('bgFile'),
+      bgFit: document.getElementById('bgFit'),
+      focalSlider: document.getElementById('focalSlider'),
+      focalVal: document.getElementById('focalVal'),
+      scrimSlider: document.getElementById('scrimSlider'),
+      scrimVal: document.getElementById('scrimVal'),
+      sumDiscordId: document.getElementById('sumDiscordId'),
+      sumBooster: document.getElementById('sumBooster'),
+      sumStyles: document.getElementById('sumStyles'),
+      sumSync: document.getElementById('sumSync'),
+      saveBtn: document.getElementById('saveBtn'),
+      revertBtn: document.getElementById('revertBtn'),
+      shareBtn: document.getElementById('shareBtn'),
+      downloadBtn: document.getElementById('downloadBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      statusMsg: document.getElementById('statusMsg'),
+      previewNote: document.getElementById('previewNote'),
+      contrastWarn: document.getElementById('contrastWarn'),
+      dirtyBadge: document.getElementById('dirtyBadge')
+    };
+
+    const state = {
+      stage: 'auth',
+      username: 'lizardyness',
+      level: 24,
+      xp: 1650,
+      neededXP: 2500,
+      rank: '4',
+      text: { ...DEFAULTS.text },
+      glowEnabled: DEFAULTS.glowEnabled,
+      glow: { ...DEFAULTS.glow },
+      glowIntensity: DEFAULTS.glowIntensity,
+      xpBar: { ...DEFAULTS.xpBar },
+      barStyle: DEFAULTS.barStyle,
+      wing: { ...DEFAULTS.wing },
+      wingStyle: DEFAULTS.wingStyle,
+      ring: { ...DEFAULTS.ring },
+      ringStyle: DEFAULTS.ringStyle,
+      bgColor: { ...DEFAULTS.bgColor },
+      bgImageUrl: DEFAULTS.bgImageUrl,
+      bgFit: DEFAULTS.bgFit,
+      focalY: DEFAULTS.focalY,
+      scrim: DEFAULTS.scrim,
+      showGrid: DEFAULTS.showGrid,
+      showWatermark: DEFAULTS.showWatermark,
+      isBooster: false,
+      loaded: false,
+      saved: false,
+      dirty: false,
+      lastSavedConfig: null,
+      previewImage: null,
+      previewIsLocalFile: false
+    };
+
     let lookupSeq = 0;
+
+    function setStatus(msg, tone = '') { els.statusMsg.textContent = msg; els.statusMsg.className = `status ${tone}`.trim(); }
+
+    function updateSummary() {
+      const id = els.discordId.value.trim();
+      els.sumDiscordId.textContent = /^\d{17,20}$/.test(id) ? id : 'Not set';
+      els.sumBooster.textContent = state.isBooster ? 'Booster Unlocked' : 'Standard';
+      els.sumStyles.textContent = `${state.barStyle} / ${state.wingStyle} / ${state.ringStyle}`;
+      els.sumSync.textContent = state.saved && !state.dirty ? 'Saved' : (state.dirty ? 'Unsaved draft' : 'Ready');
+    }
+
+    function goToStage(nextStage) {
+      if (nextStage === 'style' || nextStage === 'preview') {
+        const id = els.discordId.value.trim();
+        if (!/^\d{17,20}$/.test(id)) {
+          setStatus('Enter a valid 17–20 digit Discord User ID in Auth Discord first.', 'err');
+          nextStage = 'auth';
+        }
+      }
+      state.stage = nextStage;
+      els.stageAuth.hidden = nextStage !== 'auth';
+      els.stageStyle.hidden = nextStage !== 'style';
+      els.stagePreview.hidden = nextStage !== 'preview';
+      els.previewCard.hidden = nextStage === 'auth';
+
+      els.stepAuth.classList.toggle('active', nextStage === 'auth');
+      els.stepStyle.classList.toggle('active', nextStage === 'style');
+      els.stepPreview.classList.toggle('active', nextStage === 'preview');
+
+      els.stepAuth.classList.toggle('done', state.loaded && nextStage !== 'auth');
+      els.stepPreview.classList.toggle('done', state.saved && !state.dirty);
+
+      updateSummary();
+      if (nextStage !== 'auth') renderPreview();
+      debugLog('info', 'stage.change', { stage: nextStage });
+    }
+
+    function markDirty() { state.dirty = true; state.saved = false; els.dirtyBadge.hidden = false; els.stepPreview.classList.remove('done'); updateSummary(); }
+    function clearDirty() { state.dirty = false; els.dirtyBadge.hidden = true; updateSummary(); }
 
     function buildColorFontControls() {
       for (const cfg of cfsMounts) {
         const host = document.getElementById(cfg.id);
-        host.innerHTML = `<div class="cfs-box"><div class="cfs-top"><span class="cfs-label">${cfg.label}</span><select class="cfs-mode" aria-label="${cfg.label} mode"><option value="standard">Standard (1 Color)</option><option value="gradient">Gradient (2 Colors)</option><option value="holographic">Holographic (3 Colors)</option></select></div><div class="cfs-swatches"><div class="swatch-cell" data-slot="1"><input type="color" /><input type="text" maxlength="7" /></div><div class="swatch-cell" data-slot="2"><input type="color" /><input type="text" maxlength="7" /></div><div class="swatch-cell" data-slot="3"><input type="color" /><input type="text" maxlength="7" /></div></div></div>`;
+        host.innerHTML = `
+          <div class="cfs-box">
+            <div class="cfs-top">
+              <span class="cfs-label">${cfg.label}</span>
+              <select class="cfs-mode" aria-label="${cfg.label} mode">
+                <option value="standard">Standard (1 Color)</option>
+                <option value="gradient">Gradient (2 Colors)</option>
+                <option value="holographic">Holographic (3 Colors)</option>
+              </select>
+            </div>
+            <div class="cfs-swatches">
+              <div class="swatch-cell" data-slot="1"><input type="color" /><input type="text" maxlength="7" /></div>
+              <div class="swatch-cell" data-slot="2"><input type="color" /><input type="text" maxlength="7" /></div>
+              <div class="swatch-cell" data-slot="3"><input type="color" /><input type="text" maxlength="7" /></div>
+            </div>
+          </div>`;
         const modeSelect = host.querySelector('.cfs-mode');
-        const cells = [...host.querySelectorAll('.swatch-cell')].map((el) => ({ el, picker: el.querySelector('input[type="color"]'), hex: el.querySelector('input[type="text"]') }));
-        const syncSwatches = () => { const m = state[cfg.key].mode; cells[0].el.hidden = false; cells[1].el.hidden = m === 'standard'; cells[2].el.hidden = m !== 'holographic'; };
+        const cells = [...host.querySelectorAll('.swatch-cell')].map((cell) => ({ el: cell, picker: cell.querySelector('input[type="color"]'), hex: cell.querySelector('input[type="text"]') }));
+        const syncSwatches = () => {
+          const m = state[cfg.key].mode;
+          cells[0].el.hidden = false;
+          cells[1].el.hidden = m === 'standard';
+          cells[2].el.hidden = m !== 'holographic';
+        };
         modeSelect.addEventListener('change', () => { state[cfg.key].mode = modeSelect.value; syncSwatches(); markDirty(); renderPreview(); });
-        cells.forEach((cell, i) => {
-          const p = `c${i + 1}`;
-          cell.picker.addEventListener('input', () => { state[cfg.key][p] = normalizeHex(cell.picker.value, state[cfg.key][p]); cell.hex.value = state[cfg.key][p]; markDirty(); renderPreview(); });
-          cell.hex.addEventListener('change', () => { const v = cell.hex.value.trim(); if (/^#[0-9A-Fa-f]{6}$/.test(v)) { state[cfg.key][p] = v.toUpperCase(); cell.picker.value = state[cfg.key][p]; markDirty(); renderPreview(); } else cell.hex.value = state[cfg.key][p]; });
+        cells.forEach((cell, idx) => {
+          const prop = `c${idx + 1}`;
+          cell.picker.addEventListener('input', () => { state[cfg.key][prop] = normalizeHex(cell.picker.value, state[cfg.key][prop]); cell.hex.value = state[cfg.key][prop]; markDirty(); renderPreview(); });
+          cell.hex.addEventListener('change', () => {
+            const v = cell.hex.value.trim();
+            if (/^#[0-9A-Fa-f]{6}$/.test(v)) { state[cfg.key][prop] = v.toUpperCase(); cell.picker.value = state[cfg.key][prop]; markDirty(); renderPreview(); }
+            else cell.hex.value = state[cfg.key][prop];
+          });
         });
         cfsRefs[cfg.key] = { modeSelect, cells, syncSwatches };
       }
     }
-    const syncCfsInputs = () => cfsMounts.forEach(({ key }) => { const r = cfsRefs[key], o = state[key]; r.modeSelect.value = o.mode; [o.c1, o.c2, o.c3].forEach((c, i) => { r.cells[i].picker.value = c; r.cells[i].hex.value = c; }); r.syncSwatches(); });
-    const cloneConfigFromState = (b) => ({ text: makeCfs(state.text.mode, state.text.c1, state.text.c2, state.text.c3), glowEnabled: !!state.glowEnabled, glow: makeCfs(state.glow.mode, state.glow.c1, state.glow.c2, state.glow.c3), glowIntensity: Math.max(0, Math.min(1, +state.glowIntensity || 0)), xpBar: makeCfs(state.xpBar.mode, state.xpBar.c1, state.xpBar.c2, state.xpBar.c3), barStyle: state.barStyle, wing: makeCfs(state.wing.mode, state.wing.c1, state.wing.c2, state.wing.c3), wingStyle: state.wingStyle, ring: makeCfs(state.ring.mode, state.ring.c1, state.ring.c2, state.ring.c3), ringStyle: state.ringStyle, bgColor: b ? makeCfs(state.bgColor.mode, state.bgColor.c1, state.bgColor.c2, state.bgColor.c3) : { ...DEFAULTS.bgColor }, bgImageUrl: b ? sanitizeHttpsUrl(state.bgImageUrl) : '', bgFit: state.bgFit === 'contain' ? 'contain' : 'cover', focalY: Math.max(0, Math.min(1, +state.focalY || .5)), scrim: Math.max(.15, Math.min(.85, +state.scrim || .52)), showGrid: !!state.showGrid, showWatermark: !!state.showWatermark });
-    function extractConfig(s, b) {
-      const bars = ['standard','gradient','holographic','charge','sliced','lighting','fire','wind','segmented','neon'], wings = ['holo','solid','split','chevron','prism','cyber','wave','dual-slash'], rings = ['accent','gold','double','dashed','halo','segmented','pulse-ring'];
+
+    function syncCfsInputs() {
+      for (const cfg of cfsMounts) {
+        const ref = cfsRefs[cfg.key];
+        const obj = state[cfg.key];
+        ref.modeSelect.value = obj.mode;
+        ref.cells[0].picker.value = obj.c1; ref.cells[0].hex.value = obj.c1;
+        ref.cells[1].picker.value = obj.c2; ref.cells[1].hex.value = obj.c2;
+        ref.cells[2].picker.value = obj.c3; ref.cells[2].hex.value = obj.c3;
+        ref.syncSwatches();
+      }
+    }
+
+    function cloneConfigFromState(isBooster) {
       return {
-        text: makeCfs(s?.text?.mode, s?.text?.c1 ?? s?.textPrimaryColor ?? s?.fontColor ?? DEFAULTS.text.c1, s?.text?.c2 ?? s?.textSecondaryColor ?? DEFAULTS.text.c2, s?.text?.c3 ?? DEFAULTS.text.c3),
-        glowEnabled: typeof s?.glowEnabled === 'boolean' ? s.glowEnabled : (typeof s?.showGlow === 'boolean' ? s.showGlow : DEFAULTS.glowEnabled),
-        glow: makeCfs(s?.glow?.mode, s?.glow?.c1 ?? s?.glowColor ?? DEFAULTS.glow.c1, s?.glow?.c2 ?? s?.glow.c2, s?.glow?.c3 ?? DEFAULTS.glow.c3),
-        glowIntensity: typeof s?.glowIntensity === 'number' ? Math.max(0, Math.min(1, s.glowIntensity)) : DEFAULTS.glowIntensity,
-        xpBar: makeCfs(s?.xpBar?.mode, s?.xpBar?.c1 ?? s?.xpPrimaryColor ?? s?.xpBarColor ?? DEFAULTS.xpBar.c1, s?.xpBar?.c2 ?? s?.xpSecondaryColor ?? DEFAULTS.xpBar.c2, s?.xpBar?.c3 ?? DEFAULTS.xpBar.c3),
-        barStyle: bars.includes(s?.barStyle) ? s.barStyle : DEFAULTS.barStyle, wing: makeCfs(s?.wing?.mode, s?.wing?.c1 ?? s?.wingColor ?? DEFAULTS.wing.c1, s?.wing?.c2 ?? s?.wing.c2, s?.wing?.c3 ?? DEFAULTS.wing.c3),
-        wingStyle: wings.includes(s?.wingStyle) ? s.wingStyle : DEFAULTS.wingStyle, ring: makeCfs(s?.ring?.mode, s?.ring?.c1 ?? s?.ringColor ?? DEFAULTS.ring.c1, s?.ring?.c2 ?? s?.ring.c2, s?.ring?.c3 ?? DEFAULTS.ring.c3),
-        ringStyle: rings.includes(s?.ringStyle) ? s.ringStyle : DEFAULTS.ringStyle,
-        bgColor: b ? makeCfs(s?.bgColor?.mode, s?.bgColor?.c1 ?? (typeof s?.bgColor === 'string' ? s.bgColor : DEFAULTS.bgColor.c1), s?.bgColor?.c2 ?? DEFAULTS.bgColor.c2, s?.bgColor?.c3 ?? DEFAULTS.bgColor.c3) : { ...DEFAULTS.bgColor },
-        bgImageUrl: b ? sanitizeHttpsUrl(s?.bgImageUrl) : '', bgFit: s?.bgFit === 'contain' ? 'contain' : 'cover',
-        focalY: typeof s?.focalY === 'number' ? Math.max(0, Math.min(1, s.focalY)) : DEFAULTS.focalY, scrim: typeof s?.scrim === 'number' ? Math.max(.15, Math.min(.85, s.scrim)) : DEFAULTS.scrim,
-        showGrid: typeof s?.showGrid === 'boolean' ? s.showGrid : DEFAULTS.showGrid, showWatermark: typeof s?.showWatermark === 'boolean' ? s.showWatermark : DEFAULTS.showWatermark
+        text: makeCfs(state.text.mode, state.text.c1, state.text.c2, state.text.c3),
+        glowEnabled: Boolean(state.glowEnabled),
+        glow: makeCfs(state.glow.mode, state.glow.c1, state.glow.c2, state.glow.c3),
+        glowIntensity: Math.max(0, Math.min(1, Number(state.glowIntensity) || 0)),
+        xpBar: makeCfs(state.xpBar.mode, state.xpBar.c1, state.xpBar.c2, state.xpBar.c3),
+        barStyle: state.barStyle,
+        wing: makeCfs(state.wing.mode, state.wing.c1, state.wing.c2, state.wing.c3),
+        wingStyle: state.wingStyle,
+        ring: makeCfs(state.ring.mode, state.ring.c1, state.ring.c2, state.ring.c3),
+        ringStyle: state.ringStyle,
+        bgColor: isBooster ? makeCfs(state.bgColor.mode, state.bgColor.c1, state.bgColor.c2, state.bgColor.c3) : { ...DEFAULTS.bgColor },
+        bgImageUrl: isBooster ? sanitizeHttpsUrl(state.bgImageUrl) : '',
+        bgFit: state.bgFit === 'contain' ? 'contain' : 'cover',
+        focalY: Math.max(0, Math.min(1, Number(state.focalY) || 0.5)),
+        scrim: Math.max(0.15, Math.min(0.85, Number(state.scrim) || 0.52)),
+        showGrid: Boolean(state.showGrid),
+        showWatermark: Boolean(state.showWatermark)
       };
     }
-    function makeCfsPaint(ctx, cfs, x0, y0, x1, y1) { if (cfs.mode === 'standard') return cfs.c1; const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, cfs.c1); if (cfs.mode === 'holographic') g.addColorStop(.5, cfs.c2); g.addColorStop(1, cfs.mode === 'holographic' ? cfs.c3 : cfs.c2); return g; }
-    const setStatus = (m, t = '') => { els.statusMsg.textContent = m; els.statusMsg.className = `status ${t}`.trim(); };
-    const markDirty = () => { state.dirty = true; state.saved = false; els.dirtyBadge.hidden = false; updateStepper(); };
-    const clearDirty = () => { state.dirty = false; els.dirtyBadge.hidden = true; updateStepper(); };
-    const updateStepper = () => { const v = /^\d{17,20}$/.test(els.discordId.value.trim()); els.stepId.classList.toggle('done', state.loaded); els.stepId.classList.toggle('active', !state.loaded && v); els.stepStyle.classList.toggle('active', state.loaded && !state.saved); els.stepSave.classList.toggle('done', state.saved && !state.dirty); els.revertBtn.disabled = !state.lastSavedConfig; };
-    const relLum = (hex) => { const c = normalizeHex(hex, '#071324').slice(1), [r, g, b] = [0, 2, 4].map((i) => { const n = parseInt(c.slice(i, i + 2), 16) / 255; return n <= .03928 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
-    const updateContrastHint = () => { const a = relLum(state.text.c1), b = relLum(state.bgColor.c1); els.contrastWarn.hidden = (Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 3.2; };
-    function setBoosterState(b) { state.isBooster = !!b; els.boosterPanel.classList.toggle('is-locked', !state.isBooster); els.boosterBadge.textContent = state.isBooster ? 'Booster Unlocked' : 'Boosters Only'; els.boosterBadge.classList.toggle('unlocked', state.isBooster); if (!state.isBooster) { state.bgColor = { ...DEFAULTS.bgColor }; state.bgImageUrl = ''; state.previewImage = null; state.previewIsLocalFile = false; els.bgUrl.value = ''; els.bgFile.value = ''; syncCfsInputs(); } renderPreview(); }
-    const loadImage = (src) => new Promise((res) => { if (!src) return res(null); const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => res(img); img.onerror = () => res(null); img.src = src; });
-    function roundRect(ctx, x, y, w, h, r) { const rad = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + rad, y); ctx.arcTo(x + w, y, x + w, y + h, rad); ctx.arcTo(x + w, y + h, x, y + h, rad); ctx.arcTo(x, y + h, x, y, rad); ctx.arcTo(x, y, x + w, y, rad); ctx.closePath(); }
-    function drawFittedImage(ctx, img, w, h) { const s = state.bgFit === 'contain' ? Math.min(w / img.width, h / img.height) : Math.max(w / img.width, h / img.height); const dw = img.width * s, dh = img.height * s; ctx.drawImage(img, (w - dw) / 2, state.bgFit === 'contain' ? (h - dh) / 2 : (h - dh) * state.focalY, dw, dh); }
-    function drawWing(ctx, w, h, topX, botX) {
-      ctx.save(); ctx.beginPath(); ctx.moveTo(topX, 0); ctx.lineTo(w, 0); ctx.lineTo(w, h); ctx.lineTo(botX, h); ctx.closePath();
-      if (state.wingStyle === 'solid') ctx.fillStyle = state.wing.c1;
-      else if (state.wingStyle === 'split') { const g = ctx.createLinearGradient(topX, 0, w, h); g.addColorStop(0, state.wing.c1); g.addColorStop(.5, state.wing.c1); g.addColorStop(.5, state.wing.c2); g.addColorStop(1, state.wing.c2); ctx.fillStyle = g; }
-      else ctx.fillStyle = makeCfsPaint(ctx, state.wing, topX, 0, w, h);
-      ctx.fill(); ctx.clip();
-      if (state.wingStyle === 'chevron') { ctx.fillStyle = 'rgba(255,255,255,.14)'; for (let y = -40; y < h + 40; y += 44) { ctx.beginPath(); ctx.moveTo(topX, y); ctx.lineTo(w, y - 30); ctx.lineTo(w, y - 10); ctx.lineTo(topX, y + 20); ctx.closePath(); ctx.fill(); } }
-      else if (state.wingStyle === 'prism') { const g = ctx.createLinearGradient(topX, h, w, 0); g.addColorStop(0, 'rgba(255,255,255,.26)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(255,255,255,.22)'); ctx.fillStyle = g; ctx.fillRect(topX, 0, w - topX, h); }
-      else if (state.wingStyle === 'cyber') { ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.5; for (let y = 0; y < h; y += 24) { ctx.beginPath(); ctx.moveTo(topX, y); ctx.lineTo(w, y); ctx.stroke(); } for (let x = topX; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); } }
-      else if (state.wingStyle === 'wave') { ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 4; for (let y = 30; y < h; y += 52) { ctx.beginPath(); ctx.moveTo(topX, y); ctx.bezierCurveTo(topX + 90, y - 35, topX + 160, y + 35, w, y); ctx.stroke(); } }
-      else if (state.wingStyle === 'dual-slash') { ctx.fillStyle = state.wing.c2; ctx.beginPath(); ctx.moveTo(topX + 44, 0); ctx.lineTo(topX + 74, 0); ctx.lineTo(botX + 74, h); ctx.lineTo(botX + 44, h); ctx.closePath(); ctx.fill(); }
-      ctx.restore();
-      ctx.save(); ctx.strokeStyle = state.text.c2; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(topX, 0); ctx.lineTo(botX, h); ctx.stroke(); ctx.restore();
+
+    function extractConfig(src, isBooster) {
+      const bars = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind', 'segmented', 'neon'];
+      const wings = ['holo', 'solid', 'split', 'chevron', 'prism', 'cyber', 'wave', 'dual-slash'];
+      const rings = ['accent', 'gold', 'double', 'dashed', 'halo', 'segmented', 'pulse-ring'];
+      return {
+        text: makeCfs(src?.text?.mode, src?.text?.c1 ?? src?.fontColor ?? DEFAULTS.text.c1, src?.text?.c2 ?? DEFAULTS.text.c2, src?.text?.c3 ?? DEFAULTS.text.c3),
+        glowEnabled: typeof src?.glowEnabled === 'boolean' ? src.glowEnabled : DEFAULTS.glowEnabled,
+        glow: makeCfs(src?.glow?.mode, src?.glow?.c1 ?? DEFAULTS.glow.c1, src?.glow?.c2 ?? DEFAULTS.glow.c2, src?.glow?.c3 ?? DEFAULTS.glow.c3),
+        glowIntensity: typeof src?.glowIntensity === 'number' ? Math.max(0, Math.min(1, src.glowIntensity)) : DEFAULTS.glowIntensity,
+        xpBar: makeCfs(src?.xpBar?.mode, src?.xpBar?.c1 ?? src?.xpBarColor ?? DEFAULTS.xpBar.c1, src?.xpBar?.c2 ?? DEFAULTS.xpBar.c2, src?.xpBar?.c3 ?? DEFAULTS.xpBar.c3),
+        barStyle: bars.includes(src?.barStyle) ? src.barStyle : DEFAULTS.barStyle,
+        wing: makeCfs(src?.wing?.mode, src?.wing?.c1 ?? DEFAULTS.wing.c1, src?.wing?.c2 ?? DEFAULTS.wing.c2, src?.wing?.c3 ?? DEFAULTS.wing.c3),
+        wingStyle: wings.includes(src?.wingStyle) ? src.wingStyle : DEFAULTS.wingStyle,
+        ring: makeCfs(src?.ring?.mode, src?.ring?.c1 ?? DEFAULTS.ring.c1, src?.ring?.c2 ?? DEFAULTS.ring.c2, src?.ring?.c3 ?? DEFAULTS.ring.c3),
+        ringStyle: rings.includes(src?.ringStyle) ? src.ringStyle : DEFAULTS.ringStyle,
+        bgColor: isBooster ? makeCfs(src?.bgColor?.mode, src?.bgColor?.c1 ?? (typeof src?.bgColor === 'string' ? src.bgColor : DEFAULTS.bgColor.c1), src?.bgColor?.c2 ?? DEFAULTS.bgColor.c2, src?.bgColor?.c3 ?? DEFAULTS.bgColor.c3) : { ...DEFAULTS.bgColor },
+        bgImageUrl: isBooster ? sanitizeHttpsUrl(src?.bgImageUrl) : '',
+        bgFit: src?.bgFit === 'contain' ? 'contain' : 'cover',
+        focalY: typeof src?.focalY === 'number' ? Math.max(0, Math.min(1, src.focalY)) : DEFAULTS.focalY,
+        scrim: typeof src?.scrim === 'number' ? Math.max(0.15, Math.min(0.85, src.scrim)) : DEFAULTS.scrim,
+        showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : DEFAULTS.showGrid,
+        showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : DEFAULTS.showWatermark
+      };
     }
+
+    function makeCfsPaint(ctx, cfs, x0, y0, x1, y1) {
+      if (cfs.mode === 'standard') return cfs.c1;
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      if (cfs.mode === 'holographic') { g.addColorStop(0, cfs.c1); g.addColorStop(0.5, cfs.c2); g.addColorStop(1, cfs.c3); return g; }
+      g.addColorStop(0, cfs.c1); g.addColorStop(1, cfs.c2); return g;
+    }
+
+    function relativeLuminance(hex) {
+      const clean = normalizeHex(hex, '#071324').slice(1);
+      const rgb = [0, 2, 4].map((i) => { const c = parseInt(clean.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    function updateContrastHint() {
+      const fgLum = relativeLuminance(state.text.c1);
+      const bgLum = relativeLuminance(state.bgColor.c1);
+      els.contrastWarn.hidden = ((Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05)) >= 3.2;
+    }
+
+    function setBoosterState(isBooster) {
+      state.isBooster = Boolean(isBooster);
+      els.boosterPanel.classList.toggle('is-locked', !state.isBooster);
+      els.boosterBadge.textContent = state.isBooster ? 'Booster Unlocked' : 'Boosters Only';
+      els.boosterBadge.classList.toggle('unlocked', state.isBooster);
+      if (!state.isBooster) {
+        state.bgColor = { ...DEFAULTS.bgColor }; state.bgImageUrl = ''; state.previewImage = null; state.previewIsLocalFile = false;
+        els.bgUrl.value = ''; els.bgFile.value = ''; syncCfsInputs();
+      }
+      updateSummary();
+      renderPreview();
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image(); img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = src;
+      });
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath(); ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius); ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius); ctx.arcTo(x, y, x + w, y, radius); ctx.closePath();
+    }
+
+    function drawFittedImage(ctx, img, width, height) {
+      if (state.bgFit === 'contain') {
+        const scale = Math.min(width / img.width, height / img.height);
+        ctx.drawImage(img, (width - img.width * scale) / 2, (height - img.height * scale) / 2, img.width * scale, img.height * scale);
+        return;
+      }
+      const scale = Math.max(width / img.width, height / img.height);
+      const dw = img.width * scale, dh = img.height * scale;
+      ctx.drawImage(img, (width - dw) / 2, (height - dh) * state.focalY, dw, dh);
+    }
+
+    function drawWing(ctx, width, height, wingTopX, wingBotX) {
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(wingTopX, 0); ctx.lineTo(width, 0); ctx.lineTo(width, height); ctx.lineTo(wingBotX, height); ctx.closePath();
+      if (state.wingStyle === 'solid') ctx.fillStyle = state.wing.c1;
+      else if (state.wingStyle === 'split') {
+        const g = ctx.createLinearGradient(wingTopX, 0, width, height);
+        g.addColorStop(0, state.wing.c1); g.addColorStop(0.5, state.wing.c1); g.addColorStop(0.5, state.wing.c2); g.addColorStop(1, state.wing.c2);
+        ctx.fillStyle = g;
+      } else ctx.fillStyle = makeCfsPaint(ctx, state.wing, wingTopX, 0, width, height);
+      ctx.fill();
+      ctx.clip();
+      if (state.wingStyle === 'dual-slash') {
+        ctx.fillStyle = state.wing.c2;
+        ctx.beginPath(); ctx.moveTo(wingTopX + 44, 0); ctx.lineTo(wingTopX + 74, 0); ctx.lineTo(wingBotX + 74, height); ctx.lineTo(wingBotX + 44, height); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      ctx.save(); ctx.strokeStyle = state.text.c2; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(wingTopX, 0); ctx.lineTo(wingBotX, height); ctx.stroke(); ctx.restore();
+    }
+
     function drawAvatarRing(ctx, cx, cy, r) {
+      const paint = makeCfsPaint(ctx, state.ring, cx - r, cy - r, cx + r, cy + r);
       ctx.save();
       if (state.glowEnabled && state.glowIntensity > 0) { ctx.shadowColor = hexToRgba(state.glow.c1, state.glowIntensity); ctx.shadowBlur = 18; }
-      ctx.lineWidth = 6; ctx.strokeStyle = makeCfsPaint(ctx, state.ring, cx - r, cy - r, cx + r, cy + r);
-      if (state.ringStyle === 'dashed') ctx.setLineDash([14, 10]); else if (state.ringStyle === 'segmented') ctx.setLineDash([28, 12]);
-      ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
-      if (state.ringStyle === 'double' || state.ringStyle === 'halo') { ctx.lineWidth = state.ringStyle === 'halo' ? 2 : 2.5; ctx.strokeStyle = state.ringStyle === 'halo' ? hexToRgba(state.ring.c2, .7) : state.ring.c2; ctx.beginPath(); ctx.arc(cx, cy, r + 10, 0, Math.PI * 2); ctx.stroke(); }
-      else if (state.ringStyle === 'pulse-ring') { ctx.lineWidth = 2; ctx.strokeStyle = hexToRgba(state.glow.c1, .65); ctx.beginPath(); ctx.arc(cx, cy, r + 12, 0, Math.PI * 2); ctx.stroke(); }
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#1e293b'; ctx.fill(); ctx.restore();
+      ctx.lineWidth = 6; ctx.strokeStyle = paint;
+      if (state.ringStyle === 'dashed') ctx.setLineDash([14, 10]);
+      else if (state.ringStyle === 'segmented') ctx.setLineDash([28, 12]);
+      ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#1e293b'; ctx.fill();
+      ctx.restore();
     }
-    function drawXpBar(ctx, x, y, w, h, pct) {
-      ctx.save(); roundRect(ctx, x, y, w, h, h / 2); ctx.fillStyle = 'rgba(7,15,28,.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = hexToRgba(state.glowEnabled ? state.glow.c1 : state.xpBar.c1, .55); ctx.stroke();
+
+    function drawXpBar(ctx, barX, barY, barW, barH, pct) {
+      ctx.save();
+      roundRect(ctx, barX, barY, barW, barH, barH / 2);
+      ctx.fillStyle = 'rgba(7, 15, 28, 0.9)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = hexToRgba(state.glowEnabled ? state.glow.c1 : state.xpBar.c1, 0.55); ctx.stroke();
       if (pct > 0) {
-        const fw = Math.max(h, Math.round(w * pct)), paint = makeCfsPaint(ctx, state.xpBar, x, y, x + w, y);
-        ctx.save(); roundRect(ctx, x, y, w, h, h / 2); ctx.clip();
-        if (state.barStyle === 'segmented') { for (let sx = x; sx < x + fw; sx += 27) { ctx.fillStyle = paint; ctx.fillRect(sx, y, Math.min(22, x + fw - sx), h); } }
-        else {
-          if (state.barStyle === 'neon') { ctx.shadowColor = state.xpBar.c1; ctx.shadowBlur = 14; }
-          ctx.fillStyle = paint; ctx.fillRect(x, y, fw, h); ctx.shadowBlur = 0;
-          if (state.barStyle === 'charge') { ctx.fillStyle = 'rgba(255,255,255,.28)'; for (let sx = x + 18; sx < x + fw - 8; sx += 28) { ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + 10, y); ctx.lineTo(sx + 2, y + h); ctx.lineTo(sx - 8, y + h); ctx.closePath(); ctx.fill(); } }
-          else if (state.barStyle === 'sliced') { ctx.fillStyle = 'rgba(7,15,28,.72)'; for (let sx = x + 34; sx < x + fw; sx += 44) { ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + 7, y); ctx.lineTo(sx - 3, y + h); ctx.lineTo(sx - 10, y + h); ctx.closePath(); ctx.fill(); } }
-          else if (state.barStyle === 'lighting') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); let lx = x + 6; ctx.moveTo(lx, y + h / 2); while (lx < x + fw - 8) { lx += 20; ctx.lineTo(lx, y + (Math.round(lx) % 40 === 0 ? 5 : h - 5)); } ctx.stroke(); }
-          else if (state.barStyle === 'fire') { ctx.fillStyle = 'rgba(255,250,205,.35)'; for (let sx = x + 12; sx < x + fw; sx += 22) { ctx.beginPath(); ctx.moveTo(sx, y + h); ctx.quadraticCurveTo(sx + 6, y + 2, sx + 12, y + h); ctx.fill(); } }
-          else if (state.barStyle === 'wind') { ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 2; for (const o of [7, 16]) { ctx.beginPath(); ctx.moveTo(x + 10, y + o); ctx.quadraticCurveTo(x + fw * .5, y + o - 5, Math.max(x + 14, x + fw - 10), y + o); ctx.stroke(); } }
-        }
+        const fillW = Math.max(barH, Math.round(barW * pct));
+        ctx.save(); roundRect(ctx, barX, barY, barW, barH, barH / 2); ctx.clip();
+        ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
+        ctx.fillRect(barX, barY, fillW, barH); ctx.restore();
+      }
+      ctx.fillStyle = state.text.c1; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
+      ctx.restore();
+    }
+
+    function renderPreview() {
+      const ctx = els.canvas.getContext('2d');
+      const width = els.canvas.width, height = els.canvas.height;
+      ctx.fillStyle = makeCfsPaint(ctx, state.bgColor, 0, 0, width, height);
+      ctx.fillRect(0, 0, width, height);
+      if (state.isBooster && state.previewImage) {
+        ctx.save(); drawFittedImage(ctx, state.previewImage, width, height);
+        ctx.fillStyle = `rgba(6, 13, 24, ${state.scrim})`; ctx.fillRect(0, 0, width, height); ctx.restore();
+      }
+      if (state.glowEnabled && state.glowIntensity > 0) {
+        const glow = ctx.createRadialGradient(250, 210, 12, 250, 210, 460);
+        glow.addColorStop(0, hexToRgba(state.glow.c1, state.glowIntensity * 0.65));
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
+      }
+      if (state.showGrid) {
+        ctx.save(); ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)'; ctx.lineWidth = 1;
+        for (let x = 440; x < 840; x += 22) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 24, height); ctx.stroke(); }
+        for (let y = 26; y < height; y += 26) { ctx.beginPath(); ctx.moveTo(420, y); ctx.lineTo(860, y); ctx.stroke(); }
         ctx.restore();
       }
-      ctx.fillStyle = state.text.c1; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(`${Math.round(pct * 100)}%`, x + w - 12, y + h / 2 + 1); ctx.restore();
-    }
-    function renderPreview() {
-      const ctx = els.canvas.getContext('2d'), w = els.canvas.width, h = els.canvas.height;
-      ctx.fillStyle = makeCfsPaint(ctx, state.bgColor, 0, 0, w, h); ctx.fillRect(0, 0, w, h);
-      if (state.isBooster && state.previewImage) { ctx.save(); drawFittedImage(ctx, state.previewImage, w, h); ctx.fillStyle = `rgba(6,13,24,${state.scrim})`; ctx.fillRect(0, 0, w, h); ctx.restore(); }
-      if (state.glowEnabled && state.glowIntensity > 0) { const g = ctx.createRadialGradient(250, 210, 12, 250, 210, 460); g.addColorStop(0, hexToRgba(state.glow.c1, state.glowIntensity * .65)); if (state.glow.mode !== 'standard') g.addColorStop(.5, hexToRgba(state.glow.c2, state.glowIntensity * .35)); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
-      if (state.showGrid) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1; for (let x = 440; x < 840; x += 22) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 24, h); ctx.stroke(); } for (let y = 26; y < h; y += 26) { ctx.beginPath(); ctx.moveTo(420, y); ctx.lineTo(860, y); ctx.stroke(); } ctx.restore(); }
-      drawWing(ctx, w, h, 730, 845);
-      if (state.showWatermark) { ctx.save(); ctx.fillStyle = 'rgba(7,19,36,.36)'; ctx.font = 'bold 42px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('VBR', w - 22, h / 2); ctx.restore(); }
-      drawAvatarRing(ctx, 102, h / 2, 64);
-      const tx = 196, maxR = 694, raw = `@${String(state.username || 'player').slice(0, 22)}`, handle = raw.length > 18 ? `${raw.slice(0, 17)}…` : raw;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = 'bold 38px sans-serif'; ctx.fillStyle = makeCfsPaint(ctx, state.text, tx, 40, tx + Math.max(240, ctx.measureText(handle).width), 80); ctx.fillText(handle, tx, 76);
-      ctx.fillStyle = state.text.c2; ctx.fillRect(tx, 90, Math.min(maxR - tx, Math.max(150, ctx.measureText(handle).width)), 3.5);
-      const stats = `Level: ${state.level}   XP: ${state.xp} / ${state.neededXP}   Rank: ${state.rank}`;
-      ctx.font = 'bold 23px sans-serif'; ctx.fillStyle = makeCfsPaint(ctx, state.text, tx, 112, tx + Math.max(320, ctx.measureText(stats).width), 142); ctx.fillText(stats, tx, 136);
-      drawXpBar(ctx, tx, 164, maxR - tx, 24, Math.max(0, Math.min(1, state.xp / Math.max(1, state.neededXP))));
+      drawWing(ctx, width, height, 730, 845);
+      if (state.showWatermark) {
+        ctx.save(); ctx.fillStyle = 'rgba(7, 19, 36, 0.36)'; ctx.font = 'bold 42px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText('VBR', width - 22, height / 2); ctx.restore();
+      }
+      drawAvatarRing(ctx, 102, height / 2, 64);
+      const textX = 196, maxDarkRight = 694;
+      const rawHandle = `@${String(state.username || 'player').slice(0, 22)}`;
+      const handle = rawHandle.length > 18 ? `${rawHandle.slice(0, 17)}…` : rawHandle;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = 'bold 38px sans-serif';
+      ctx.fillStyle = makeCfsPaint(ctx, state.text, textX, 40, textX + Math.max(240, ctx.measureText(handle).width), 80);
+      ctx.fillText(handle, textX, 76);
+      ctx.fillStyle = state.text.c2;
+      ctx.fillRect(textX, 90, Math.min(maxDarkRight - textX, Math.max(150, ctx.measureText(handle).width)), 3.5);
+      const statsText = `Level: ${state.level}   XP: ${state.xp} / ${state.neededXP}   Rank: ${state.rank}`;
+      ctx.font = 'bold 23px sans-serif';
+      ctx.fillStyle = makeCfsPaint(ctx, state.text, textX, 112, textX + Math.max(320, ctx.measureText(statsText).width), 142);
+      ctx.fillText(statsText, textX, 136);
+      drawXpBar(ctx, textX, 164, maxDarkRight - textX, 24, Math.max(0, Math.min(1, state.xp / Math.max(1, state.neededXP))));
       updateContrastHint();
     }
+
     function syncInputsFromState() {
       syncCfsInputs();
-      els.glowEnabled.checked = state.glowEnabled; els.glowIntensitySlider.value = String(Math.round(state.glowIntensity * 100)); els.glowIntensityVal.textContent = `${Math.round(state.glowIntensity * 100)}%`;
+      els.glowEnabled.checked = state.glowEnabled;
+      els.glowIntensitySlider.value = String(Math.round(state.glowIntensity * 100));
+      els.glowIntensityVal.textContent = `${Math.round(state.glowIntensity * 100)}%`;
       els.barStyle.value = state.barStyle; els.wingStyle.value = state.wingStyle; els.ringStyle.value = state.ringStyle;
-      els.showGrid.checked = state.showGrid; els.showWatermark.checked = state.showWatermark; els.bgUrl.value = state.bgImageUrl; els.bgFit.value = state.bgFit;
+      els.showGrid.checked = state.showGrid; els.showWatermark.checked = state.showWatermark;
+      els.bgUrl.value = state.bgImageUrl; els.bgFit.value = state.bgFit;
       els.focalSlider.value = String(Math.round(state.focalY * 100)); els.focalVal.textContent = `${Math.round(state.focalY * 100)}%`;
       els.scrimSlider.value = String(Math.round(state.scrim * 100)); els.scrimVal.textContent = `${Math.round(state.scrim * 100)}%`;
-      els.sampleHandle.value = state.username; els.sampleRank.value = state.rank; els.sampleLevel.value = String(state.level); els.sampleXp.value = String(state.xp);
+      els.sampleHandle.value = state.username; els.sampleRank.value = state.rank;
+      els.sampleLevel.value = String(state.level); els.sampleXp.value = String(state.xp);
+      updateSummary();
     }
 
     buildColorFontControls();
-    for (const [el, prop, pct] of [[els.glowEnabled,'glowEnabled',0],[els.barStyle,'barStyle',0],[els.wingStyle,'wingStyle',0],[els.ringStyle,'ringStyle',0],[els.showGrid,'showGrid',0],[els.showWatermark,'showWatermark',0],[els.bgFit,'bgFit',0]]) {
-      el.addEventListener('change', () => { state[prop] = el.type === 'checkbox' ? el.checked : el.value; markDirty(); renderPreview(); });
-    }
-    for (const [el, prop, lbl] of [[els.glowIntensitySlider,'glowIntensity',els.glowIntensityVal],[els.focalSlider,'focalY',els.focalVal],[els.scrimSlider,'scrim',els.scrimVal]]) {
-      el.addEventListener('input', () => { state[prop] = +el.value / 100; lbl.textContent = `${el.value}%`; markDirty(); renderPreview(); });
-    }
+
+    [els.stepAuth, els.stepStyle, els.stepPreview].forEach((btn) => btn.addEventListener('click', () => goToStage(btn.dataset.stage)));
+    els.continueToStyleBtn.addEventListener('click', () => goToStage('style'));
+    els.backToAuthBtn.addEventListener('click', () => goToStage('auth'));
+    els.toPreviewBtn.addEventListener('click', () => goToStage('preview'));
+    els.backToStyleBtn.addEventListener('click', () => goToStage('style'));
+
+    els.glowEnabled.addEventListener('change', () => { state.glowEnabled = els.glowEnabled.checked; markDirty(); renderPreview(); });
+    els.glowIntensitySlider.addEventListener('input', () => { state.glowIntensity = Number(els.glowIntensitySlider.value) / 100; els.glowIntensityVal.textContent = `${els.glowIntensitySlider.value}%`; markDirty(); renderPreview(); });
+    els.barStyle.addEventListener('change', () => { state.barStyle = els.barStyle.value; markDirty(); renderPreview(); });
+    els.wingStyle.addEventListener('change', () => { state.wingStyle = els.wingStyle.value; markDirty(); renderPreview(); });
+    els.ringStyle.addEventListener('change', () => { state.ringStyle = els.ringStyle.value; markDirty(); renderPreview(); });
+    els.showGrid.addEventListener('change', () => { state.showGrid = els.showGrid.checked; markDirty(); renderPreview(); });
+    els.showWatermark.addEventListener('change', () => { state.showWatermark = els.showWatermark.checked; markDirty(); renderPreview(); });
+    els.bgFit.addEventListener('change', () => { state.bgFit = els.bgFit.value; markDirty(); renderPreview(); });
+    els.focalSlider.addEventListener('input', () => { state.focalY = Number(els.focalSlider.value) / 100; els.focalVal.textContent = `${els.focalSlider.value}%`; markDirty(); renderPreview(); });
+    els.scrimSlider.addEventListener('input', () => { state.scrim = Number(els.scrimSlider.value) / 100; els.scrimVal.textContent = `${els.scrimSlider.value}%`; markDirty(); renderPreview(); });
+
     els.sampleHandle.addEventListener('input', () => { state.username = els.sampleHandle.value || 'player'; renderPreview(); });
     els.sampleRank.addEventListener('input', () => { state.rank = els.sampleRank.value || 'Unranked'; renderPreview(); });
-    els.sampleLevel.addEventListener('input', () => { state.level = Math.max(0, +els.sampleLevel.value || 0); renderPreview(); });
-    els.sampleXp.addEventListener('input', () => { state.xp = Math.max(0, +els.sampleXp.value || 0); renderPreview(); });
-    document.querySelectorAll('[data-preset]').forEach((btn) => btn.addEventListener('click', () => {
-      const p = PRESETS[btn.dataset.preset]; if (!p) return;
-      Object.assign(state, { text: { ...p.text }, glow: { ...p.glow }, xpBar: { ...p.xpBar }, wing: { ...p.wing }, ring: { ...p.ring }, barStyle: p.barStyle, wingStyle: p.wingStyle, ringStyle: p.ringStyle });
-      if (state.isBooster) state.bgColor = { ...p.bgColor };
-      syncInputsFromState(); markDirty(); renderPreview();
-    }));
+    els.sampleLevel.addEventListener('input', () => { state.level = Math.max(0, Number(els.sampleLevel.value) || 0); renderPreview(); });
+    els.sampleXp.addEventListener('input', () => { state.xp = Math.max(0, Number(els.sampleXp.value) || 0); renderPreview(); });
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset]; if (!p) return;
+        state.text = { ...p.text }; state.glow = { ...p.glow }; state.xpBar = { ...p.xpBar }; state.wing = { ...p.wing }; state.ring = { ...p.ring };
+        if (state.isBooster) state.bgColor = { ...p.bgColor };
+        state.barStyle = p.barStyle; state.wingStyle = p.wingStyle; state.ringStyle = p.ringStyle;
+        syncInputsFromState(); markDirty(); renderPreview();
+      });
+    });
 
     async function applyCustomBackgroundUrl(raw) {
       if (!state.isBooster) return;
@@ -427,72 +1171,146 @@
       if (raw && !safe) { setStatus('Use a valid https:// URL for saved backgrounds.', 'err'); return; }
       state.bgImageUrl = safe; state.previewIsLocalFile = false; state.previewImage = await loadImage(safe);
       markDirty(); renderPreview();
-      if (state.previewImage && (state.previewImage.width !== 1000 || state.previewImage.height !== 240)) setStatus(`Loaded ${state.previewImage.width}×${state.previewImage.height} — recommended size is 1000×240.`, 'err');
     }
     els.bgUrl.addEventListener('change', () => applyCustomBackgroundUrl(els.bgUrl.value.trim()));
-    els.openBgBtn.addEventListener('click', () => { if (!state.isBooster) return; const t = els.bgUrl.value.trim(); t ? applyCustomBackgroundUrl(t) : els.bgFile.click(); });
+    els.openBgBtn.addEventListener('click', () => { if (!state.isBooster) return; const typed = els.bgUrl.value.trim(); if (typed) applyCustomBackgroundUrl(typed); else els.bgFile.click(); });
     els.bgFile.addEventListener('change', () => {
       if (!state.isBooster) return;
       const file = els.bgFile.files?.[0]; if (!file) return;
       const reader = new FileReader();
-      reader.onload = async () => {
-        const img = await loadImage(reader.result); state.previewImage = img; state.previewIsLocalFile = true; renderPreview();
-        setStatus(img && (img.width !== 1000 || img.height !== 240) ? `Local preview is ${img.width}×${img.height} (expected 1000×240). Paste an https:// URL to save for /level.` : '1000×240 local preview loaded (paste an https:// URL to save for /level).', img && (img.width !== 1000 || img.height !== 240) ? 'err' : '');
-      };
+      reader.onload = async () => { state.previewImage = await loadImage(reader.result); state.previewIsLocalFile = true; renderPreview(); };
       reader.readAsDataURL(file);
     });
 
     async function loadUserCardConfig() {
       const discordId = els.discordId.value.trim();
-      if (!/^\d{17,20}$/.test(discordId)) { els.linkState.textContent = 'Invalid ID'; setBoosterState(false); updateStepper(); return; }
-      const seq = ++lookupSeq; sessionStorage.setItem('vbr_card_discord_id', discordId); els.loadBtn.disabled = true; els.linkState.textContent = 'Checking…'; setStatus('Loading profile and Booster status…');
+      if (!/^\d{17,20}$/.test(discordId)) { els.linkState.textContent = 'Invalid ID'; setBoosterState(false); return; }
+      const seq = ++lookupSeq;
+      sessionStorage.setItem('vbr_card_discord_id', discordId);
+      els.loadBtn.disabled = true; els.linkState.textContent = 'Checking…'; setStatus('Loading profile and Booster status…');
+      debugLog('info', 'load.start', { guildId: GUILD_ID, discordId });
       try {
         const res = await fetch(`${API_BASE}/api/rank-card?guildId=${encodeURIComponent(GUILD_ID)}&discordId=${encodeURIComponent(discordId)}`);
-        let data; try { data = JSON.parse(await res.text()); } catch (_) { throw new Error('Server returned non-JSON response.'); }
+        const text = await res.text();
+        let data; try { data = JSON.parse(text); } catch (_) { throw new Error('Server returned non-JSON response.'); }
         if (seq !== lookupSeq) return;
         if (!res.ok || !data.ok) throw new Error(data.error || 'Unable to load rank card.');
-        const b = !!data.isBooster, cfg = extractConfig(data.card, b);
-        state.loaded = true; els.linkState.textContent = b ? 'Booster' : 'Standard'; setBoosterState(b);
-        Object.assign(state, cfg); state.lastSavedConfig = cloneConfigFromState(b); state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl);
-        syncInputsFromState(); clearDirty(); renderPreview(); els.previewNote.textContent = `Loaded settings for ${discordId}.`; setStatus('Profile loaded.', 'ok');
+        const isBooster = Boolean(data.isBooster);
+        const cfg = extractConfig(data.card, isBooster);
+        state.loaded = true;
+        els.linkState.textContent = isBooster ? 'Booster' : 'Standard';
+        setBoosterState(isBooster);
+        Object.assign(state, cfg);
+        state.lastSavedConfig = cloneConfigFromState(isBooster);
+        state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl);
+        syncInputsFromState(); clearDirty(); renderPreview();
+        els.previewNote.textContent = `Loaded settings for ${discordId}.`;
+        setStatus('Profile loaded. Ready to style your card.', 'ok');
+        debugLog('info', 'load.success', { discordId, isBooster });
       } catch (err) {
         if (seq !== lookupSeq) return;
         const cached = localStorage.getItem(`vbr_card_draft_${discordId}`);
-        if (cached) { try { const cfg = extractConfig(JSON.parse(cached), state.isBooster); Object.assign(state, cfg); state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl); syncInputsFromState(); renderPreview(); } catch (_) {} }
-        els.linkState.textContent = 'Offline'; setStatus(`Could not reach API (${err.message}). Using local preview.`, 'err');
-      } finally { if (seq === lookupSeq) { els.loadBtn.disabled = false; updateStepper(); } }
+        if (cached) {
+          try { const cfg = extractConfig(JSON.parse(cached), state.isBooster); Object.assign(state, cfg); state.previewImage = await loadImage(state.bgImageUrl); syncInputsFromState(); renderPreview(); } catch (_) {}
+        }
+        els.linkState.textContent = 'Offline';
+        setStatus(`Could not reach API (${err.message}). Using local preview.`, 'err');
+        debugLog('warn', 'load.fallback', { discordId, message: err.message });
+      } finally {
+        if (seq === lookupSeq) { els.loadBtn.disabled = false; updateSummary(); }
+      }
     }
-    let lookupTimer = null;
-    els.discordId.addEventListener('input', () => { clearTimeout(lookupTimer); const id = els.discordId.value.trim(); if (/^\d{17,20}$/.test(id)) lookupTimer = setTimeout(loadUserCardConfig, 450); else { lookupSeq++; state.loaded = false; els.linkState.textContent = 'Unchecked'; updateStepper(); } });
+
     els.loadBtn.addEventListener('click', loadUserCardConfig);
 
     els.saveBtn.addEventListener('click', async () => {
       const discordId = els.discordId.value.trim();
       if (!/^\d{17,20}$/.test(discordId)) { setStatus('Enter a valid 17–20 digit Discord User ID first.', 'err'); return; }
-      const rawUrl = els.bgUrl.value.trim(), safeUrl = state.isBooster ? sanitizeHttpsUrl(rawUrl) : '';
+      const rawUrl = els.bgUrl.value.trim();
+      const safeUrl = state.isBooster ? sanitizeHttpsUrl(rawUrl) : '';
       if (state.isBooster && rawUrl && !safeUrl) { setStatus('Background URL must use https:// before saving.', 'err'); return; }
-      const cfg = cloneConfigFromState(state.isBooster); cfg.bgImageUrl = safeUrl;
-      const payload = { guildId: GUILD_ID, discordId, ...cfg, fontColor: cfg.text.c1, xpBarColor: cfg.xpBar.c1, bgColor: state.isBooster ? cfg.bgColor : null, bgImageUrl: state.isBooster ? cfg.bgImageUrl : null };
-      localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload));
-      els.saveBtn.disabled = true; setStatus('Saving rank card…');
-      try {
-        const res = await fetch(`${API_BASE}/api/rank-card`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        let data; try { data = JSON.parse(await res.text()); } catch (_) { throw new Error('Server returned HTML/non-JSON instead of JSON.'); }
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to save rank card.');
-        const b = !!data.isBooster, confirmedCfg = extractConfig(data.card || payload, b);
-        setBoosterState(b); Object.assign(state, confirmedCfg); state.lastSavedConfig = cloneConfigFromState(b); state.saved = true;
-        syncInputsFromState(); clearDirty(); renderPreview();
-        setStatus(state.previewIsLocalFile ? 'Saved! Note: local file previews are not uploaded—set an https:// URL for /level.' : 'Saved! Your next /level card will use these settings.', 'ok');
-      } catch (err) { setStatus(`Save error: ${err.message}`, 'err'); } finally { els.saveBtn.disabled = false; }
-    });
-    els.revertBtn.addEventListener('click', async () => { if (!state.lastSavedConfig) return; Object.assign(state, extractConfig(state.lastSavedConfig, state.isBooster)); state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl); syncInputsFromState(); clearDirty(); renderPreview(); setStatus('Reverted to last saved server configuration.'); });
-    els.shareBtn.addEventListener('click', async () => { const id = els.discordId.value.trim(), url = new URL(location.href); url.searchParams.set('guildId', GUILD_ID); if (/^\d{17,20}$/.test(id)) url.searchParams.set('discordId', id); try { await navigator.clipboard.writeText(url.toString()); setStatus('Share link copied to clipboard.', 'ok'); } catch (_) { setStatus(url.toString()); } });
-    els.downloadBtn.addEventListener('click', () => { try { const a = document.createElement('a'); a.download = `vbr-rank-card-${state.username}.png`; a.href = els.canvas.toDataURL('image/png'); a.click(); } catch (_) { setStatus('Cannot export PNG while a cross-origin background image without CORS headers is drawn.', 'err'); } });
-    els.resetBtn.addEventListener('click', () => { Object.assign(state, extractConfig(DEFAULTS, state.isBooster), { previewImage: null, previewIsLocalFile: false }); els.bgFile.value = ''; syncInputsFromState(); markDirty(); renderPreview(); setStatus('Reset to default preview.'); });
 
+      const cfg = cloneConfigFromState(state.isBooster);
+      cfg.bgImageUrl = safeUrl;
+      const payload = {
+        guildId: String(GUILD_ID), discordId: String(discordId), isBooster: Boolean(state.isBooster),
+        card: cfg, ...cfg, fontColor: cfg.text.c1, xpBarColor: cfg.xpBar.c1,
+        bgColor: state.isBooster ? cfg.bgColor : null, bgImageUrl: state.isBooster ? cfg.bgImageUrl : null
+      };
+      try { localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload)); } catch (_) {}
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      els.saveBtn.disabled = true; setStatus('Saving rank card…');
+      debugLog('info', 'save.start', { discordId, isBooster: state.isBooster });
+
+      try {
+        const res = await fetch(`${API_BASE}/api/rank-card`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        const text = await res.text();
+        let data; try { data = text ? JSON.parse(text) : null; } catch (_) { throw new Error(`HTTP ${res.status}: non-JSON response.`); }
+        if (!res.ok || !data || data.ok === false) throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
+
+        const confirmedBooster = typeof data.isBooster === 'boolean' ? data.isBooster : state.isBooster;
+        const confirmedCfg = extractConfig(data.card || payload, confirmedBooster);
+        setBoosterState(confirmedBooster);
+        Object.assign(state, confirmedCfg);
+        state.lastSavedConfig = cloneConfigFromState(confirmedBooster);
+        state.saved = true;
+        syncInputsFromState(); clearDirty(); renderPreview();
+        setStatus(state.previewIsLocalFile ? 'Saved! Local file previews are not uploaded—set an https:// URL for /level.' : 'Saved! Your next /level card will use these settings.', 'ok');
+        debugLog('info', 'save.success', { discordId, confirmedBooster });
+      } catch (err) {
+        const msg = err?.name === 'AbortError' ? 'Timed out after 15s (server may be sleeping).' : (err?.message || String(err));
+        setStatus(`Save error: ${msg} (draft kept locally)`, 'err');
+        debugLog('error', 'save.failed', { discordId, message: msg });
+      } finally {
+        clearTimeout(timeoutId);
+        els.saveBtn.disabled = false;
+        els.revertBtn.disabled = !state.lastSavedConfig;
+        updateSummary();
+        flushDebugLogs();
+      }
+    });
+
+    els.revertBtn.addEventListener('click', async () => {
+      if (!state.lastSavedConfig) return;
+      Object.assign(state, extractConfig(state.lastSavedConfig, state.isBooster));
+      state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl);
+      syncInputsFromState(); clearDirty(); renderPreview(); setStatus('Reverted to last saved server configuration.');
+    });
+
+    els.shareBtn.addEventListener('click', async () => {
+      const id = els.discordId.value.trim();
+      const url = new URL(location.href);
+      url.searchParams.set('guildId', GUILD_ID);
+      if (/^\d{17,20}$/.test(id)) url.searchParams.set('discordId', id);
+      try { await navigator.clipboard.writeText(url.toString()); setStatus('Share link copied to clipboard.', 'ok'); }
+      catch (_) { setStatus(url.toString()); }
+    });
+
+    els.downloadBtn.addEventListener('click', () => {
+      try {
+        const link = document.createElement('a');
+        link.download = `vbr-rank-card-${state.username}.png`;
+        link.href = els.canvas.toDataURL('image/png');
+        link.click();
+      } catch (_) { setStatus('Cannot export PNG while a cross-origin background image without CORS headers is drawn.', 'err'); }
+    });
+
+    els.resetBtn.addEventListener('click', () => {
+      Object.assign(state, extractConfig(DEFAULTS, state.isBooster), { previewImage: null, previewIsLocalFile: false });
+      els.bgFile.value = ''; syncInputsFromState(); markDirty(); renderPreview(); setStatus('Reset to default preview.');
+    });
+
+    debugLog('info', 'page.init', { guildId: GUILD_ID, apiBase: API_BASE });
     const initialId = params.get('discordId') || sessionStorage.getItem('vbr_card_discord_id') || '';
-    if (initialId) { els.discordId.value = initialId; loadUserCardConfig(); } else { syncInputsFromState(); renderPreview(); }
-    updateStepper();
+    if (initialId) { els.discordId.value = initialId; loadUserCardConfig().then(() => goToStage('style')); }
+    else { syncInputsFromState(); renderPreview(); goToStage('auth'); }
   </script>
 </body>
 </html>
