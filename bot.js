@@ -1912,6 +1912,7 @@ const embed = new EmbedBuilder()
     .setTitle(`🔍 Player Profile • ${displayName} (${pfUser.PlayFabId})`)
     .setColor('#00D4FF')
     .addFields(
+        LINE_DIVIDER,
         { name: '📡 Presence', value: `**${presence}**`, inline: true },
         LINE_DIVIDER,
         {
