@@ -350,7 +350,9 @@
     const BOT_SERVER_URL = "https://vbr-assistant-coach.onrender.com";
     const HOME_REDIRECT_URL = "https://fpzard-eng.github.io/Volleyball-Revengers/home";
     const META_ORG_ID = "1473058872568293";
-
+    const DISCORD_SERVER_APP_URL = "discord://-/channels/1024744333250920510/1477846953101496400";
+    const DISCORD_INVITE_URL = "https://discord.gg/uNxfvJCVCm";
+    
     let discordUserData = null;
 
     if (typeof PlayFab !== "undefined") {
@@ -533,26 +535,60 @@
         el.innerText = msg;
     }
 
-    function handleSuccessState(message) {
-        const el = document.getElementById("status-msg");
-        el.style.color = "#22c55e";
+    function handleSuccessState(message, { inGuild = null } = {}) {
+    const el = document.getElementById("status-msg");
+    el.style.color = "#22c55e";
 
-        document.querySelectorAll("button, input").forEach(node => {
-            if (node.id !== "themeBtn") node.disabled = true;
-        });
+    document.querySelectorAll("button, input").forEach(node => {
+        if (node.id !== "themeBtn") node.disabled = true;
+    });
 
+    if (inGuild === false) {
         let remaining = 3;
-        el.innerText = `${message} Redirecting to home in ${remaining}s...`;
+        el.innerText = `${message} Opening Discord invite in ${remaining}s...`;
 
         const timer = setInterval(() => {
             remaining -= 1;
             if (remaining <= 0) {
                 clearInterval(timer);
-                window.location.href = HOME_REDIRECT_URL;
+                window.location.href = DISCORD_INVITE_URL;
             } else {
-                el.innerText = `${message} Redirecting to home in ${remaining}s...`;
+                el.innerText = `${message} Opening Discord invite in ${remaining}s...`;
             }
         }, 1000);
+        return;
+    }
+
+    let remaining = 3;
+    el.innerText = `${message} Opening Discord server in ${remaining}s...`;
+
+    const timer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+            clearInterval(timer);
+            el.innerText = `${message} Opening Discord server...`;
+
+            let appOpened = false;
+            const onVisibilityChange = () => {
+                if (document.hidden) {
+                    appOpened = true;
+                    clearTimeout(fallbackTimer);
+                }
+            };
+            document.addEventListener("visibilitychange", onVisibilityChange, { once: true });
+
+            const fallbackTimer = setTimeout(() => {
+                document.removeEventListener("visibilitychange", onVisibilityChange);
+                if (!appOpened) {
+                    window.location.href = DISCORD_INVITE_URL;
+                }
+            }, 1500);
+
+            window.location.href = DISCORD_SERVER_APP_URL;
+        } else {
+            el.innerText = `${message} Opening Discord server in ${remaining}s...`;
+        }
+    }, 1000);
     }
 </script>
 </body>
