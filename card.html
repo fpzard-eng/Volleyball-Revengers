@@ -120,7 +120,6 @@
       padding: 14px 32px;
       background: var(--bg-nav);
       backdrop-filter: blur(18px) saturate(140%);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
@@ -203,7 +202,7 @@
     .nav-menu a:hover { background: var(--badge-bg); color: var(--text); }
     .nav-menu hr { border: none; border-top: 1px solid var(--border); margin: 6px 4px; }
 
-    .wrap { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 18px 64px; position: relative; z-index: 1; }
+    .wrap { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 18px 64px; position: relative; z-index: 1; }
     .topbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
     h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -0.02em; }
     .sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
@@ -215,7 +214,7 @@
     .dirty-pill { padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: rgba(251, 191, 36, 0.14); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); }
     .dirty-pill[hidden] { display: none; }
 
-    .preview-card, .panel {
+    .preview-card, .panel, .cfs-box {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -238,7 +237,7 @@
     .preview-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
     .contrast-warn { color: var(--warn); font-weight: 600; }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
     .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; font-size: 1rem; font-weight: 800; }
 
     .badge { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: rgba(255, 215, 0, 0.14); color: var(--gold); border: 1px solid rgba(255, 215, 0, 0.4); }
@@ -246,21 +245,35 @@
 
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
-    label { display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; }
+    label { display: flex; align-items: center; justify-content: space-between; font-size: 0.83rem; color: var(--muted); margin-bottom: 6px; }
     .inline-row, .two-col { display: flex; gap: 8px; align-items: center; }
     .two-col > * { flex: 1; }
-    .color-row { display: flex; align-items: center; gap: 10px; }
 
-    input[type="color"] { width: 48px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-soft); cursor: pointer; padding: 2px; flex-shrink: 0; }
+    /* Color Font Setting block */
+    .cfs-box {
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--panel-soft);
+      box-shadow: none;
+    }
+    .cfs-box::before { display: none; }
+    .cfs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .cfs-label { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    .cfs-mode { width: auto; min-width: 148px; padding: 6px 10px; font-size: 0.82rem; }
+    .cfs-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .swatch-cell { display: flex; align-items: center; gap: 6px; }
+    .swatch-cell[hidden] { display: none; }
+
+    input[type="color"] { width: 42px; height: 34px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; padding: 2px; flex-shrink: 0; }
     input[type="text"], input[type="url"], input[type="number"], input[type="file"], select {
-      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font-size: 0.88rem;
+      width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font-size: 0.86rem;
     }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
     .toggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .toggle-chip { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.8rem; color: var(--text); cursor: pointer; margin: 0; }
     .toggle-chip input { accent-color: var(--accent); cursor: pointer; }
-    .hint { margin-top: 5px; font-size: 0.78rem; color: var(--muted); }
+    .hint { margin-top: 5px; font-size: 0.77rem; color: var(--muted); }
 
     .locked-wrap.is-locked .locked-controls { opacity: 0.45; pointer-events: none; filter: grayscale(0.4); }
     .lock-banner { display: none; margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; font-size: 0.82rem; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.3); color: #fde68a; }
@@ -271,7 +284,7 @@
     .sample-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-    button { border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.92rem; }
+    button { border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--btn-gradient); color: #fff; }
     .btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
@@ -286,6 +299,10 @@
     .footer-links a { color: var(--muted); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
     .footer-links a:hover { color: var(--text); }
     .copyright { color: var(--muted); font-size: 0.82rem; font-weight: 600; opacity: 0.78; }
+
+    @media (max-width: 600px) {
+      .cfs-swatches { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -325,7 +342,7 @@
     <div class="topbar">
       <div>
         <h1 class="holo-text">Rank Card Customizer</h1>
-        <p class="sub">Customize your Volleyball Revengers <code>/level</code> card in real time. Background color and custom backgrounds unlock for Server Boosters.</p>
+        <p class="sub">Customize your Volleyball Revengers <code>/level</code> card. Color Font Settings support Standard (1), Gradient (2), and Holographic (3).</p>
       </div>
       <div class="stepper" aria-label="Setup flow">
         <span class="step-pill active" id="stepId">1. ID &amp; Status</span>
@@ -348,11 +365,12 @@
       <canvas id="rankCanvas" width="1000" height="240"></canvas>
       <div class="preview-meta">
         <span id="previewNote">Showing sample stats until loaded.</span>
-        <span class="contrast-warn" id="contrastWarn" hidden>Low text contrast detected — consider a lighter primary text color.</span>
+        <span class="contrast-warn" id="contrastWarn" hidden>Low text contrast detected — consider a brighter text color.</span>
       </div>
     </div>
 
     <div class="grid">
+      <!-- Identity, Text & Glow -->
       <section class="panel">
         <div class="panel-title"><span>Identity, Text &amp; Glow</span></div>
 
@@ -368,62 +386,24 @@
           <div class="hint">Loads your saved card and verifies Server Booster status.</div>
         </div>
 
-        <div class="two-col field">
-          <div>
-            <label for="textPrimaryColor">Text Primary Color</label>
-            <div class="color-row">
-              <input id="textPrimaryColor" type="color" value="#f8fafc" />
-              <input id="textPrimaryHex" type="text" value="#F8FAFC" maxlength="7" />
-            </div>
-          </div>
-          <div>
-            <label for="textSecondaryColor">Text Secondary Color</label>
-            <div class="color-row">
-              <input id="textSecondaryColor" type="color" value="#ffd700" />
-              <input id="textSecondaryHex" type="text" value="#FFD700" maxlength="7" />
-            </div>
-          </div>
-        </div>
+        <div class="field" id="cfs-text"></div>
 
-        <div class="two-col field">
-          <div>
-            <label for="textStyle">Text Style</label>
-            <select id="textStyle">
-              <option value="standard">Standard</option>
-              <option value="gradient">Gradient</option>
-              <option value="holographic">Holographic</option>
-            </select>
-          </div>
-          <div>
-            <label for="statDivider">Stats Divider</label>
-            <select id="statDivider">
-              <option value="space">Spaced</option>
-              <option value="dot">Dot (•)</option>
-              <option value="pipe">Pipe (|)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="two-col field">
-          <div>
-            <label for="glowColor">Glow Color</label>
-            <div class="color-row">
-              <input id="glowColor" type="color" value="#00d4ff" />
-              <input id="glowHex" type="text" value="#00D4FF" maxlength="7" />
-            </div>
-          </div>
-          <div>
+        <div class="field">
+          <label class="toggle-chip" style="margin-bottom: 8px;">
+            <input id="glowEnabled" type="checkbox" checked /> Glow Off / On
+          </label>
+          <div id="cfs-glow"></div>
+          <div class="field" style="margin-top: 10px;">
             <label for="glowIntensitySlider">Glow Intensity <span id="glowIntensityVal">45%</span></label>
             <input id="glowIntensitySlider" type="range" min="0" max="100" value="45" />
           </div>
         </div>
 
         <div class="field">
-          <label>Overlays &amp; Accents</label>
-          <div class="toggles">
+          <label>Overlays</label>
+          <div class="toggles" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
             <label class="toggle-chip"><input id="showGrid" type="checkbox" checked /> Grid</label>
             <label class="toggle-chip"><input id="showWatermark" type="checkbox" checked /> VBR</label>
-            <label class="toggle-chip"><input id="showGlow" type="checkbox" checked /> Glow</label>
           </div>
         </div>
 
@@ -438,25 +418,9 @@
         </details>
       </section>
 
+      <!-- XP Bar, Wing & Avatar Ring -->
       <section class="panel">
-        <div class="panel-title"><span>XP Bar &amp; Frame Customization</span></div>
-
-        <div class="two-col field">
-          <div>
-            <label for="xpPrimaryColor">XP Bar Primary</label>
-            <div class="color-row">
-              <input id="xpPrimaryColor" type="color" value="#00d4ff" />
-              <input id="xpPrimaryHex" type="text" value="#00D4FF" maxlength="7" />
-            </div>
-          </div>
-          <div>
-            <label for="xpSecondaryColor">XP Bar Secondary</label>
-            <div class="color-row">
-              <input id="xpSecondaryColor" type="color" value="#ffd700" />
-              <input id="xpSecondaryHex" type="text" value="#FFD700" maxlength="7" />
-            </div>
-          </div>
-        </div>
+        <div class="panel-title"><span>XP Bar, Wing &amp; Avatar Ring</span></div>
 
         <div class="field">
           <label for="barStyle">XP Bar Style</label>
@@ -469,76 +433,66 @@
             <option value="lighting">Lighting</option>
             <option value="fire">Fire</option>
             <option value="wind">Wind</option>
+            <option value="segmented">Segmented</option>
+            <option value="neon">Neon</option>
           </select>
+          <div id="cfs-xpBar" style="margin-top: 8px;"></div>
         </div>
 
-        <div class="two-col field">
-          <div>
-            <label for="wingColor">Right Wing Color</label>
-            <div class="color-row">
-              <input id="wingColor" type="color" value="#1e90d8" />
-              <input id="wingHex" type="text" value="#1E90D8" maxlength="7" />
-            </div>
-          </div>
-          <div>
-            <label for="wingStyle">Wing Style</label>
-            <select id="wingStyle">
-              <option value="holo">Holo Slash</option>
-              <option value="solid">Solid</option>
-              <option value="split">Dual Split</option>
-            </select>
-          </div>
+        <div class="field">
+          <label for="wingStyle">Wing Style</label>
+          <select id="wingStyle">
+            <option value="holo">Holo Slash</option>
+            <option value="solid">Solid</option>
+            <option value="split">Dual Split</option>
+            <option value="chevron">Chevron</option>
+            <option value="prism">Prism</option>
+            <option value="cyber">Cyber Grid</option>
+            <option value="wave">Wave</option>
+            <option value="dual-slash">Dual Slash</option>
+          </select>
+          <div id="cfs-wing" style="margin-top: 8px;"></div>
         </div>
 
-        <div class="two-col field">
-          <div>
-            <label for="ringStyle">Avatar Ring</label>
-            <select id="ringStyle">
-              <option value="accent">Accent</option>
-              <option value="gold">Gold</option>
-              <option value="double">Double</option>
-            </select>
-          </div>
-          <div>
-            <label for="frameStyle">Card Frame</label>
-            <select id="frameStyle">
-              <option value="none">None</option>
-              <option value="accent">Accent</option>
-              <option value="gold">Gold</option>
-              <option value="holo">Holographic</option>
-            </select>
-          </div>
+        <div class="field">
+          <label for="ringStyle">Avatar Ring Style</label>
+          <select id="ringStyle">
+            <option value="accent">Accent</option>
+            <option value="gold">Gold</option>
+            <option value="double">Double</option>
+            <option value="dashed">Dashed</option>
+            <option value="halo">Halo</option>
+            <option value="segmented">Segmented</option>
+            <option value="pulse-ring">Pulse Ring</option>
+          </select>
+          <div id="cfs-ring" style="margin-top: 8px;"></div>
         </div>
       </section>
 
+      <!-- Booster Only -->
       <section class="panel locked-wrap is-locked" id="boosterPanel">
         <div class="panel-title">
-          <span>Booster Perks</span>
+          <span>Booster Only</span>
           <span class="badge" id="boosterBadge">Boosters Only</span>
         </div>
 
         <div class="lock-banner">
-          Load a Discord ID that is actively boosting the server to unlock custom background colors and images.
+          Load a Discord ID that is actively boosting the server to unlock Background Color and Custom Background (1000 × 240).
         </div>
 
         <div class="locked-controls">
           <div class="field">
-            <label for="bgColor">Background Color</label>
-            <div class="color-row">
-              <input id="bgColor" type="color" value="#071324" />
-              <input id="bgHex" type="text" value="#071324" maxlength="7" />
-            </div>
+            <div id="cfs-bgColor"></div>
           </div>
 
           <div class="field">
             <label for="bgUrl">Custom Background URL (HTTPS)</label>
-            <input id="bgUrl" type="url" placeholder="https://example.com/my-banner.png" />
-          </div>
-
-          <div class="field">
-            <label for="bgFile">Preview Local Image (Local Only)</label>
-            <input id="bgFile" type="file" accept="image/png,image/jpeg,image/webp" />
-            <div class="hint">Local files preview in your browser; paste an HTTPS URL to save for <code>/level</code>.</div>
+            <div class="inline-row">
+              <input id="bgUrl" type="url" placeholder="https://example.com/banner-1000x240.png" />
+              <button class="btn-secondary" id="openBgBtn" type="button">Open Image (1000×240)</button>
+            </div>
+            <input id="bgFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <div class="hint">Target dimensions: <strong>1000 × 240</strong>. Local files preview in browser; paste an HTTPS URL to save for <code>/level</code>.</div>
           </div>
 
           <div class="two-col field">
@@ -611,80 +565,131 @@
     themeBtn.addEventListener('click', (e) => { e.stopPropagation(); applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'); });
     applyTheme(localStorage.getItem('preferred-theme') || 'dark');
 
+    function normalizeHex(val, fallback) {
+      const clean = String(val || '').trim();
+      return /^#[0-9A-Fa-f]{6}$/.test(clean) ? clean.toUpperCase() : fallback;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = normalizeHex(hex, '#00D4FF').slice(1);
+      return `rgba(${parseInt(clean.slice(0, 2), 16)}, ${parseInt(clean.slice(2, 4), 16)}, ${parseInt(clean.slice(4, 6), 16)}, ${alpha})`;
+    }
+
+    function sanitizeHttpsUrl(val) {
+      const clean = String(val || '').trim();
+      if (!clean) return '';
+      try {
+        const parsed = new URL(clean);
+        return parsed.protocol === 'https:' ? parsed.toString() : '';
+      } catch (_) { return ''; }
+    }
+
+    function makeCfs(mode, c1, c2, c3) {
+      return {
+        mode: ['standard', 'gradient', 'holographic'].includes(mode) ? mode : 'standard',
+        c1: normalizeHex(c1, '#00D4FF'),
+        c2: normalizeHex(c2, '#FFD700'),
+        c3: normalizeHex(c3, '#A855F7')
+      };
+    }
+
     const DEFAULTS = Object.freeze({
-      textPrimaryColor: '#F8FAFC',
-      textSecondaryColor: '#FFD700',
-      textStyle: 'standard',
-      statDivider: 'space',
-      glowColor: '#00D4FF',
+      text: makeCfs('standard', '#F8FAFC', '#FFD700', '#38BDF8'),
+      glowEnabled: true,
+      glow: makeCfs('standard', '#00D4FF', '#38BDF8', '#A855F7'),
       glowIntensity: 0.45,
-      xpPrimaryColor: '#00D4FF',
-      xpSecondaryColor: '#FFD700',
+      xpBar: makeCfs('gradient', '#00D4FF', '#FFD700', '#A855F7'),
       barStyle: 'gradient',
-      wingColor: '#1E90D8',
+      wing: makeCfs('gradient', '#1E90D8', '#00D4FF', '#FFD700'),
       wingStyle: 'holo',
+      ring: makeCfs('standard', '#00D4FF', '#FFD700', '#38BDF8'),
       ringStyle: 'accent',
-      frameStyle: 'none',
-      bgColor: '#071324',
+      bgColor: makeCfs('gradient', '#071324', '#0E223D', '#142F52'),
       bgImageUrl: '',
       bgFit: 'cover',
       focalY: 0.5,
       scrim: 0.52,
       showGrid: true,
-      showWatermark: true,
-      showGlow: true
+      showWatermark: true
     });
 
     const PRESETS = Object.freeze({
-      ocean: { textPrimaryColor: '#F8FAFC', textSecondaryColor: '#FFD700', textStyle: 'standard', glowColor: '#00D4FF', xpPrimaryColor: '#00D4FF', xpSecondaryColor: '#FFD700', wingColor: '#1E90D8', barStyle: 'gradient', ringStyle: 'accent', bgColor: '#071324' },
-      gold: { textPrimaryColor: '#FFFBEB', textSecondaryColor: '#FDE047', textStyle: 'gradient', glowColor: '#FFD700', xpPrimaryColor: '#FFD700', xpSecondaryColor: '#F97316', wingColor: '#B45309', barStyle: 'charge', ringStyle: 'gold', bgColor: '#1B1404' },
-      crimson: { textPrimaryColor: '#FFF1F2', textSecondaryColor: '#FDA4AF', textStyle: 'standard', glowColor: '#FF4B4B', xpPrimaryColor: '#FF4B4B', xpSecondaryColor: '#FFD700', wingColor: '#991B1B', barStyle: 'sliced', ringStyle: 'double', bgColor: '#1E0910' },
-      volt: { textPrimaryColor: '#ECFDF5', textSecondaryColor: '#38BDF8', textStyle: 'holographic', glowColor: '#34D399', xpPrimaryColor: '#34D399', xpSecondaryColor: '#00D4FF', wingColor: '#0F766E', barStyle: 'lighting', ringStyle: 'accent', bgColor: '#051E19' }
+      ocean: {
+        text: makeCfs('standard', '#F8FAFC', '#FFD700', '#38BDF8'),
+        glow: makeCfs('standard', '#00D4FF', '#38BDF8', '#A855F7'),
+        xpBar: makeCfs('gradient', '#00D4FF', '#FFD700', '#A855F7'),
+        wing: makeCfs('gradient', '#1E90D8', '#00D4FF', '#FFD700'),
+        ring: makeCfs('standard', '#00D4FF', '#FFD700', '#38BDF8'),
+        bgColor: makeCfs('gradient', '#071324', '#0E223D', '#142F52'),
+        barStyle: 'gradient', wingStyle: 'holo', ringStyle: 'accent'
+      },
+      gold: {
+        text: makeCfs('gradient', '#FFFBEB', '#FDE047', '#F97316'),
+        glow: makeCfs('gradient', '#FFD700', '#F97316', '#FEF08A'),
+        xpBar: makeCfs('gradient', '#FFD700', '#F97316', '#FEF08A'),
+        wing: makeCfs('gradient', '#B45309', '#FFD700', '#FDE047'),
+        ring: makeCfs('standard', '#FFD700', '#F97316', '#FEF08A'),
+        bgColor: makeCfs('gradient', '#1B1404', '#332408', '#4A330B'),
+        barStyle: 'charge', wingStyle: 'chevron', ringStyle: 'gold'
+      },
+      crimson: {
+        text: makeCfs('standard', '#FFF1F2', '#FDA4AF', '#FFD700'),
+        glow: makeCfs('standard', '#FF4B4B', '#FB7185', '#FFD700'),
+        xpBar: makeCfs('gradient', '#FF4B4B', '#FFD700', '#FB7185'),
+        wing: makeCfs('split', '#991B1B', '#FF4B4B', '#FFD700'),
+        ring: makeCfs('gradient', '#FF4B4B', '#FFD700', '#FB7185'),
+        bgColor: makeCfs('gradient', '#1E0910', '#380E1B', '#4F1325'),
+        barStyle: 'sliced', wingStyle: 'dual-slash', ringStyle: 'double'
+      },
+      volt: {
+        text: makeCfs('holographic', '#ECFDF5', '#38BDF8', '#A855F7'),
+        glow: makeCfs('holographic', '#34D399', '#00D4FF', '#A855F7'),
+        xpBar: makeCfs('holographic', '#34D399', '#00D4FF', '#A855F7'),
+        wing: makeCfs('holographic', '#0F766E', '#34D399', '#00D4FF'),
+        ring: makeCfs('holographic', '#34D399', '#00D4FF', '#A855F7'),
+        bgColor: makeCfs('gradient', '#051E19', '#09332A', '#0E4A3D'),
+        barStyle: 'lighting', wingStyle: 'prism', ringStyle: 'halo'
+      }
     });
+
+    const cfsMounts = [
+      { id: 'cfs-text', key: 'text', label: 'Text • Color Font Setting' },
+      { id: 'cfs-glow', key: 'glow', label: 'Glow • Color Font Setting' },
+      { id: 'cfs-xpBar', key: 'xpBar', label: 'XP Bar • Color Font Setting' },
+      { id: 'cfs-wing', key: 'wing', label: 'Wing • Color Font Setting' },
+      { id: 'cfs-ring', key: 'ring', label: 'Ring • Color Font Setting' },
+      { id: 'cfs-bgColor', key: 'bgColor', label: 'Background Color • Color Font Setting' }
+    ];
+
+    const cfsRefs = {};
 
     const els = {
       canvas: document.getElementById('rankCanvas'),
       discordId: document.getElementById('discordId'),
       loadBtn: document.getElementById('loadBtn'),
       linkState: document.getElementById('linkState'),
-      textPrimaryColor: document.getElementById('textPrimaryColor'),
-      textPrimaryHex: document.getElementById('textPrimaryHex'),
-      textSecondaryColor: document.getElementById('textSecondaryColor'),
-      textSecondaryHex: document.getElementById('textSecondaryHex'),
-      textStyle: document.getElementById('textStyle'),
-      statDivider: document.getElementById('statDivider'),
-      glowColor: document.getElementById('glowColor'),
-      glowHex: document.getElementById('glowHex'),
+      glowEnabled: document.getElementById('glowEnabled'),
       glowIntensitySlider: document.getElementById('glowIntensitySlider'),
       glowIntensityVal: document.getElementById('glowIntensityVal'),
-      xpPrimaryColor: document.getElementById('xpPrimaryColor'),
-      xpPrimaryHex: document.getElementById('xpPrimaryHex'),
-      xpSecondaryColor: document.getElementById('xpSecondaryColor'),
-      xpSecondaryHex: document.getElementById('xpSecondaryHex'),
       barStyle: document.getElementById('barStyle'),
-      wingColor: document.getElementById('wingColor'),
-      wingHex: document.getElementById('wingHex'),
       wingStyle: document.getElementById('wingStyle'),
       ringStyle: document.getElementById('ringStyle'),
-      frameStyle: document.getElementById('frameStyle'),
       showGrid: document.getElementById('showGrid'),
       showWatermark: document.getElementById('showWatermark'),
-      showGlow: document.getElementById('showGlow'),
       sampleHandle: document.getElementById('sampleHandle'),
       sampleRank: document.getElementById('sampleRank'),
       sampleLevel: document.getElementById('sampleLevel'),
       sampleXp: document.getElementById('sampleXp'),
-      bgColor: document.getElementById('bgColor'),
-      bgHex: document.getElementById('bgHex'),
+      boosterPanel: document.getElementById('boosterPanel'),
+      boosterBadge: document.getElementById('boosterBadge'),
       bgUrl: document.getElementById('bgUrl'),
+      openBgBtn: document.getElementById('openBgBtn'),
       bgFile: document.getElementById('bgFile'),
       bgFit: document.getElementById('bgFit'),
       focalSlider: document.getElementById('focalSlider'),
       focalVal: document.getElementById('focalVal'),
       scrimSlider: document.getElementById('scrimSlider'),
       scrimVal: document.getElementById('scrimVal'),
-      boosterPanel: document.getElementById('boosterPanel'),
-      boosterBadge: document.getElementById('boosterBadge'),
       saveBtn: document.getElementById('saveBtn'),
       revertBtn: document.getElementById('revertBtn'),
       shareBtn: document.getElementById('shareBtn'),
@@ -705,7 +710,23 @@
       xp: 1650,
       neededXP: 2500,
       rank: '4',
-      ...DEFAULTS,
+      text: { ...DEFAULTS.text },
+      glowEnabled: DEFAULTS.glowEnabled,
+      glow: { ...DEFAULTS.glow },
+      glowIntensity: DEFAULTS.glowIntensity,
+      xpBar: { ...DEFAULTS.xpBar },
+      barStyle: DEFAULTS.barStyle,
+      wing: { ...DEFAULTS.wing },
+      wingStyle: DEFAULTS.wingStyle,
+      ring: { ...DEFAULTS.ring },
+      ringStyle: DEFAULTS.ringStyle,
+      bgColor: { ...DEFAULTS.bgColor },
+      bgImageUrl: DEFAULTS.bgImageUrl,
+      bgFit: DEFAULTS.bgFit,
+      focalY: DEFAULTS.focalY,
+      scrim: DEFAULTS.scrim,
+      showGrid: DEFAULTS.showGrid,
+      showWatermark: DEFAULTS.showWatermark,
       isBooster: false,
       loaded: false,
       saved: false,
@@ -717,62 +738,146 @@
 
     let lookupSeq = 0;
 
-    function normalizeHex(val, fallback) {
-      const clean = String(val || '').trim();
-      return /^#[0-9A-Fa-f]{6}$/.test(clean) ? clean.toUpperCase() : fallback;
-    }
+    function buildColorFontControls() {
+      for (const cfg of cfsMounts) {
+        const host = document.getElementById(cfg.id);
+        host.innerHTML = `
+          <div class="cfs-box">
+            <div class="cfs-top">
+              <span class="cfs-label">${cfg.label}</span>
+              <select class="cfs-mode" aria-label="${cfg.label} mode">
+                <option value="standard">Standard (1 Color)</option>
+                <option value="gradient">Gradient (2 Colors)</option>
+                <option value="holographic">Holographic (3 Colors)</option>
+              </select>
+            </div>
+            <div class="cfs-swatches">
+              <div class="swatch-cell" data-slot="1"><input type="color" /><input type="text" maxlength="7" /></div>
+              <div class="swatch-cell" data-slot="2"><input type="color" /><input type="text" maxlength="7" /></div>
+              <div class="swatch-cell" data-slot="3"><input type="color" /><input type="text" maxlength="7" /></div>
+            </div>
+          </div>
+        `;
+        const modeSelect = host.querySelector('.cfs-mode');
+        const cells = [...host.querySelectorAll('.swatch-cell')].map((cell) => ({
+          el: cell,
+          picker: cell.querySelector('input[type="color"]'),
+          hex: cell.querySelector('input[type="text"]')
+        }));
 
-    function hexToRgba(hex, alpha) {
-      const clean = normalizeHex(hex, '#00D4FF').slice(1);
-      const r = parseInt(clean.slice(0, 2), 16);
-      const g = parseInt(clean.slice(2, 4), 16);
-      const b = parseInt(clean.slice(4, 6), 16);
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
+        const syncSwatches = () => {
+          const m = state[cfg.key].mode;
+          cells[0].el.hidden = false;
+          cells[1].el.hidden = m === 'standard';
+          cells[2].el.hidden = m !== 'holographic';
+        };
 
-    function sanitizeHttpsUrl(val) {
-      const clean = String(val || '').trim();
-      if (!clean) return '';
-      try {
-        const parsed = new URL(clean);
-        return parsed.protocol === 'https:' ? parsed.toString() : '';
-      } catch (_) {
-        return '';
+        modeSelect.addEventListener('change', () => {
+          state[cfg.key].mode = modeSelect.value;
+          syncSwatches();
+          markDirty();
+          renderPreview();
+        });
+
+        cells.forEach((cell, idx) => {
+          const prop = `c${idx + 1}`;
+          cell.picker.addEventListener('input', () => {
+            state[cfg.key][prop] = normalizeHex(cell.picker.value, state[cfg.key][prop]);
+            cell.hex.value = state[cfg.key][prop];
+            markDirty();
+            renderPreview();
+          });
+          cell.hex.addEventListener('change', () => {
+            const v = cell.hex.value.trim();
+            if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
+              state[cfg.key][prop] = v.toUpperCase();
+              cell.picker.value = state[cfg.key][prop];
+              markDirty();
+              renderPreview();
+            } else {
+              cell.hex.value = state[cfg.key][prop];
+            }
+          });
+        });
+
+        cfsRefs[cfg.key] = { modeSelect, cells, syncSwatches };
       }
     }
 
-    function extractConfig(src, isBooster) {
-      const barStyles = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind'];
+    function syncCfsInputs() {
+      for (const cfg of cfsMounts) {
+        const ref = cfsRefs[cfg.key];
+        const obj = state[cfg.key];
+        ref.modeSelect.value = obj.mode;
+        ref.cells[0].picker.value = obj.c1; ref.cells[0].hex.value = obj.c1;
+        ref.cells[1].picker.value = obj.c2; ref.cells[1].hex.value = obj.c2;
+        ref.cells[2].picker.value = obj.c3; ref.cells[2].hex.value = obj.c3;
+        ref.syncSwatches();
+      }
+    }
+
+    function cloneConfigFromState(isBooster) {
       return {
-        textPrimaryColor: normalizeHex(src?.textPrimaryColor ?? src?.fontColor, DEFAULTS.textPrimaryColor),
-        textSecondaryColor: normalizeHex(src?.textSecondaryColor, DEFAULTS.textSecondaryColor),
-        textStyle: ['standard', 'gradient', 'holographic'].includes(src?.textStyle) ? src.textStyle : DEFAULTS.textStyle,
-        statDivider: ['space', 'dot', 'pipe'].includes(src?.statDivider) ? src.statDivider : DEFAULTS.statDivider,
-        glowColor: normalizeHex(src?.glowColor, DEFAULTS.glowColor),
-        glowIntensity: typeof src?.glowIntensity === 'number' ? Math.max(0, Math.min(1, src.glowIntensity)) : DEFAULTS.glowIntensity,
-        xpPrimaryColor: normalizeHex(src?.xpPrimaryColor ?? src?.xpBarColor, DEFAULTS.xpPrimaryColor),
-        xpSecondaryColor: normalizeHex(src?.xpSecondaryColor, DEFAULTS.xpSecondaryColor),
-        barStyle: barStyles.includes(src?.barStyle) ? src.barStyle : DEFAULTS.barStyle,
-        wingColor: normalizeHex(src?.wingColor, DEFAULTS.wingColor),
-        wingStyle: ['holo', 'solid', 'split'].includes(src?.wingStyle) ? src.wingStyle : DEFAULTS.wingStyle,
-        ringStyle: ['accent', 'gold', 'double'].includes(src?.ringStyle) ? src.ringStyle : DEFAULTS.ringStyle,
-        frameStyle: ['none', 'accent', 'gold', 'holo'].includes(src?.frameStyle) ? src.frameStyle : DEFAULTS.frameStyle,
-        showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : DEFAULTS.showGrid,
-        showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : DEFAULTS.showWatermark,
-        showGlow: typeof src?.showGlow === 'boolean' ? src.showGlow : DEFAULTS.showGlow,
-        bgFit: src?.bgFit === 'contain' ? 'contain' : 'cover',
-        focalY: typeof src?.focalY === 'number' ? Math.max(0, Math.min(1, src.focalY)) : DEFAULTS.focalY,
-        scrim: typeof src?.scrim === 'number' ? Math.max(0.15, Math.min(0.85, src.scrim)) : DEFAULTS.scrim,
-        bgColor: isBooster ? normalizeHex(src?.bgColor, DEFAULTS.bgColor) : DEFAULTS.bgColor,
-        bgImageUrl: isBooster ? sanitizeHttpsUrl(src?.bgImageUrl) : ''
+        text: makeCfs(state.text.mode, state.text.c1, state.text.c2, state.text.c3),
+        glowEnabled: Boolean(state.glowEnabled),
+        glow: makeCfs(state.glow.mode, state.glow.c1, state.glow.c2, state.glow.c3),
+        glowIntensity: Math.max(0, Math.min(1, Number(state.glowIntensity) || 0)),
+        xpBar: makeCfs(state.xpBar.mode, state.xpBar.c1, state.xpBar.c2, state.xpBar.c3),
+        barStyle: state.barStyle,
+        wing: makeCfs(state.wing.mode, state.wing.c1, state.wing.c2, state.wing.c3),
+        wingStyle: state.wingStyle,
+        ring: makeCfs(state.ring.mode, state.ring.c1, state.ring.c2, state.ring.c3),
+        ringStyle: state.ringStyle,
+        bgColor: isBooster ? makeCfs(state.bgColor.mode, state.bgColor.c1, state.bgColor.c2, state.bgColor.c3) : { ...DEFAULTS.bgColor },
+        bgImageUrl: isBooster ? sanitizeHttpsUrl(state.bgImageUrl) : '',
+        bgFit: state.bgFit === 'contain' ? 'contain' : 'cover',
+        focalY: Math.max(0, Math.min(1, Number(state.focalY) || 0.5)),
+        scrim: Math.max(0.15, Math.min(0.85, Number(state.scrim) || 0.52)),
+        showGrid: Boolean(state.showGrid),
+        showWatermark: Boolean(state.showWatermark)
       };
     }
 
-    function setStatus(msg, tone = '') {
-      els.statusMsg.textContent = msg;
-      els.statusMsg.className = `status ${tone}`.trim();
+    function extractConfig(src, isBooster) {
+      const bars = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind', 'segmented', 'neon'];
+      const wings = ['holo', 'solid', 'split', 'chevron', 'prism', 'cyber', 'wave', 'dual-slash'];
+      const rings = ['accent', 'gold', 'double', 'dashed', 'halo', 'segmented', 'pulse-ring'];
+      return {
+        text: makeCfs(src?.text?.mode, src?.text?.c1 ?? src?.textPrimaryColor ?? src?.fontColor ?? DEFAULTS.text.c1, src?.text?.c2 ?? src?.textSecondaryColor ?? DEFAULTS.text.c2, src?.text?.c3 ?? DEFAULTS.text.c3),
+        glowEnabled: typeof src?.glowEnabled === 'boolean' ? src.glowEnabled : (typeof src?.showGlow === 'boolean' ? src.showGlow : DEFAULTS.glowEnabled),
+        glow: makeCfs(src?.glow?.mode, src?.glow?.c1 ?? src?.glowColor ?? DEFAULTS.glow.c1, src?.glow?.c2 ?? DEFAULTS.glow.c2, src?.glow?.c3 ?? DEFAULTS.glow.c3),
+        glowIntensity: typeof src?.glowIntensity === 'number' ? Math.max(0, Math.min(1, src.glowIntensity)) : DEFAULTS.glowIntensity,
+        xpBar: makeCfs(src?.xpBar?.mode, src?.xpBar?.c1 ?? src?.xpPrimaryColor ?? src?.xpBarColor ?? DEFAULTS.xpBar.c1, src?.xpBar?.c2 ?? src?.xpSecondaryColor ?? DEFAULTS.xpBar.c2, src?.xpBar?.c3 ?? DEFAULTS.xpBar.c3),
+        barStyle: bars.includes(src?.barStyle) ? src.barStyle : DEFAULTS.barStyle,
+        wing: makeCfs(src?.wing?.mode, src?.wing?.c1 ?? src?.wingColor ?? DEFAULTS.wing.c1, src?.wing?.c2 ?? DEFAULTS.wing.c2, src?.wing?.c3 ?? DEFAULTS.wing.c3),
+        wingStyle: wings.includes(src?.wingStyle) ? src.wingStyle : DEFAULTS.wingStyle,
+        ring: makeCfs(src?.ring?.mode, src?.ring?.c1 ?? src?.ringColor ?? DEFAULTS.ring.c1, src?.ring?.c2 ?? DEFAULTS.ring.c2, src?.ring?.c3 ?? DEFAULTS.ring.c3),
+        ringStyle: rings.includes(src?.ringStyle) ? src.ringStyle : DEFAULTS.ringStyle,
+        bgColor: isBooster ? makeCfs(src?.bgColor?.mode, src?.bgColor?.c1 ?? (typeof src?.bgColor === 'string' ? src.bgColor : DEFAULTS.bgColor.c1), src?.bgColor?.c2 ?? DEFAULTS.bgColor.c2, src?.bgColor?.c3 ?? DEFAULTS.bgColor.c3) : { ...DEFAULTS.bgColor },
+        bgImageUrl: isBooster ? sanitizeHttpsUrl(src?.bgImageUrl) : '',
+        bgFit: src?.bgFit === 'contain' ? 'contain' : 'cover',
+        focalY: typeof src?.focalY === 'number' ? Math.max(0, Math.min(1, src.focalY)) : DEFAULTS.focalY,
+        scrim: typeof src?.scrim === 'number' ? Math.max(0.15, Math.min(0.85, src.scrim)) : DEFAULTS.scrim,
+        showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : DEFAULTS.showGrid,
+        showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : DEFAULTS.showWatermark
+      };
     }
 
+    function makeCfsPaint(ctx, cfs, x0, y0, x1, y1) {
+      if (cfs.mode === 'standard') return cfs.c1;
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      if (cfs.mode === 'holographic') {
+        g.addColorStop(0, cfs.c1);
+        g.addColorStop(0.5, cfs.c2);
+        g.addColorStop(1, cfs.c3);
+        return g;
+      }
+      g.addColorStop(0, cfs.c1);
+      g.addColorStop(1, cfs.c2);
+      return g;
+    }
+
+    function setStatus(msg, tone = '') { els.statusMsg.textContent = msg; els.statusMsg.className = `status ${tone}`.trim(); }
     function markDirty() { state.dirty = true; state.saved = false; els.dirtyBadge.hidden = false; updateStepper(); }
     function clearDirty() { state.dirty = false; els.dirtyBadge.hidden = true; updateStepper(); }
 
@@ -795,8 +900,8 @@
     }
 
     function updateContrastHint() {
-      const fgLum = relativeLuminance(state.textPrimaryColor);
-      const bgLum = relativeLuminance(state.bgColor);
+      const fgLum = relativeLuminance(state.text.c1);
+      const bgLum = relativeLuminance(state.bgColor.c1);
       const ratio = (Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05);
       els.contrastWarn.hidden = ratio >= 3.2;
     }
@@ -807,14 +912,13 @@
       els.boosterBadge.textContent = state.isBooster ? 'Booster Unlocked' : 'Boosters Only';
       els.boosterBadge.classList.toggle('unlocked', state.isBooster);
       if (!state.isBooster) {
-        state.bgColor = DEFAULTS.bgColor;
+        state.bgColor = { ...DEFAULTS.bgColor };
         state.bgImageUrl = '';
         state.previewImage = null;
         state.previewIsLocalFile = false;
-        els.bgColor.value = DEFAULTS.bgColor;
-        els.bgHex.value = DEFAULTS.bgColor;
         els.bgUrl.value = '';
         els.bgFile.value = '';
+        syncCfsInputs();
       }
       renderPreview();
     }
@@ -855,142 +959,169 @@
       ctx.drawImage(img, (width - dw) / 2, (height - dh) * state.focalY, dw, dh);
     }
 
-    function makeTextFill(ctx, x, y, width) {
-      if (state.textStyle === 'standard') return state.textPrimaryColor;
-      const grad = ctx.createLinearGradient(x, y, x + Math.max(width, 1), y);
-      if (state.textStyle === 'holographic') {
-        grad.addColorStop(0, '#38bdf8');
-        grad.addColorStop(0.35, state.textPrimaryColor);
-        grad.addColorStop(0.7, state.textSecondaryColor);
-        grad.addColorStop(1, '#a855f7');
-        return grad;
-      }
-      grad.addColorStop(0, state.textPrimaryColor);
-      grad.addColorStop(1, state.textSecondaryColor);
-      return grad;
-    }
+    function drawWing(ctx, width, height, wingTopX, wingBotX) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(wingTopX, 0);
+      ctx.lineTo(width, 0);
+      ctx.lineTo(width, height);
+      ctx.lineTo(wingBotX, height);
+      ctx.closePath();
 
-    function drawXpBarFill(ctx, barX, barY, barW, fillW, barH) {
-      const p = state.xpPrimaryColor;
-      const s = state.xpSecondaryColor;
-
-      if (state.barStyle === 'standard') {
-        ctx.fillStyle = p;
-        ctx.fillRect(barX, barY, fillW, barH);
-        return;
-      }
-
-      if (state.barStyle === 'holographic') {
-        const g = ctx.createLinearGradient(barX, barY, barX + barW, barY);
-        g.addColorStop(0, '#38bdf8');
-        g.addColorStop(0.35, p);
-        g.addColorStop(0.68, '#ffffff');
-        g.addColorStop(1, s);
+      if (state.wingStyle === 'solid') {
+        ctx.fillStyle = state.wing.c1;
+      } else if (state.wingStyle === 'split') {
+        const g = ctx.createLinearGradient(wingTopX, 0, width, height);
+        g.addColorStop(0, state.wing.c1); g.addColorStop(0.5, state.wing.c1);
+        g.addColorStop(0.5, state.wing.c2); g.addColorStop(1, state.wing.c2);
         ctx.fillStyle = g;
-        ctx.fillRect(barX, barY, fillW, barH);
-        return;
+      } else {
+        ctx.fillStyle = makeCfsPaint(ctx, state.wing, wingTopX, 0, width, height);
       }
+      ctx.fill();
 
-      if (state.barStyle === 'charge') {
-        const g = ctx.createLinearGradient(barX, barY, barX + fillW, barY);
-        g.addColorStop(0, s);
-        g.addColorStop(0.75, p);
-        g.addColorStop(1, '#ffffff');
-        ctx.fillStyle = g;
-        ctx.fillRect(barX, barY, fillW, barH);
-        ctx.fillStyle = 'rgba(255,255,255,0.28)';
-        for (let sx = barX + 18; sx < barX + fillW - 8; sx += 28) {
+      ctx.clip();
+      if (state.wingStyle === 'chevron') {
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        for (let y = -40; y < height + 40; y += 44) {
           ctx.beginPath();
-          ctx.moveTo(sx, barY);
-          ctx.lineTo(sx + 10, barY);
-          ctx.lineTo(sx + 2, barY + barH);
-          ctx.lineTo(sx - 8, barY + barH);
-          ctx.closePath();
-          ctx.fill();
+          ctx.moveTo(wingTopX, y); ctx.lineTo(width, y - 30); ctx.lineTo(width, y - 10); ctx.lineTo(wingTopX, y + 20);
+          ctx.closePath(); ctx.fill();
         }
-        return;
-      }
-
-      if (state.barStyle === 'sliced') {
-        const g = ctx.createLinearGradient(barX, barY, barX + barW, barY);
-        g.addColorStop(0, p);
-        g.addColorStop(1, s);
-        ctx.fillStyle = g;
-        ctx.fillRect(barX, barY, fillW, barH);
-        ctx.fillStyle = 'rgba(7, 15, 28, 0.72)';
-        for (let sx = barX + 34; sx < barX + fillW; sx += 44) {
-          ctx.beginPath();
-          ctx.moveTo(sx, barY);
-          ctx.lineTo(sx + 7, barY);
-          ctx.lineTo(sx - 3, barY + barH);
-          ctx.lineTo(sx - 10, barY + barH);
-          ctx.closePath();
-          ctx.fill();
-        }
-        return;
-      }
-
-      if (state.barStyle === 'lighting') {
-        const g = ctx.createLinearGradient(barX, barY, barX + fillW, barY);
-        g.addColorStop(0, p);
-        g.addColorStop(0.5, '#e0f2fe');
-        g.addColorStop(1, s);
-        ctx.fillStyle = g;
-        ctx.fillRect(barX, barY, fillW, barH);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        let lx = barX + 6;
-        ctx.moveTo(lx, barY + barH * 0.5);
-        while (lx < barX + fillW - 8) {
-          lx += 20;
-          ctx.lineTo(lx, barY + (Math.round(lx) % 40 === 0 ? 5 : barH - 5));
-        }
-        ctx.stroke();
-        return;
-      }
-
-      if (state.barStyle === 'fire') {
-        const g = ctx.createLinearGradient(barX, barY + barH, barX + fillW, barY);
-        g.addColorStop(0, '#991b1b');
-        g.addColorStop(0.45, p);
-        g.addColorStop(0.82, s);
-        g.addColorStop(1, '#fef08a');
-        ctx.fillStyle = g;
-        ctx.fillRect(barX, barY, fillW, barH);
-        ctx.fillStyle = 'rgba(255, 250, 205, 0.35)';
-        for (let sx = barX + 12; sx < barX + fillW; sx += 22) {
-          ctx.beginPath();
-          ctx.moveTo(sx, barY + barH);
-          ctx.quadraticCurveTo(sx + 6, barY + 2, sx + 12, barY + barH);
-          ctx.fill();
-        }
-        return;
-      }
-
-      if (state.barStyle === 'wind') {
-        const g = ctx.createLinearGradient(barX, barY, barX + fillW, barY);
-        g.addColorStop(0, p);
-        g.addColorStop(0.65, s);
-        g.addColorStop(1, '#ecfeff');
-        ctx.fillStyle = g;
-        ctx.fillRect(barX, barY, fillW, barH);
-        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-        ctx.lineWidth = 2;
-        for (const offset of [7, 16]) {
-          ctx.beginPath();
-          ctx.moveTo(barX + 10, barY + offset);
-          ctx.quadraticCurveTo(barX + fillW * 0.5, barY + offset - 5, Math.max(barX + 14, barX + fillW - 10), barY + offset);
+      } else if (state.wingStyle === 'prism') {
+        const g = ctx.createLinearGradient(wingTopX, height, width, 0);
+        g.addColorStop(0, 'rgba(255,255,255,0.26)'); g.addColorStop(0.5, 'rgba(0,0,0,0.1)'); g.addColorStop(1, 'rgba(255,255,255,0.22)');
+        ctx.fillStyle = g; ctx.fillRect(wingTopX, 0, width - wingTopX, height);
+      } else if (state.wingStyle === 'cyber') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5;
+        for (let y = 0; y < height; y += 24) { ctx.beginPath(); ctx.moveTo(wingTopX, y); ctx.lineTo(width, y); ctx.stroke(); }
+        for (let x = wingTopX; x < width; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
+      } else if (state.wingStyle === 'wave') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 4;
+        for (let y = 30; y < height; y += 52) {
+          ctx.beginPath(); ctx.moveTo(wingTopX, y);
+          ctx.bezierCurveTo(wingTopX + 90, y - 35, wingTopX + 160, y + 35, width, y);
           ctx.stroke();
         }
-        return;
+      } else if (state.wingStyle === 'dual-slash') {
+        ctx.fillStyle = state.wing.c2;
+        ctx.beginPath();
+        ctx.moveTo(wingTopX + 44, 0); ctx.lineTo(wingTopX + 74, 0); ctx.lineTo(wingBotX + 74, height); ctx.lineTo(wingBotX + 44, height);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = state.text.c2;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(wingTopX, 0); ctx.lineTo(wingBotX, height); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawAvatarRing(ctx, cx, cy, r) {
+      const paint = makeCfsPaint(ctx, state.ring, cx - r, cy - r, cx + r, cy + r);
+      ctx.save();
+      if (state.glowEnabled && state.glowIntensity > 0) {
+        ctx.shadowColor = hexToRgba(state.glow.c1, state.glowIntensity);
+        ctx.shadowBlur = 18;
+      }
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = paint;
+
+      if (state.ringStyle === 'dashed') ctx.setLineDash([14, 10]);
+      else if (state.ringStyle === 'segmented') ctx.setLineDash([28, 12]);
+
+      ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+
+      if (state.ringStyle === 'double' || state.ringStyle === 'halo') {
+        ctx.lineWidth = state.ringStyle === 'halo' ? 2 : 2.5;
+        ctx.strokeStyle = state.ringStyle === 'halo' ? hexToRgba(state.ring.c2, 0.7) : state.ring.c2;
+        ctx.beginPath(); ctx.arc(cx, cy, r + 10, 0, Math.PI * 2); ctx.stroke();
+      } else if (state.ringStyle === 'pulse-ring') {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = hexToRgba(state.glow.c1, 0.65);
+        ctx.beginPath(); ctx.arc(cx, cy, r + 12, 0, Math.PI * 2); ctx.stroke();
       }
 
-      const g = ctx.createLinearGradient(barX, barY, barX + Math.max(fillW, 1), barY);
-      g.addColorStop(0, p);
-      g.addColorStop(1, s);
-      ctx.fillStyle = g;
-      ctx.fillRect(barX, barY, fillW, barH);
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#1e293b'; ctx.fill();
+      ctx.restore();
+    }
+
+    function drawXpBar(ctx, barX, barY, barW, barH, pct) {
+      ctx.save();
+      roundRect(ctx, barX, barY, barW, barH, barH / 2);
+      ctx.fillStyle = 'rgba(7, 15, 28, 0.9)'; ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = hexToRgba(state.glowEnabled ? state.glow.c1 : state.xpBar.c1, 0.55);
+      ctx.stroke();
+
+      if (pct > 0) {
+        const fillW = Math.max(barH, Math.round(barW * pct));
+        ctx.save();
+        roundRect(ctx, barX, barY, barW, barH, barH / 2);
+        ctx.clip();
+
+        if (state.barStyle === 'segmented') {
+          const segW = 22;
+          for (let sx = barX; sx < barX + fillW; sx += segW + 5) {
+            ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
+            ctx.fillRect(sx, barY, Math.min(segW, barX + fillW - sx), barH);
+          }
+        } else if (state.barStyle === 'neon') {
+          ctx.shadowColor = state.xpBar.c1; ctx.shadowBlur = 14;
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+          ctx.shadowBlur = 0;
+        } else if (state.barStyle === 'charge') {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + fillW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          for (let sx = barX + 18; sx < barX + fillW - 8; sx += 28) {
+            ctx.beginPath(); ctx.moveTo(sx, barY); ctx.lineTo(sx + 10, barY); ctx.lineTo(sx + 2, barY + barH); ctx.lineTo(sx - 8, barY + barH); ctx.closePath(); ctx.fill();
+          }
+        } else if (state.barStyle === 'sliced') {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+          ctx.fillStyle = 'rgba(7, 15, 28, 0.72)';
+          for (let sx = barX + 34; sx < barX + fillW; sx += 44) {
+            ctx.beginPath(); ctx.moveTo(sx, barY); ctx.lineTo(sx + 7, barY); ctx.lineTo(sx - 3, barY + barH); ctx.lineTo(sx - 10, barY + barH); ctx.closePath(); ctx.fill();
+          }
+        } else if (state.barStyle === 'lighting') {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + fillW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath();
+          let lx = barX + 6; ctx.moveTo(lx, barY + barH * 0.5);
+          while (lx < barX + fillW - 8) { lx += 20; ctx.lineTo(lx, barY + (Math.round(lx) % 40 === 0 ? 5 : barH - 5)); }
+          ctx.stroke();
+        } else if (state.barStyle === 'fire') {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + fillW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+          ctx.fillStyle = 'rgba(255, 250, 205, 0.35)';
+          for (let sx = barX + 12; sx < barX + fillW; sx += 22) {
+            ctx.beginPath(); ctx.moveTo(sx, barY + barH); ctx.quadraticCurveTo(sx + 6, barY + 2, sx + 12, barY + barH); ctx.fill();
+          }
+        } else if (state.barStyle === 'wind') {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + fillW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2;
+          for (const offset of [7, 16]) {
+            ctx.beginPath(); ctx.moveTo(barX + 10, barY + offset);
+            ctx.quadraticCurveTo(barX + fillW * 0.5, barY + offset - 5, Math.max(barX + 14, barX + fillW - 10), barY + offset); ctx.stroke();
+          }
+        } else {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+        }
+        ctx.restore();
+      }
+
+      ctx.fillStyle = state.text.c1;
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
+      ctx.restore();
     }
 
     function renderPreview() {
@@ -998,11 +1129,7 @@
       const width = els.canvas.width;
       const height = els.canvas.height;
 
-      const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-      bgGrad.addColorStop(0, state.bgColor);
-      bgGrad.addColorStop(0.55, '#0e223d');
-      bgGrad.addColorStop(1, '#142f52');
-      ctx.fillStyle = bgGrad;
+      ctx.fillStyle = makeCfsPaint(ctx, state.bgColor, 0, 0, width, height);
       ctx.fillRect(0, 0, width, height);
 
       if (state.isBooster && state.previewImage) {
@@ -1013,9 +1140,10 @@
         ctx.restore();
       }
 
-      if (state.showGlow && state.glowIntensity > 0) {
-        const glow = ctx.createRadialGradient(250, 210, 12, 250, 210, 440);
-        glow.addColorStop(0, hexToRgba(state.glowColor, state.glowIntensity * 0.6));
+      if (state.glowEnabled && state.glowIntensity > 0) {
+        const glow = ctx.createRadialGradient(250, 210, 12, 250, 210, 460);
+        glow.addColorStop(0, hexToRgba(state.glow.c1, state.glowIntensity * 0.65));
+        if (state.glow.mode !== 'standard') glow.addColorStop(0.5, hexToRgba(state.glow.c2, state.glowIntensity * 0.35));
         glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, width, height);
@@ -1023,8 +1151,7 @@
 
       if (state.showGrid) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)'; ctx.lineWidth = 1;
         for (let x = 440; x < 840; x += 22) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 24, height); ctx.stroke(); }
         for (let y = 26; y < height; y += 26) { ctx.beginPath(); ctx.moveTo(420, y); ctx.lineTo(860, y); ctx.stroke(); }
         ctx.restore();
@@ -1032,174 +1159,51 @@
 
       const wingTopX = 730;
       const wingBotX = 845;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(wingTopX, 0);
-      ctx.lineTo(width, 0);
-      ctx.lineTo(width, height);
-      ctx.lineTo(wingBotX, height);
-      ctx.closePath();
-      if (state.wingStyle === 'solid') {
-        ctx.fillStyle = state.wingColor;
-      } else if (state.wingStyle === 'split') {
-        const g = ctx.createLinearGradient(wingTopX, 0, width, height);
-        g.addColorStop(0, state.wingColor);
-        g.addColorStop(0.5, state.wingColor);
-        g.addColorStop(0.5, state.xpPrimaryColor);
-        g.addColorStop(1, state.xpPrimaryColor);
-        ctx.fillStyle = g;
-      } else {
-        const g = ctx.createLinearGradient(wingTopX, 0, width, height);
-        g.addColorStop(0, state.xpPrimaryColor);
-        g.addColorStop(0.55, state.wingColor);
-        g.addColorStop(1, state.xpSecondaryColor);
-        ctx.fillStyle = g;
-      }
-      ctx.fill();
-
-      ctx.strokeStyle = state.textSecondaryColor;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(wingTopX, 0);
-      ctx.lineTo(wingBotX, height);
-      ctx.stroke();
-      ctx.restore();
+      drawWing(ctx, width, height, wingTopX, wingBotX);
 
       if (state.showWatermark) {
         ctx.save();
-        ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
-        ctx.font = 'bold 42px sans-serif';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(7, 19, 36, 0.36)'; ctx.font = 'bold 42px sans-serif';
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         ctx.fillText('VBR', width - 22, height / 2);
         ctx.restore();
       }
 
-      const avatarSize = 128;
-      const avatarX = 38;
-      const avatarY = (height - avatarSize) / 2;
-      const cx = avatarX + avatarSize / 2;
-      const cy = avatarY + avatarSize / 2;
-      const ringColor = state.ringStyle === 'gold' ? state.textSecondaryColor : state.xpPrimaryColor;
-
-      ctx.save();
-      if (state.showGlow) {
-        ctx.shadowColor = hexToRgba(state.glowColor, state.glowIntensity);
-        ctx.shadowBlur = 18;
-      }
-      ctx.beginPath();
-      ctx.arc(cx, cy, avatarSize / 2 + 6, 0, Math.PI * 2);
-      ctx.fillStyle = ringColor;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      if (state.ringStyle === 'double') {
-        ctx.beginPath();
-        ctx.arc(cx, cy, avatarSize / 2 + 11, 0, Math.PI * 2);
-        ctx.strokeStyle = state.textSecondaryColor;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-      }
-      ctx.beginPath();
-      ctx.arc(cx, cy, avatarSize / 2, 0, Math.PI * 2);
-      ctx.fillStyle = '#1e293b';
-      ctx.fill();
-      ctx.restore();
+      drawAvatarRing(ctx, 102, height / 2, 64);
 
       const textX = 196;
       const maxDarkRight = wingTopX - 36;
       const rawHandle = `@${String(state.username || 'player').slice(0, 22)}`;
       const handle = rawHandle.length > 18 ? `${rawHandle.slice(0, 17)}…` : rawHandle;
 
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.font = 'bold 38px sans-serif';
-      ctx.fillStyle = makeTextFill(ctx, textX, 40, Math.max(240, ctx.measureText(handle).width));
+      ctx.fillStyle = makeCfsPaint(ctx, state.text, textX, 40, textX + Math.max(240, ctx.measureText(handle).width), 80);
       ctx.fillText(handle, textX, 76);
 
-      ctx.fillStyle = state.textSecondaryColor;
+      ctx.fillStyle = state.text.c2;
       ctx.fillRect(textX, 90, Math.min(maxDarkRight - textX, Math.max(150, ctx.measureText(handle).width)), 3.5);
 
-      const sep = state.statDivider === 'dot' ? '  •  ' : state.statDivider === 'pipe' ? '  |  ' : '   ';
-      const statsText = `Level: ${state.level}${sep}XP: ${state.xp} / ${state.neededXP}${sep}Rank: ${state.rank}`;
+      const statsText = `Level: ${state.level}   XP: ${state.xp} / ${state.neededXP}   Rank: ${state.rank}`;
       ctx.font = 'bold 23px sans-serif';
-      ctx.fillStyle = makeTextFill(ctx, textX, 112, Math.max(320, ctx.measureText(statsText).width));
+      ctx.fillStyle = makeCfsPaint(ctx, state.text, textX, 112, textX + Math.max(320, ctx.measureText(statsText).width), 142);
       ctx.fillText(statsText, textX, 136);
 
-      const barX = textX;
-      const barY = 164;
-      const barW = maxDarkRight - textX;
-      const barH = 24;
       const pct = Math.max(0, Math.min(1, state.xp / Math.max(1, state.neededXP)));
-
-      ctx.save();
-      roundRect(ctx, barX, barY, barW, barH, barH / 2);
-      ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = hexToRgba(state.glowColor, 0.55);
-      ctx.stroke();
-
-      if (pct > 0) {
-        const fillW = Math.max(barH, Math.round(barW * pct));
-        ctx.save();
-        roundRect(ctx, barX, barY, barW, barH, barH / 2);
-        ctx.clip();
-        drawXpBarFill(ctx, barX, barY, barW, fillW, barH);
-        ctx.restore();
-      }
-
-      ctx.fillStyle = state.textPrimaryColor;
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
-      ctx.restore();
-
-      if (state.frameStyle !== 'none') {
-        ctx.save();
-        ctx.lineWidth = 6;
-        if (state.frameStyle === 'gold') ctx.strokeStyle = state.textSecondaryColor;
-        else if (state.frameStyle === 'holo') {
-          const fg = ctx.createLinearGradient(0, 0, width, height);
-          fg.addColorStop(0, '#38bdf8');
-          fg.addColorStop(0.5, state.textSecondaryColor);
-          fg.addColorStop(1, state.xpPrimaryColor);
-          ctx.strokeStyle = fg;
-        } else ctx.strokeStyle = state.xpPrimaryColor;
-        roundRect(ctx, 3, 3, width - 6, height - 6, 12);
-        ctx.stroke();
-        ctx.restore();
-      }
-
+      drawXpBar(ctx, textX, 164, maxDarkRight - textX, 24, pct);
       updateContrastHint();
     }
 
     function syncInputsFromState() {
-      const pairs = [
-        ['textPrimaryColor', 'textPrimaryHex'],
-        ['textSecondaryColor', 'textSecondaryHex'],
-        ['glowColor', 'glowHex'],
-        ['xpPrimaryColor', 'xpPrimaryHex'],
-        ['xpSecondaryColor', 'xpSecondaryHex'],
-        ['wingColor', 'wingHex'],
-        ['bgColor', 'bgHex']
-      ];
-      for (const [pickerKey, hexKey] of pairs) {
-        els[pickerKey].value = state[pickerKey];
-        els[hexKey].value = state[pickerKey];
-      }
-      els.textStyle.value = state.textStyle;
-      els.statDivider.value = state.statDivider;
+      syncCfsInputs();
+      els.glowEnabled.checked = state.glowEnabled;
       els.glowIntensitySlider.value = String(Math.round(state.glowIntensity * 100));
       els.glowIntensityVal.textContent = `${Math.round(state.glowIntensity * 100)}%`;
       els.barStyle.value = state.barStyle;
       els.wingStyle.value = state.wingStyle;
       els.ringStyle.value = state.ringStyle;
-      els.frameStyle.value = state.frameStyle;
       els.showGrid.checked = state.showGrid;
       els.showWatermark.checked = state.showWatermark;
-      els.showGlow.checked = state.showGlow;
       els.bgUrl.value = state.bgImageUrl;
       els.bgFit.value = state.bgFit;
       els.focalSlider.value = String(Math.round(state.focalY * 100));
@@ -1212,35 +1216,16 @@
       els.sampleXp.value = String(state.xp);
     }
 
-    function bindColorPair(picker, hexInput, key) {
-      picker.addEventListener('input', () => { state[key] = normalizeHex(picker.value, state[key]); hexInput.value = state[key]; markDirty(); renderPreview(); });
-      hexInput.addEventListener('change', () => {
-        const val = hexInput.value.trim();
-        if (/^#[0-9A-Fa-f]{6}$/.test(val)) { state[key] = val.toUpperCase(); picker.value = state[key]; markDirty(); renderPreview(); }
-        else hexInput.value = state[key];
-      });
-    }
+    buildColorFontControls();
 
-    bindColorPair(els.textPrimaryColor, els.textPrimaryHex, 'textPrimaryColor');
-    bindColorPair(els.textSecondaryColor, els.textSecondaryHex, 'textSecondaryColor');
-    bindColorPair(els.glowColor, els.glowHex, 'glowColor');
-    bindColorPair(els.xpPrimaryColor, els.xpPrimaryHex, 'xpPrimaryColor');
-    bindColorPair(els.xpSecondaryColor, els.xpSecondaryHex, 'xpSecondaryColor');
-    bindColorPair(els.wingColor, els.wingHex, 'wingColor');
-    bindColorPair(els.bgColor, els.bgHex, 'bgColor');
-
-    for (const [elKey, stateKey] of [
-      ['textStyle', 'textStyle'], ['statDivider', 'statDivider'], ['barStyle', 'barStyle'],
-      ['wingStyle', 'wingStyle'], ['ringStyle', 'ringStyle'], ['frameStyle', 'frameStyle']
-    ]) {
-      els[elKey].addEventListener('change', () => { state[stateKey] = els[elKey].value; markDirty(); renderPreview(); });
-    }
-    for (const [elKey, stateKey] of [['showGrid', 'showGrid'], ['showWatermark', 'showWatermark'], ['showGlow', 'showGlow']]) {
-      els[elKey].addEventListener('change', () => { state[stateKey] = els[elKey].checked; markDirty(); renderPreview(); });
-    }
-    els.bgFit.addEventListener('change', () => { state.bgFit = els.bgFit.value; markDirty(); renderPreview(); });
-
+    els.glowEnabled.addEventListener('change', () => { state.glowEnabled = els.glowEnabled.checked; markDirty(); renderPreview(); });
     els.glowIntensitySlider.addEventListener('input', () => { state.glowIntensity = Number(els.glowIntensitySlider.value) / 100; els.glowIntensityVal.textContent = `${els.glowIntensitySlider.value}%`; markDirty(); renderPreview(); });
+    els.barStyle.addEventListener('change', () => { state.barStyle = els.barStyle.value; markDirty(); renderPreview(); });
+    els.wingStyle.addEventListener('change', () => { state.wingStyle = els.wingStyle.value; markDirty(); renderPreview(); });
+    els.ringStyle.addEventListener('change', () => { state.ringStyle = els.ringStyle.value; markDirty(); renderPreview(); });
+    els.showGrid.addEventListener('change', () => { state.showGrid = els.showGrid.checked; markDirty(); renderPreview(); });
+    els.showWatermark.addEventListener('change', () => { state.showWatermark = els.showWatermark.checked; markDirty(); renderPreview(); });
+    els.bgFit.addEventListener('change', () => { state.bgFit = els.bgFit.value; markDirty(); renderPreview(); });
     els.focalSlider.addEventListener('input', () => { state.focalY = Number(els.focalSlider.value) / 100; els.focalVal.textContent = `${els.focalSlider.value}%`; markDirty(); renderPreview(); });
     els.scrimSlider.addEventListener('input', () => { state.scrim = Number(els.scrimSlider.value) / 100; els.scrimVal.textContent = `${els.scrimSlider.value}%`; markDirty(); renderPreview(); });
 
@@ -1253,24 +1238,42 @@
       btn.addEventListener('click', () => {
         const p = PRESETS[btn.dataset.preset];
         if (!p) return;
-        Object.assign(state, p);
-        if (!state.isBooster) state.bgColor = DEFAULTS.bgColor;
+        state.text = { ...p.text };
+        state.glow = { ...p.glow };
+        state.xpBar = { ...p.xpBar };
+        state.wing = { ...p.wing };
+        state.ring = { ...p.ring };
+        if (state.isBooster) state.bgColor = { ...p.bgColor };
+        state.barStyle = p.barStyle;
+        state.wingStyle = p.wingStyle;
+        state.ringStyle = p.ringStyle;
         syncInputsFromState();
         markDirty();
         renderPreview();
       });
     });
 
-    els.bgUrl.addEventListener('change', async () => {
+    async function applyCustomBackgroundUrl(raw) {
       if (!state.isBooster) return;
-      const raw = els.bgUrl.value.trim();
       const safe = sanitizeHttpsUrl(raw);
       if (raw && !safe) { setStatus('Use a valid https:// URL for saved backgrounds.', 'err'); return; }
       state.bgImageUrl = safe;
       state.previewIsLocalFile = false;
-      state.previewImage = await loadImage(safe);
+      const img = await loadImage(safe);
+      state.previewImage = img;
       markDirty();
       renderPreview();
+      if (img && (img.width !== 1000 || img.height !== 240)) {
+        setStatus(`Loaded ${img.width}×${img.height} — recommended size is 1000×240.`, 'err');
+      }
+    }
+
+    els.bgUrl.addEventListener('change', () => applyCustomBackgroundUrl(els.bgUrl.value.trim()));
+    els.openBgBtn.addEventListener('click', () => {
+      if (!state.isBooster) return;
+      const typed = els.bgUrl.value.trim();
+      if (typed) applyCustomBackgroundUrl(typed);
+      else els.bgFile.click();
     });
 
     els.bgFile.addEventListener('change', () => {
@@ -1279,10 +1282,15 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async () => {
-        state.previewImage = await loadImage(reader.result);
+        const img = await loadImage(reader.result);
+        state.previewImage = img;
         state.previewIsLocalFile = true;
         renderPreview();
-        setStatus('Local preview loaded (paste an https:// URL to save for /level).');
+        if (img && (img.width !== 1000 || img.height !== 240)) {
+          setStatus(`Local preview is ${img.width}×${img.height} (expected 1000×240). Paste an https:// URL to save for /level.`, 'err');
+        } else {
+          setStatus('1000×240 local preview loaded (paste an https:// URL to save for /level).');
+        }
       };
       reader.readAsDataURL(file);
     });
@@ -1310,7 +1318,7 @@
         els.linkState.textContent = isBooster ? 'Booster' : 'Standard';
         setBoosterState(isBooster);
         Object.assign(state, cfg);
-        state.lastSavedConfig = { ...cfg };
+        state.lastSavedConfig = cloneConfigFromState(isBooster);
         state.previewIsLocalFile = false;
         state.previewImage = await loadImage(state.bgImageUrl);
         syncInputsFromState();
@@ -1354,13 +1362,14 @@
       const safeUrl = state.isBooster ? sanitizeHttpsUrl(rawUrl) : '';
       if (state.isBooster && rawUrl && !safeUrl) { setStatus('Background URL must use https:// before saving.', 'err'); return; }
 
-      const cfg = extractConfig({ ...state, bgImageUrl: safeUrl }, state.isBooster);
+      const cfg = cloneConfigFromState(state.isBooster);
+      cfg.bgImageUrl = safeUrl;
       const payload = {
         guildId: GUILD_ID,
         discordId,
         ...cfg,
-        fontColor: cfg.textPrimaryColor,
-        xpBarColor: cfg.xpPrimaryColor,
+        fontColor: cfg.text.c1,
+        xpBarColor: cfg.xpBar.c1,
         bgColor: state.isBooster ? cfg.bgColor : null,
         bgImageUrl: state.isBooster ? cfg.bgImageUrl : null
       };
@@ -1384,7 +1393,7 @@
         const confirmedCfg = extractConfig(data.card || payload, confirmedBooster);
         setBoosterState(confirmedBooster);
         Object.assign(state, confirmedCfg);
-        state.lastSavedConfig = { ...confirmedCfg };
+        state.lastSavedConfig = cloneConfigFromState(confirmedBooster);
         state.saved = true;
         syncInputsFromState();
         clearDirty();
@@ -1430,7 +1439,7 @@
     });
 
     els.resetBtn.addEventListener('click', () => {
-      Object.assign(state, DEFAULTS, { previewImage: null, previewIsLocalFile: false });
+      Object.assign(state, extractConfig(DEFAULTS, state.isBooster), { previewImage: null, previewIsLocalFile: false });
       els.bgFile.value = '';
       syncInputsFromState();
       markDirty();
