@@ -1492,6 +1492,9 @@ const commands = [
     new SlashCommandBuilder().setName('info').setDescription('Generates a categorized listing of all slash commands'),
     new SlashCommandBuilder().setName('website').setDescription('Get the official Volleyball Revengers website link'),
     new SlashCommandBuilder()
+        .setName('customize-card')
+        .setDescription('Open the Rank Card Customizer with your Discord ID prefilled'),
+    new SlashCommandBuilder()
         .setName('level')
         .setDescription('View XP, level, rank, milestone progress, and rendered rank card')
         .addUserOption((opt) =>
@@ -3163,6 +3166,7 @@ client.on('interactionCreate', async (interaction) => {
         'club-info',
         'link',
         'unlink-meta',
+        'customize-card',
         'website',
         'about',
         'info'
@@ -3206,6 +3210,39 @@ client.on('interactionCreate', async (interaction) => {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
             }
             return interaction.editReply({ content: '🌐 **Official VBR Website:** https://fpzard-eng.github.io/Volleyball-Revengers/home' });
+        }
+
+                if (commandName === 'customize-card') {
+            if (!await checkPermission(interaction, 'verified')) {
+                return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
+            }
+
+            const baseUrl = (process.env.RANK_CARD_URL || 'https://fpzard-eng.github.io/Volleyball-Revengers/card.html')
+                .replace(/\/+$/, '');
+            const url = new URL(baseUrl);
+            url.searchParams.set('discordId', interaction.user.id);
+            if (interaction.guild?.id) {
+                url.searchParams.set('guildId', interaction.guild.id);
+            }
+
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setLabel('Customize Rank Card')
+                    .setStyle(ButtonStyle.Link)
+                    .setURL(url.toString())
+            );
+
+            const embed = new EmbedBuilder()
+                .setTitle('🎨 Rank Card Customizer')
+                .setDescription(
+                    'Click the button below to open `card.html` with your Discord ID prefilled.\n' +
+                    '• **Everyone:** XP Bar & Wing Accent, Font Color\n' +
+                    '• **Server Boosters:** Background Color, Custom Background URL & Scrim'
+                )
+                .setColor('#00D4FF')
+                .setFooter({ text: 'Volleyball Revengers • Rank Cards' });
+
+            return interaction.editReply({ embeds: [embed], components: [row] });
         }
 
         if (commandName === 'level') {
