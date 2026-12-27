@@ -653,11 +653,7 @@ if (req.method === 'POST' && req.url === '/api/game-log') {
             return sendJson(res, headers, 400, { ok: false, error: err.message });
         }
     }
-
-    const DEFAULT_LINK_REDIRECT =
-    (process.env.META_APP_REDIRECT_URL || '').trim() ||
-    'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta';
-
+    
 if (req.method === 'POST' && req.url === '/auth/link/meta') {
     try {
         const { discordId, orgScopedId, hash, redirectUrl } = await readJsonBody(req);
@@ -886,6 +882,9 @@ const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_BOT_TOKEN)
         console.error('Error registering commands:', error);
     }
 })();
+const DEFAULT_LINK_REDIRECT =
+    (process.env.META_APP_REDIRECT_URL || '').trim() ||
+    'https://fpzard-eng.github.io/Volleyball-Revengers/link-discord?linked=meta';
 
 function executeCloudScript(functionName, functionParameter = {}, playFabId = null) {
     return new Promise((resolve) => {
