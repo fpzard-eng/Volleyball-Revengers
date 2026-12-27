@@ -277,8 +277,7 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
     .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px; font-family: var(--font-display); font-size: 1.02rem; font-weight: 800; }
 
-    .badge { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(255, 215, 0, 0.14); color: var(--gold); border: 1px solid rgba(255, 215, 0, 0.4); }
-    .badge.unlocked { background: rgba(52, 211, 153, 0.15); color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
+    .badge.unlocked { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(52, 211, 153, 0.15); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.45); }
 
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
@@ -307,10 +306,6 @@
     .toggle-chip:hover { border-color: var(--border-glow); }
     .toggle-chip input { accent-color: var(--accent); cursor: pointer; }
     .hint { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
-
-    .locked-wrap.is-locked .locked-controls { opacity: 0.45; pointer-events: none; filter: grayscale(0.45); }
-    .lock-banner { display: none; margin-bottom: 12px; padding: 10px 13px; border-radius: 12px; font-size: 0.82rem; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.3); color: #fde68a; }
-    .locked-wrap.is-locked .lock-banner { display: block; }
 
     details.sample-box { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
     details.sample-box summary { cursor: pointer; font-size: 0.84rem; color: var(--muted); font-weight: 700; }
@@ -405,7 +400,7 @@
             <input id="discordId" type="text" inputmode="numeric" placeholder="e.g. 123456789012345678" autocomplete="off" />
             <button class="btn-secondary" id="loadBtn" type="button">Load Profile</button>
           </div>
-          <div class="hint">Verifies your linked profile and Server Booster perks before styling.</div>
+          <div class="hint">Loads your saved rank card settings with all customization options unlocked.</div>
         </div>
 
         <div class="actions">
@@ -518,52 +513,46 @@
           </div>
         </section>
 
-        <section class="panel locked-wrap is-locked" id="boosterPanel">
+        <section class="panel" id="backgroundPanel">
           <div class="panel-title">
-            <span>Booster Only</span>
-            <span class="badge" id="boosterBadge">Boosters Only</span>
+            <span>Background &amp; Media</span>
+            <span class="badge unlocked" id="backgroundBadge">Unlocked</span>
           </div>
 
-          <div class="lock-banner">
-            Auth a Discord ID that is actively boosting the server to unlock Background Color and Custom Background (1000 × 240).
+          <div class="field">
+            <div id="cfs-bgColor"></div>
           </div>
 
-          <div class="locked-controls">
-            <div class="field">
-              <div id="cfs-bgColor"></div>
+          <div class="field">
+            <label for="bgUrl">Custom Background URL (HTTPS)</label>
+            <div class="inline-row">
+              <input id="bgUrl" type="url" placeholder="https://example.com/banner-1000x240.png" />
+              <button class="btn-secondary" id="openBgBtn" type="button">Open Image (1000×240)</button>
             </div>
+            <input id="bgFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <div class="hint">Target dimensions: <strong>1000 × 240</strong>. Local files preview in browser; paste an HTTPS URL to save for <code>/level</code>.</div>
+          </div>
 
-            <div class="field">
-              <label for="bgUrl">Custom Background URL (HTTPS)</label>
-              <div class="inline-row">
-                <input id="bgUrl" type="url" placeholder="https://example.com/banner-1000x240.png" />
-                <button class="btn-secondary" id="openBgBtn" type="button">Open Image (1000×240)</button>
-              </div>
-              <input id="bgFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
-              <div class="hint">Target dimensions: <strong>1000 × 240</strong>. Local files preview in browser; paste an HTTPS URL to save for <code>/level</code>.</div>
+          <div class="two-col field">
+            <div>
+              <label for="bgFit">Image Fit</label>
+              <select id="bgFit">
+                <option value="cover">Cover</option>
+                <option value="contain">Contain</option>
+              </select>
             </div>
+            <div>
+              <label for="focalSlider">Focal Y <span id="focalVal">50%</span></label>
+              <input id="focalSlider" type="range" min="0" max="100" value="50" />
+            </div>
+          </div>
 
-            <div class="two-col field">
-              <div>
-                <label for="bgFit">Image Fit</label>
-                <select id="bgFit">
-                  <option value="cover">Cover</option>
-                  <option value="contain">Contain</option>
-                </select>
-              </div>
-              <div>
-                <label for="focalSlider">Focal Y <span id="focalVal">50%</span></label>
-                <input id="focalSlider" type="range" min="0" max="100" value="50" />
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="scrimSlider">
-                <span>Background Dimming Scrim</span>
-                <span id="scrimVal">52%</span>
-              </label>
-              <input id="scrimSlider" type="range" min="15" max="85" value="52" />
-            </div>
+          <div class="field">
+            <label for="scrimSlider">
+              <span>Background Dimming Scrim</span>
+              <span id="scrimVal">52%</span>
+            </label>
+            <input id="scrimSlider" type="range" min="15" max="85" value="52" />
           </div>
         </section>
       </div>
@@ -583,8 +572,8 @@
             <div class="summary-value" id="sumDiscordId">—</div>
           </div>
           <div class="summary-item">
-            <div class="summary-label">Booster Tier</div>
-            <div class="summary-value" id="sumBooster">Standard</div>
+            <div class="summary-label">Access Tier</div>
+            <div class="summary-value" id="sumTier">Unlocked</div>
           </div>
           <div class="summary-item">
             <div class="summary-label">Styles</div>
@@ -727,8 +716,6 @@
       sampleRank: document.getElementById('sampleRank'),
       sampleLevel: document.getElementById('sampleLevel'),
       sampleXp: document.getElementById('sampleXp'),
-      boosterPanel: document.getElementById('boosterPanel'),
-      boosterBadge: document.getElementById('boosterBadge'),
       bgUrl: document.getElementById('bgUrl'),
       openBgBtn: document.getElementById('openBgBtn'),
       bgFile: document.getElementById('bgFile'),
@@ -738,7 +725,7 @@
       scrimSlider: document.getElementById('scrimSlider'),
       scrimVal: document.getElementById('scrimVal'),
       sumDiscordId: document.getElementById('sumDiscordId'),
-      sumBooster: document.getElementById('sumBooster'),
+      sumTier: document.getElementById('sumTier'),
       sumStyles: document.getElementById('sumStyles'),
       sumSync: document.getElementById('sumSync'),
       saveBtn: document.getElementById('saveBtn'),
@@ -778,7 +765,6 @@
       scrim: DEFAULTS.scrim,
       showGrid: DEFAULTS.showGrid,
       showWatermark: DEFAULTS.showWatermark,
-      isBooster: false,
       loaded: false,
       saved: false,
       dirty: false,
@@ -794,7 +780,7 @@
     function updateSummary() {
       const id = els.discordId.value.trim();
       els.sumDiscordId.textContent = /^\d{17,20}$/.test(id) ? id : 'Not set';
-      els.sumBooster.textContent = state.isBooster ? 'Booster Unlocked' : 'Standard';
+      els.sumTier.textContent = 'Unlocked';
       els.sumStyles.textContent = `${state.barStyle} / ${state.wingStyle} / ${state.ringStyle}`;
       els.sumSync.textContent = state.saved && !state.dirty ? 'Saved' : (state.dirty ? 'Unsaved draft' : 'Ready');
     }
@@ -880,7 +866,7 @@
       }
     }
 
-    function cloneConfigFromState(isBooster) {
+    function cloneConfigFromState() {
       return {
         text: makeCfs(state.text.mode, state.text.c1, state.text.c2, state.text.c3),
         glowEnabled: Boolean(state.glowEnabled),
@@ -892,8 +878,8 @@
         wingStyle: state.wingStyle,
         ring: makeCfs(state.ring.mode, state.ring.c1, state.ring.c2, state.ring.c3),
         ringStyle: state.ringStyle,
-        bgColor: isBooster ? makeCfs(state.bgColor.mode, state.bgColor.c1, state.bgColor.c2, state.bgColor.c3) : { ...DEFAULTS.bgColor },
-        bgImageUrl: isBooster ? sanitizeHttpsUrl(state.bgImageUrl) : '',
+        bgColor: makeCfs(state.bgColor.mode, state.bgColor.c1, state.bgColor.c2, state.bgColor.c3),
+        bgImageUrl: sanitizeHttpsUrl(state.bgImageUrl),
         bgFit: state.bgFit === 'contain' ? 'contain' : 'cover',
         focalY: Math.max(0, Math.min(1, Number(state.focalY) || 0.5)),
         scrim: Math.max(0.15, Math.min(0.85, Number(state.scrim) || 0.52)),
@@ -902,7 +888,7 @@
       };
     }
 
-    function extractConfig(src, isBooster) {
+    function extractConfig(src) {
       const styleSrc = src?.style && typeof src.style === 'object' ? src.style : src;
       const bars = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind', 'segmented', 'neon'];
       const wings = ['holo', 'solid', 'split', 'chevron', 'prism', 'cyber', 'wave', 'dual-slash'];
@@ -918,8 +904,8 @@
         wingStyle: wings.includes(styleSrc?.wingStyle) ? styleSrc.wingStyle : DEFAULTS.wingStyle,
         ring: makeCfs(styleSrc?.ring?.mode, styleSrc?.ring?.c1 ?? DEFAULTS.ring.c1, styleSrc?.ring?.c2 ?? DEFAULTS.ring.c2, styleSrc?.ring?.c3 ?? DEFAULTS.ring.c3),
         ringStyle: rings.includes(styleSrc?.ringStyle) ? styleSrc.ringStyle : DEFAULTS.ringStyle,
-        bgColor: isBooster ? makeCfs(styleSrc?.bgColor?.mode, styleSrc?.bgColor?.c1 ?? (typeof src?.bgColor === 'string' ? src.bgColor : DEFAULTS.bgColor.c1), styleSrc?.bgColor?.c2 ?? DEFAULTS.bgColor.c2, styleSrc?.bgColor?.c3 ?? DEFAULTS.bgColor.c3) : { ...DEFAULTS.bgColor },
-        bgImageUrl: isBooster ? sanitizeHttpsUrl(styleSrc?.bgImageUrl ?? src?.bgImageUrl) : '',
+        bgColor: makeCfs(styleSrc?.bgColor?.mode, styleSrc?.bgColor?.c1 ?? (typeof src?.bgColor === 'string' ? src.bgColor : DEFAULTS.bgColor.c1), styleSrc?.bgColor?.c2 ?? DEFAULTS.bgColor.c2, styleSrc?.bgColor?.c3 ?? DEFAULTS.bgColor.c3),
+        bgImageUrl: sanitizeHttpsUrl(styleSrc?.bgImageUrl ?? src?.bgImageUrl),
         bgFit: styleSrc?.bgFit === 'contain' ? 'contain' : 'cover',
         focalY: typeof styleSrc?.focalY === 'number' ? Math.max(0, Math.min(1, styleSrc.focalY)) : DEFAULTS.focalY,
         scrim: typeof styleSrc?.scrim === 'number' ? Math.max(0.15, Math.min(0.85, styleSrc.scrim)) : DEFAULTS.scrim,
@@ -945,19 +931,6 @@
       const fgLum = relativeLuminance(state.text.c1);
       const bgLum = relativeLuminance(state.bgColor.c1);
       els.contrastWarn.hidden = ((Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05)) >= 3.2;
-    }
-
-    function setBoosterState(isBooster) {
-      state.isBooster = Boolean(isBooster);
-      els.boosterPanel.classList.toggle('is-locked', !state.isBooster);
-      els.boosterBadge.textContent = state.isBooster ? 'Booster Unlocked' : 'Boosters Only';
-      els.boosterBadge.classList.toggle('unlocked', state.isBooster);
-      if (!state.isBooster) {
-        state.bgColor = { ...DEFAULTS.bgColor }; state.bgImageUrl = ''; state.previewImage = null; state.previewIsLocalFile = false;
-        els.bgUrl.value = ''; els.bgFile.value = ''; syncCfsInputs();
-      }
-      updateSummary();
-      renderPreview();
     }
 
     function loadImage(src) {
@@ -1050,7 +1023,7 @@
       const width = els.canvas.width, height = els.canvas.height;
       ctx.fillStyle = makeCfsPaint(ctx, state.bgColor, 0, 0, width, height);
       ctx.fillRect(0, 0, width, height);
-      if (state.isBooster && state.previewImage) {
+      if (state.previewImage) {
         ctx.save(); drawFittedImage(ctx, state.previewImage, width, height);
         ctx.fillStyle = `rgba(6, 13, 24, ${state.scrim})`; ctx.fillRect(0, 0, width, height); ctx.restore();
       }
@@ -1131,23 +1104,21 @@
       btn.addEventListener('click', () => {
         const p = PRESETS[btn.dataset.preset]; if (!p) return;
         state.text = { ...p.text }; state.glow = { ...p.glow }; state.xpBar = { ...p.xpBar }; state.wing = { ...p.wing }; state.ring = { ...p.ring };
-        if (state.isBooster) state.bgColor = { ...p.bgColor };
+        state.bgColor = { ...p.bgColor };
         state.barStyle = p.barStyle; state.wingStyle = p.wingStyle; state.ringStyle = p.ringStyle;
         syncInputsFromState(); markDirty(); renderPreview();
       });
     });
 
     async function applyCustomBackgroundUrl(raw) {
-      if (!state.isBooster) return;
       const safe = sanitizeHttpsUrl(raw);
       if (raw && !safe) { setStatus('Use a valid https:// URL for saved backgrounds.', 'err'); return; }
       state.bgImageUrl = safe; state.previewIsLocalFile = false; state.previewImage = await loadImage(safe);
       markDirty(); renderPreview();
     }
     els.bgUrl.addEventListener('change', () => applyCustomBackgroundUrl(els.bgUrl.value.trim()));
-    els.openBgBtn.addEventListener('click', () => { if (!state.isBooster) return; const typed = els.bgUrl.value.trim(); if (typed) applyCustomBackgroundUrl(typed); else els.bgFile.click(); });
+    els.openBgBtn.addEventListener('click', () => { const typed = els.bgUrl.value.trim(); if (typed) applyCustomBackgroundUrl(typed); else els.bgFile.click(); });
     els.bgFile.addEventListener('change', () => {
-      if (!state.isBooster) return;
       const file = els.bgFile.files?.[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = async () => { state.previewImage = await loadImage(reader.result); state.previewIsLocalFile = true; renderPreview(); };
@@ -1156,26 +1127,24 @@
 
     async function loadUserCardConfig() {
       const discordId = els.discordId.value.trim();
-      if (!/^\d{17,20}$/.test(discordId)) { els.linkState.textContent = 'Invalid ID'; setBoosterState(false); return; }
+      if (!/^\d{17,20}$/.test(discordId)) { els.linkState.textContent = 'Invalid ID'; return; }
       const seq = ++lookupSeq;
       sessionStorage.setItem('vbr_card_discord_id', discordId);
-      els.loadBtn.disabled = true; els.linkState.textContent = 'Checking…'; setStatus('Loading profile and Booster status…');
+      els.loadBtn.disabled = true; els.linkState.textContent = 'Checking…'; setStatus('Loading profile…');
       try {
         const res = await fetch(`${API_BASE}/api/rank-card?guildId=${encodeURIComponent(GUILD_ID)}&discordId=${encodeURIComponent(discordId)}`);
         const text = await res.text();
         let data; try { data = JSON.parse(text); } catch (_) { throw new Error('Server returned non-JSON response.'); }
         if (seq !== lookupSeq) return;
         if (!res.ok || !data.ok) throw new Error(data.error || 'Unable to load rank card.');
-        const isBooster = Boolean(data.isBooster);
-        const cfg = extractConfig(data.card, isBooster);
+        const cfg = extractConfig(data.card);
         state.loaded = true;
         if (data.username) state.username = String(data.username);
         state.avatarUrl = sanitizeHttpsUrl(data.avatarUrl);
         state.avatarImage = await loadImage(state.avatarUrl);
-        els.linkState.textContent = isBooster ? 'Booster' : 'Standard';
-        setBoosterState(isBooster);
+        els.linkState.textContent = 'Unlocked';
         Object.assign(state, cfg);
-        state.lastSavedConfig = cloneConfigFromState(isBooster);
+        state.lastSavedConfig = cloneConfigFromState();
         els.revertBtn.disabled = false;
         state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl);
         syncInputsFromState(); clearDirty(); renderPreview();
@@ -1185,7 +1154,7 @@
         if (seq !== lookupSeq) return;
         const cached = localStorage.getItem(`vbr_card_draft_${discordId}`);
         if (cached) {
-          try { const cfg = extractConfig(JSON.parse(cached), state.isBooster); Object.assign(state, cfg); state.previewImage = await loadImage(state.bgImageUrl); syncInputsFromState(); renderPreview(); } catch (_) {}
+          try { const cfg = extractConfig(JSON.parse(cached)); Object.assign(state, cfg); state.previewImage = await loadImage(state.bgImageUrl); syncInputsFromState(); renderPreview(); } catch (_) {}
         }
         els.linkState.textContent = 'Offline';
         updateSummary();
@@ -1201,26 +1170,26 @@
       const discordId = els.discordId.value.trim();
       if (!/^\d{17,20}$/.test(discordId)) { setStatus('Enter a valid 17–20 digit Discord User ID first.', 'err'); return; }
       const rawUrl = els.bgUrl.value.trim();
-      const safeUrl = state.isBooster ? sanitizeHttpsUrl(rawUrl) : '';
-      if (state.isBooster && rawUrl && !safeUrl) { setStatus('Background URL must use https:// before saving.', 'err'); return; }
+      const safeUrl = sanitizeHttpsUrl(rawUrl);
+      if (rawUrl && !safeUrl) { setStatus('Background URL must use https:// before saving.', 'err'); return; }
 
-      const cfg = cloneConfigFromState(state.isBooster);
+      const cfg = cloneConfigFromState();
       cfg.bgImageUrl = safeUrl;
       const payload = {
         guildId: String(GUILD_ID),
         discordId: String(discordId),
-        isBooster: Boolean(state.isBooster),
+        isBooster: true,
         card: {
           xpBarColor: cfg.xpBar.c1,
           fontColor: cfg.text.c1,
-          bgColor: state.isBooster ? cfg.bgColor.c1 : DEFAULTS.bgColor.c1,
-          bgImageUrl: state.isBooster ? cfg.bgImageUrl : '',
+          bgColor: cfg.bgColor.c1,
+          bgImageUrl: cfg.bgImageUrl,
           style: cfg
         },
         fontColor: cfg.text.c1,
         xpBarColor: cfg.xpBar.c1,
-        bgColor: state.isBooster ? cfg.bgColor.c1 : DEFAULTS.bgColor.c1,
-        bgImageUrl: state.isBooster ? cfg.bgImageUrl : ''
+        bgColor: cfg.bgColor.c1,
+        bgImageUrl: cfg.bgImageUrl
       };
       try { localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload)); } catch (_) {}
 
@@ -1239,11 +1208,9 @@
         let data; try { data = text ? JSON.parse(text) : null; } catch (_) { throw new Error(`HTTP ${res.status}: non-JSON response.`); }
         if (!res.ok || !data || data.ok === false) throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
 
-        const confirmedBooster = typeof data.isBooster === 'boolean' ? data.isBooster : state.isBooster;
-        const confirmedCfg = extractConfig(data.card || payload.card, confirmedBooster);
-        setBoosterState(confirmedBooster);
+        const confirmedCfg = extractConfig(data.card || payload.card);
         Object.assign(state, confirmedCfg);
-        state.lastSavedConfig = cloneConfigFromState(confirmedBooster);
+        state.lastSavedConfig = cloneConfigFromState();
         state.saved = true;
         syncInputsFromState(); clearDirty(); renderPreview();
         setStatus(state.previewIsLocalFile ? 'Saved! Local file previews are not uploaded—set an https:// URL for /level.' : 'Saved! Your next /level card will use these settings.', 'ok');
@@ -1260,7 +1227,7 @@
 
     els.revertBtn.addEventListener('click', async () => {
       if (!state.lastSavedConfig) return;
-      Object.assign(state, extractConfig(state.lastSavedConfig, state.isBooster));
+      Object.assign(state, extractConfig(state.lastSavedConfig));
       state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl);
       syncInputsFromState(); clearDirty(); renderPreview(); setStatus('Reverted to last saved server configuration.');
     });
@@ -1284,7 +1251,7 @@
     });
 
     els.resetBtn.addEventListener('click', () => {
-      Object.assign(state, extractConfig(DEFAULTS, state.isBooster), { previewImage: null, previewIsLocalFile: false });
+      Object.assign(state, extractConfig(DEFAULTS), { previewImage: null, previewIsLocalFile: false });
       els.bgFile.value = ''; syncInputsFromState(); markDirty(); renderPreview(); setStatus('Reset to default preview.');
     });
 
