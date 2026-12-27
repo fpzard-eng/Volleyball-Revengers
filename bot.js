@@ -1208,6 +1208,7 @@ async function finalizeDiscordLink(guild, member, user, playFabId, sourceLabel) 
         const config = await getGuildConfig(guild.id);
         if (config.verifiedRoleId) await member.roles.add(config.verifiedRoleId).catch(() => {});
         if (config.unverifiedRoleId) await member.roles.remove(config.unverifiedRoleId).catch(() => {});
+        await deleteVerificationMessage(verificationMessage, 0);
     }
 
     let retroactiveNote = '';
@@ -1274,6 +1275,28 @@ async function unlinkDiscordAccount(playFabId, discordId, guildId = null) {
 
     userXPCache.delete(cleanDiscordId);
     if (guildId) userXPCache.delete(`${guildId}_${cleanDiscordId}`);
+}
+
+async function deleteVerificationMessage(verificationMessage, delayMs = 0) {
+    if (!verificationMessage || typeof verificationMessage.delete !== 'function') return;
+
+    const runDelete = async () => {
+        try {
+            if (verificationMessage.deletable === false) return;
+            await verificationMessage.delete();
+        } catch (err) {
+            // Ignore DiscordUnknownMessage (10008) / MissingPermissions (50013)
+            if (err?.code !== 10008 && err?.code !== 50013) {
+                console.warn('[Verify] Failed to delete verification message:', err?.message || err);
+            }
+        }
+    };
+
+    if (delayMs > 0) {
+        setTimeout(runDelete, delayMs);
+    } else {
+        await runDelete();
+    }
 }
 
 async function resolvePlayFabIdForMetaLink(orgScopedId) {
