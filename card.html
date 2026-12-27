@@ -632,7 +632,10 @@
     themeBtn.addEventListener('click', (e) => { e.stopPropagation(); applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'); });
     applyTheme(localStorage.getItem('preferred-theme') || 'dark');
 
-    function normalizeHex(val, fallback) { const clean = String(val || '').trim(); return /^#[0-9A-Fa-f]{6}$/.test(clean) ? clean.toUpperCase() : fallback; }
+    function normalizeHex(val, fallback) {
+      const clean = String(val || '').trim();
+      return /^#[0-9A-Fa-f]{6}$/.test(clean) ? clean.toUpperCase() : fallback;
+    }
     function hexToRgba(hex, alpha) {
       const clean = normalizeHex(hex, '#00D4FF').slice(1);
       return `rgba(${parseInt(clean.slice(0, 2), 16)}, ${parseInt(clean.slice(2, 4), 16)}, ${parseInt(clean.slice(4, 6), 16)}, ${alpha})`;
@@ -748,17 +751,17 @@
       xp: 1650,
       neededXP: 2500,
       rank: '4',
-      text: { ...DEFAULTS.text },
+      text: makeCfs(DEFAULTS.text.mode, DEFAULTS.text.c1, DEFAULTS.text.c2, DEFAULTS.text.c3),
       glowEnabled: DEFAULTS.glowEnabled,
-      glow: { ...DEFAULTS.glow },
+      glow: makeCfs(DEFAULTS.glow.mode, DEFAULTS.glow.c1, DEFAULTS.glow.c2, DEFAULTS.glow.c3),
       glowIntensity: DEFAULTS.glowIntensity,
-      xpBar: { ...DEFAULTS.xpBar },
+      xpBar: makeCfs(DEFAULTS.xpBar.mode, DEFAULTS.xpBar.c1, DEFAULTS.xpBar.c2, DEFAULTS.xpBar.c3),
       barStyle: DEFAULTS.barStyle,
-      wing: { ...DEFAULTS.wing },
+      wing: makeCfs(DEFAULTS.wing.mode, DEFAULTS.wing.c1, DEFAULTS.wing.c2, DEFAULTS.wing.c3),
       wingStyle: DEFAULTS.wingStyle,
-      ring: { ...DEFAULTS.ring },
+      ring: makeCfs(DEFAULTS.ring.mode, DEFAULTS.ring.c1, DEFAULTS.ring.c2, DEFAULTS.ring.c3),
       ringStyle: DEFAULTS.ringStyle,
-      bgColor: { ...DEFAULTS.bgColor },
+      bgColor: makeCfs(DEFAULTS.bgColor.mode, DEFAULTS.bgColor.c1, DEFAULTS.bgColor.c2, DEFAULTS.bgColor.c3),
       bgImageUrl: DEFAULTS.bgImageUrl,
       bgFit: DEFAULTS.bgFit,
       focalY: DEFAULTS.focalY,
@@ -888,6 +891,26 @@
       };
     }
 
+    function applyConfigToState(cfg) {
+      state.text = makeCfs(cfg.text.mode, cfg.text.c1, cfg.text.c2, cfg.text.c3);
+      state.glowEnabled = Boolean(cfg.glowEnabled);
+      state.glow = makeCfs(cfg.glow.mode, cfg.glow.c1, cfg.glow.c2, cfg.glow.c3);
+      state.glowIntensity = cfg.glowIntensity;
+      state.xpBar = makeCfs(cfg.xpBar.mode, cfg.xpBar.c1, cfg.xpBar.c2, cfg.xpBar.c3);
+      state.barStyle = cfg.barStyle;
+      state.wing = makeCfs(cfg.wing.mode, cfg.wing.c1, cfg.wing.c2, cfg.wing.c3);
+      state.wingStyle = cfg.wingStyle;
+      state.ring = makeCfs(cfg.ring.mode, cfg.ring.c1, cfg.ring.c2, cfg.ring.c3);
+      state.ringStyle = cfg.ringStyle;
+      state.bgColor = makeCfs(cfg.bgColor.mode, cfg.bgColor.c1, cfg.bgColor.c2, cfg.bgColor.c3);
+      state.bgImageUrl = cfg.bgImageUrl;
+      state.bgFit = cfg.bgFit;
+      state.focalY = cfg.focalY;
+      state.scrim = cfg.scrim;
+      state.showGrid = cfg.showGrid;
+      state.showWatermark = cfg.showWatermark;
+    }
+
     function extractConfig(src) {
       const styleSrc = src?.style && typeof src.style === 'object' ? src.style : src;
       const bars = ['standard', 'gradient', 'holographic', 'charge', 'sliced', 'lighting', 'fire', 'wind', 'segmented', 'neon'];
@@ -973,9 +996,33 @@
       } else ctx.fillStyle = makeCfsPaint(ctx, state.wing, wingTopX, 0, width, height);
       ctx.fill();
       ctx.clip();
+
       if (state.wingStyle === 'dual-slash') {
         ctx.fillStyle = state.wing.c2;
         ctx.beginPath(); ctx.moveTo(wingTopX + 44, 0); ctx.lineTo(wingTopX + 74, 0); ctx.lineTo(wingBotX + 74, height); ctx.lineTo(wingBotX + 44, height); ctx.closePath(); ctx.fill();
+      } else if (state.wingStyle === 'chevron') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 4;
+        for (let y = -30; y < height + 40; y += 44) {
+          ctx.beginPath(); ctx.moveTo(wingTopX + 20, y); ctx.lineTo(wingTopX + 74, y + 22); ctx.lineTo(wingTopX + 20, y + 44); ctx.stroke();
+        }
+      } else if (state.wingStyle === 'prism') {
+        const g = ctx.createLinearGradient(wingTopX, 0, width, height);
+        g.addColorStop(0, 'rgba(255,255,255,0.38)'); g.addColorStop(0.5, 'rgba(0,212,255,0.12)'); g.addColorStop(1, 'rgba(255,215,0,0.35)');
+        ctx.fillStyle = g; ctx.fillRect(wingTopX - 40, 0, width - wingTopX + 60, height);
+      } else if (state.wingStyle === 'cyber') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5;
+        for (let x = wingTopX; x < width; x += 26) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 18, height); ctx.stroke(); }
+        for (let y = 20; y < height; y += 26) { ctx.beginPath(); ctx.moveTo(wingTopX - 40, y); ctx.lineTo(width, y); ctx.stroke(); }
+      } else if (state.wingStyle === 'wave') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 3;
+        for (let y = 24; y < height; y += 48) {
+          ctx.beginPath();
+          for (let x = wingTopX - 20; x <= width; x += 16) {
+            const wy = y + Math.sin((x + y) * 0.05) * 9;
+            if (x === wingTopX - 20) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+        }
       }
       ctx.restore();
       ctx.save(); ctx.strokeStyle = state.text.c2; ctx.lineWidth = 4;
@@ -983,13 +1030,24 @@
     }
 
     function drawAvatarRing(ctx, cx, cy, r) {
-      const paint = makeCfsPaint(ctx, state.ring, cx - r, cy - r, cx + r, cy + r);
+      const paint = state.ringStyle === 'gold' ? '#FFD700' : makeCfsPaint(ctx, state.ring, cx - r, cy - r, cx + r, cy + r);
       ctx.save();
-      if (state.glowEnabled && state.glowIntensity > 0) { ctx.shadowColor = hexToRgba(state.glow.c1, state.glowIntensity); ctx.shadowBlur = 18; }
-      ctx.lineWidth = 6; ctx.strokeStyle = paint;
+      if (state.glowEnabled && state.glowIntensity > 0) {
+        ctx.shadowColor = hexToRgba(state.glow.c1, state.glowIntensity);
+        ctx.shadowBlur = state.ringStyle === 'halo' ? 32 : 18;
+      }
+      ctx.lineWidth = state.ringStyle === 'double' ? 4 : 6;
+      ctx.strokeStyle = paint;
       if (state.ringStyle === 'dashed') ctx.setLineDash([14, 10]);
       else if (state.ringStyle === 'segmented') ctx.setLineDash([28, 12]);
       ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.stroke();
+
+      if (state.ringStyle === 'double' || state.ringStyle === 'pulse-ring') {
+        ctx.setLineDash([]);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = state.text.c2;
+        ctx.beginPath(); ctx.arc(cx, cy, r + 11, 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.setLineDash([]); ctx.shadowBlur = 0;
 
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
@@ -1003,15 +1061,43 @@
     }
 
     function drawXpBar(ctx, barX, barY, barW, barH, pct) {
+      const glowHex = state.glowEnabled ? state.glow.c1 : state.xpBar.c1;
       ctx.save();
       roundRect(ctx, barX, barY, barW, barH, barH / 2);
       ctx.fillStyle = 'rgba(7, 15, 28, 0.9)'; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = hexToRgba(state.glowEnabled ? state.glow.c1 : state.xpBar.c1, 0.55); ctx.stroke();
+      if (state.barStyle === 'neon' && state.glowEnabled && state.glowIntensity > 0) {
+        ctx.shadowColor = hexToRgba(glowHex, state.glowIntensity);
+        ctx.shadowBlur = 14;
+      }
+      ctx.lineWidth = 1.5; ctx.strokeStyle = hexToRgba(glowHex, 0.55); ctx.stroke();
+      ctx.shadowBlur = 0;
+
       if (pct > 0) {
         const fillW = Math.max(barH, Math.round(barW * pct));
         ctx.save(); roundRect(ctx, barX, barY, barW, barH, barH / 2); ctx.clip();
-        ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
-        ctx.fillRect(barX, barY, fillW, barH); ctx.restore();
+        if (state.barStyle === 'standard') {
+          ctx.fillStyle = state.xpBar.c1;
+          ctx.fillRect(barX, barY, fillW, barH);
+        } else if (state.barStyle === 'segmented') {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
+          for (let x = barX; x < barX + fillW; x += 32) ctx.fillRect(x, barY, Math.min(26, barX + fillW - x), barH);
+        } else if (state.barStyle === 'sliced') {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+          ctx.fillStyle = 'rgba(7, 15, 28, 0.48)';
+          for (let x = barX + 18; x < barX + fillW; x += 28) {
+            ctx.beginPath(); ctx.moveTo(x, barY); ctx.lineTo(x + 8, barY); ctx.lineTo(x - 2, barY + barH); ctx.lineTo(x - 10, barY + barH); ctx.closePath(); ctx.fill();
+          }
+        } else if (state.barStyle === 'charge' || state.barStyle === 'fire' || state.barStyle === 'lighting' || state.barStyle === 'wind') {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fillRect(barX, barY, fillW, Math.max(2, barH * 0.32));
+        } else {
+          ctx.fillStyle = makeCfsPaint(ctx, state.xpBar, barX, barY, barX + barW, barY);
+          ctx.fillRect(barX, barY, fillW, barH);
+        }
+        ctx.restore();
       }
       ctx.fillStyle = state.text.c1; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW - 12, barY + barH / 2 + 1);
@@ -1103,9 +1189,7 @@
     document.querySelectorAll('[data-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const p = PRESETS[btn.dataset.preset]; if (!p) return;
-        state.text = { ...p.text }; state.glow = { ...p.glow }; state.xpBar = { ...p.xpBar }; state.wing = { ...p.wing }; state.ring = { ...p.ring };
-        state.bgColor = { ...p.bgColor };
-        state.barStyle = p.barStyle; state.wingStyle = p.wingStyle; state.ringStyle = p.ringStyle;
+        applyConfigToState({ ...DEFAULTS, ...p, bgImageUrl: state.bgImageUrl, bgFit: state.bgFit, focalY: state.focalY, scrim: state.scrim, showGrid: state.showGrid, showWatermark: state.showWatermark });
         syncInputsFromState(); markDirty(); renderPreview();
       });
     });
@@ -1143,18 +1227,22 @@
         state.avatarUrl = sanitizeHttpsUrl(data.avatarUrl);
         state.avatarImage = await loadImage(state.avatarUrl);
         els.linkState.textContent = 'Unlocked';
-        Object.assign(state, cfg);
+        if (!state.dirty) {
+          applyConfigToState(cfg);
+          state.previewIsLocalFile = false;
+          state.previewImage = await loadImage(state.bgImageUrl);
+          clearDirty();
+        }
         state.lastSavedConfig = cloneConfigFromState();
         els.revertBtn.disabled = false;
-        state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl);
-        syncInputsFromState(); clearDirty(); renderPreview();
+        syncInputsFromState(); renderPreview();
         els.previewNote.textContent = `Loaded settings for ${discordId}.`;
         setStatus('Profile loaded. Ready to style your card.', 'ok');
       } catch (err) {
         if (seq !== lookupSeq) return;
         const cached = localStorage.getItem(`vbr_card_draft_${discordId}`);
-        if (cached) {
-          try { const cfg = extractConfig(JSON.parse(cached)); Object.assign(state, cfg); state.previewImage = await loadImage(state.bgImageUrl); syncInputsFromState(); renderPreview(); } catch (_) {}
+        if (cached && !state.dirty) {
+          try { const cfg = extractConfig(JSON.parse(cached)); applyConfigToState(cfg); state.previewImage = await loadImage(state.bgImageUrl); syncInputsFromState(); renderPreview(); } catch (_) {}
         }
         els.linkState.textContent = 'Offline';
         updateSummary();
@@ -1179,17 +1267,11 @@
         guildId: String(GUILD_ID),
         discordId: String(discordId),
         isBooster: true,
-        card: {
-          xpBarColor: cfg.xpBar.c1,
-          fontColor: cfg.text.c1,
-          bgColor: cfg.bgColor.c1,
-          bgImageUrl: cfg.bgImageUrl,
-          style: cfg
-        },
         fontColor: cfg.text.c1,
         xpBarColor: cfg.xpBar.c1,
         bgColor: cfg.bgColor.c1,
-        bgImageUrl: cfg.bgImageUrl
+        bgImageUrl: cfg.bgImageUrl,
+        style: cfg
       };
       try { localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload)); } catch (_) {}
 
@@ -1208,8 +1290,8 @@
         let data; try { data = text ? JSON.parse(text) : null; } catch (_) { throw new Error(`HTTP ${res.status}: non-JSON response.`); }
         if (!res.ok || !data || data.ok === false) throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
 
-        const confirmedCfg = extractConfig(data.card || payload.card);
-        Object.assign(state, confirmedCfg);
+        // Keep the exact previewed config that was just saved so the server can't revert it.
+        applyConfigToState(cfg);
         state.lastSavedConfig = cloneConfigFromState();
         state.saved = true;
         syncInputsFromState(); clearDirty(); renderPreview();
@@ -1227,7 +1309,7 @@
 
     els.revertBtn.addEventListener('click', async () => {
       if (!state.lastSavedConfig) return;
-      Object.assign(state, extractConfig(state.lastSavedConfig));
+      applyConfigToState(state.lastSavedConfig);
       state.previewIsLocalFile = false; state.previewImage = await loadImage(state.bgImageUrl);
       syncInputsFromState(); clearDirty(); renderPreview(); setStatus('Reverted to last saved server configuration.');
     });
@@ -1251,7 +1333,8 @@
     });
 
     els.resetBtn.addEventListener('click', () => {
-      Object.assign(state, extractConfig(DEFAULTS), { previewImage: null, previewIsLocalFile: false });
+      applyConfigToState(DEFAULTS);
+      state.previewImage = null; state.previewIsLocalFile = false;
       els.bgFile.value = ''; syncInputsFromState(); markDirty(); renderPreview(); setStatus('Reset to default preview.');
     });
 
