@@ -535,13 +535,13 @@ async function renderLevelRankCard({
     }
     ctx.restore();
 
-    // Angled court-line speed chevrons (electric blue + gold accent)
+    // Flipped diagonal right-edge wing (\: top-left -> bottom-right)
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(756, 0);
+    ctx.moveTo(632, 0);
     ctx.lineTo(width, 0);
     ctx.lineTo(width, height);
-    ctx.lineTo(632, height);
+    ctx.lineTo(756, height);
     ctx.closePath();
     const wingGrad = ctx.createLinearGradient(632, 0, width, height);
     wingGrad.addColorStop(0, '#00D4FF');
@@ -550,20 +550,20 @@ async function renderLevelRankCard({
     ctx.fillStyle = wingGrad;
     ctx.fill();
 
-    // Gold strike line along the diagonal cut
+    // Gold strike line along the flipped diagonal cut
     ctx.strokeStyle = '#FFD700';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(756, 0);
-    ctx.lineTo(632, height);
+    ctx.moveTo(632, 0);
+    ctx.lineTo(756, height);
     ctx.stroke();
 
     // Secondary thin electric-blue accent stripe
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(772, 0);
-    ctx.lineTo(648, height);
+    ctx.moveTo(648, 0);
+    ctx.lineTo(772, height);
     ctx.stroke();
     ctx.restore();
 
@@ -614,15 +614,14 @@ async function renderLevelRankCard({
     ctx.font = 'bold 27px Sans';
     ctx.fillText(statsLine, textX, 138);
 
-    // 5. Fixed XP bar (aligned under textX, safely inside the diagonal cut)
+    // 5. Longer XP bar (spans across the wider top of the flipped \ cut)
     const barX = textX;
     const barY = 166;
-    const barW = 456;
+    const barW = 544;
     const barH = 26;
     const pct = Math.max(0, Math.min(1, safeXp / safeNeeded));
 
     ctx.save();
-    // Recessed track
     drawRoundedRectPath(ctx, barX, barY, barW, barH, barH / 2);
     ctx.fillStyle = 'rgba(7, 15, 28, 0.9)';
     ctx.fill();
@@ -630,7 +629,6 @@ async function renderLevelRankCard({
     ctx.strokeStyle = 'rgba(0, 212, 255, 0.45)';
     ctx.stroke();
 
-    // Clipped electric-blue -> gold fill
     if (pct > 0) {
         const fillW = Math.max(barH, Math.round(barW * pct));
         ctx.save();
@@ -647,7 +645,6 @@ async function renderLevelRankCard({
         ctx.restore();
     }
 
-    // Percentage label tucked cleanly on the right end of the bar
     ctx.fillStyle = '#F8FAFC';
     ctx.font = 'bold 15px Sans';
     ctx.textAlign = 'right';
