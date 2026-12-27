@@ -34,10 +34,7 @@
       padding: 28px 18px 64px;
     }
 
-    .wrap {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
 
     .topbar {
       display: flex;
@@ -48,24 +45,10 @@
       margin-bottom: 20px;
     }
 
-    h1 {
-      margin: 0 0 6px;
-      font-size: clamp(1.5rem, 2.8vw, 2rem);
-      letter-spacing: -0.02em;
-    }
+    h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 2.8vw, 2rem); letter-spacing: -0.02em; }
+    .sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
-    .sub {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-
-    .stepper {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .stepper { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .step-pill {
       display: inline-flex;
@@ -86,10 +69,7 @@
       box-shadow: 0 0 0 1px rgba(0, 212, 255, 0.15);
     }
 
-    .step-pill.done {
-      color: var(--ok);
-      border-color: rgba(52, 211, 153, 0.45);
-    }
+    .step-pill.done { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
 
     .dirty-pill {
       padding: 5px 10px;
@@ -121,11 +101,7 @@
       margin-bottom: 12px;
     }
 
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .preset-btn {
       padding: 6px 11px;
@@ -159,16 +135,9 @@
       color: var(--muted);
     }
 
-    .contrast-warn {
-      color: var(--warn);
-      font-weight: 600;
-    }
+    .contrast-warn { color: var(--warn); font-weight: 600; }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 16px;
-    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
 
     .panel {
       background: var(--panel);
@@ -218,19 +187,9 @@
       margin-bottom: 6px;
     }
 
-    .inline-row, .two-col {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
+    .inline-row, .two-col { display: flex; gap: 8px; align-items: center; }
     .two-col > * { flex: 1; }
-
-    .color-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .color-row { display: flex; align-items: center; gap: 10px; }
 
     input[type="color"] {
       width: 52px;
@@ -256,17 +215,9 @@
       font-size: 0.9rem;
     }
 
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
-    .toggles {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
+    .toggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 
     .toggle-chip {
       display: flex;
@@ -284,11 +235,7 @@
 
     .toggle-chip input { accent-color: var(--accent); cursor: pointer; }
 
-    .hint {
-      margin-top: 5px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .hint { margin-top: 5px; font-size: 0.78rem; color: var(--muted); }
 
     .locked-wrap.is-locked .locked-controls {
       opacity: 0.45;
@@ -309,32 +256,11 @@
 
     .locked-wrap.is-locked .lock-banner { display: block; }
 
-    details.sample-box {
-      margin-top: 14px;
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-    }
+    details.sample-box { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+    details.sample-box summary { cursor: pointer; font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+    .sample-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 
-    details.sample-box summary {
-      cursor: pointer;
-      font-size: 0.84rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .sample-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 18px;
-    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 
     button {
       border: 0;
@@ -349,30 +275,11 @@
     button:active { transform: scale(0.98); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .btn-primary {
-      background: linear-gradient(90deg, var(--accent-2), var(--accent));
-      color: #04101d;
-    }
+    .btn-primary { background: linear-gradient(90deg, var(--accent-2), var(--accent)); color: #04101d; }
+    .btn-secondary { background: #162842; color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
 
-    .btn-secondary {
-      background: #162842;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    .btn-ghost {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid var(--border);
-    }
-
-    .status {
-      margin-top: 12px;
-      min-height: 22px;
-      font-size: 0.9rem;
-      color: var(--accent);
-    }
-
+    .status { margin-top: 12px; min-height: 22px; font-size: 0.9rem; color: var(--accent); }
     .status.ok { color: var(--ok); }
     .status.err { color: var(--err); }
   </style>
@@ -411,9 +318,7 @@
 
     <div class="grid">
       <section class="panel">
-        <div class="panel-title">
-          <span>Identity &amp; Standard Styles</span>
-        </div>
+        <div class="panel-title"><span>Identity &amp; Standard Styles</span></div>
 
         <div class="field">
           <label for="discordId">
@@ -552,7 +457,7 @@
     const params = new URLSearchParams(location.search);
     const GUILD_ID = params.get('guildId') || '1024744333250920510';
 
-    const DEFAULTS = {
+    const DEFAULTS = Object.freeze({
       xpBarColor: '#00D4FF',
       fontColor: '#F8FAFC',
       bgColor: '#071324',
@@ -565,14 +470,14 @@
       showGrid: true,
       showWatermark: true,
       showGlow: true
-    };
+    });
 
-    const PRESETS = {
+    const PRESETS = Object.freeze({
       ocean: { xpBarColor: '#00D4FF', fontColor: '#F8FAFC', bgColor: '#071324', barStyle: 'gradient', ringStyle: 'accent' },
       gold: { xpBarColor: '#FFD700', fontColor: '#FFFBEB', bgColor: '#1B1404', barStyle: 'gradient', ringStyle: 'gold' },
       crimson: { xpBarColor: '#FF4B4B', fontColor: '#FFF1F2', bgColor: '#1E0910', barStyle: 'striped', ringStyle: 'double' },
       volt: { xpBarColor: '#34D399', fontColor: '#ECFDF5', bgColor: '#051E19', barStyle: 'solid', ringStyle: 'accent' }
-    };
+    });
 
     const els = {
       canvas: document.getElementById('rankCanvas'),
@@ -629,8 +534,44 @@
       saved: false,
       dirty: false,
       lastSavedConfig: null,
-      previewImage: null
+      previewImage: null,
+      previewIsLocalFile: false
     };
+
+    let lookupSeq = 0;
+
+    function normalizeHex(val, fallback) {
+      const clean = String(val || '').trim();
+      return /^#[0-9A-Fa-f]{6}$/.test(clean) ? clean.toUpperCase() : fallback;
+    }
+
+    function sanitizeHttpsUrl(val) {
+      const clean = String(val || '').trim();
+      if (!clean) return '';
+      try {
+        const parsed = new URL(clean);
+        return parsed.protocol === 'https:' ? parsed.toString() : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function extractConfig(src, isBooster) {
+      return {
+        xpBarColor: normalizeHex(src?.xpBarColor, DEFAULTS.xpBarColor),
+        fontColor: normalizeHex(src?.fontColor, DEFAULTS.fontColor),
+        barStyle: ['gradient', 'solid', 'striped'].includes(src?.barStyle) ? src.barStyle : DEFAULTS.barStyle,
+        ringStyle: ['accent', 'gold', 'double'].includes(src?.ringStyle) ? src.ringStyle : DEFAULTS.ringStyle,
+        showGrid: typeof src?.showGrid === 'boolean' ? src.showGrid : DEFAULTS.showGrid,
+        showWatermark: typeof src?.showWatermark === 'boolean' ? src.showWatermark : DEFAULTS.showWatermark,
+        showGlow: typeof src?.showGlow === 'boolean' ? src.showGlow : DEFAULTS.showGlow,
+        bgFit: src?.bgFit === 'contain' ? 'contain' : 'cover',
+        focalY: typeof src?.focalY === 'number' ? Math.max(0, Math.min(1, src.focalY)) : DEFAULTS.focalY,
+        scrim: typeof src?.scrim === 'number' ? Math.max(0.15, Math.min(0.85, src.scrim)) : DEFAULTS.scrim,
+        bgColor: isBooster ? normalizeHex(src?.bgColor, DEFAULTS.bgColor) : DEFAULTS.bgColor,
+        bgImageUrl: isBooster ? sanitizeHttpsUrl(src?.bgImageUrl) : ''
+      };
+    }
 
     function setStatus(msg, tone = '') {
       els.statusMsg.textContent = msg;
@@ -660,8 +601,7 @@
     }
 
     function relativeLuminance(hex) {
-      const clean = hex.replace('#', '');
-      if (clean.length !== 6) return 1;
+      const clean = normalizeHex(hex, '#071324').slice(1);
       const rgb = [0, 2, 4].map((i) => {
         const c = parseInt(clean.slice(i, i + 2), 16) / 255;
         return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -685,9 +625,11 @@
         state.bgColor = DEFAULTS.bgColor;
         state.bgImageUrl = '';
         state.previewImage = null;
+        state.previewIsLocalFile = false;
         els.bgColor.value = DEFAULTS.bgColor;
         els.bgHex.value = DEFAULTS.bgColor;
         els.bgUrl.value = '';
+        els.bgFile.value = '';
       }
       renderPreview();
     }
@@ -940,7 +882,7 @@
 
     function bindColorPair(picker, hexInput, key) {
       picker.addEventListener('input', () => {
-        state[key] = picker.value.toUpperCase();
+        state[key] = normalizeHex(picker.value, state[key]);
         hexInput.value = state[key];
         markDirty();
         renderPreview();
@@ -952,6 +894,8 @@
           picker.value = state[key];
           markDirty();
           renderPreview();
+        } else {
+          hexInput.value = state[key];
         }
       });
     }
@@ -1004,12 +948,14 @@
     els.bgUrl.addEventListener('change', async () => {
       if (!state.isBooster) return;
       const raw = els.bgUrl.value.trim();
-      if (raw && !raw.startsWith('https://')) {
-        setStatus('Use an https:// URL for saved backgrounds.', 'err');
+      const safe = sanitizeHttpsUrl(raw);
+      if (raw && !safe) {
+        setStatus('Use a valid https:// URL for saved backgrounds.', 'err');
         return;
       }
-      state.bgImageUrl = raw;
-      state.previewImage = await loadImage(raw);
+      state.bgImageUrl = safe;
+      state.previewIsLocalFile = false;
+      state.previewImage = await loadImage(safe);
       markDirty();
       renderPreview();
     });
@@ -1021,6 +967,7 @@
       const reader = new FileReader();
       reader.onload = async () => {
         state.previewImage = await loadImage(reader.result);
+        state.previewIsLocalFile = true;
         renderPreview();
         setStatus('Local preview loaded (paste an https:// URL to save for /level).');
       };
@@ -1036,6 +983,7 @@
         return;
       }
 
+      const seq = ++lookupSeq;
       sessionStorage.setItem('vbr_card_discord_id', discordId);
       els.loadBtn.disabled = true;
       els.linkState.textContent = 'Checking…';
@@ -1044,48 +992,45 @@
       try {
         const res = await fetch(`${API_BASE}/api/rank-card?guildId=${encodeURIComponent(GUILD_ID)}&discordId=${encodeURIComponent(discordId)}`);
         const data = await res.json();
+        if (seq !== lookupSeq) return;
         if (!res.ok || !data.ok) throw new Error(data.error || 'Unable to load rank card.');
 
+        const isBooster = Boolean(data.isBooster);
+        const cfg = extractConfig(data.card, isBooster);
+
         state.loaded = true;
-        els.linkState.textContent = data.isBooster ? 'Booster' : 'Standard';
-        setBoosterState(Boolean(data.isBooster));
-
-        if (data.card) {
-          Object.assign(state, {
-            xpBarColor: data.card.xpBarColor || DEFAULTS.xpBarColor,
-            fontColor: data.card.fontColor || DEFAULTS.fontColor,
-            barStyle: data.card.barStyle || DEFAULTS.barStyle,
-            ringStyle: data.card.ringStyle || DEFAULTS.ringStyle,
-            showGrid: data.card.showGrid ?? DEFAULTS.showGrid,
-            showWatermark: data.card.showWatermark ?? DEFAULTS.showWatermark,
-            showGlow: data.card.showGlow ?? DEFAULTS.showGlow,
-            bgFit: data.card.bgFit || DEFAULTS.bgFit,
-            focalY: typeof data.card.focalY === 'number' ? data.card.focalY : DEFAULTS.focalY,
-            scrim: typeof data.card.scrim === 'number' ? data.card.scrim : DEFAULTS.scrim,
-            bgColor: data.isBooster ? (data.card.bgColor || DEFAULTS.bgColor) : DEFAULTS.bgColor,
-            bgImageUrl: data.isBooster ? (data.card.bgImageUrl || '') : ''
-          });
-          state.lastSavedConfig = { ...state };
-          state.previewImage = await loadImage(state.bgImageUrl);
-          syncInputsFromState();
-        }
-
+        els.linkState.textContent = isBooster ? 'Booster' : 'Standard';
+        setBoosterState(isBooster);
+        Object.assign(state, cfg);
+        state.lastSavedConfig = { ...cfg };
+        state.previewIsLocalFile = false;
+        state.previewImage = await loadImage(state.bgImageUrl);
+        syncInputsFromState();
         clearDirty();
+        renderPreview();
         els.previewNote.textContent = `Loaded settings for ${discordId}.`;
         setStatus('Profile loaded.', 'ok');
       } catch (err) {
+        if (seq !== lookupSeq) return;
         const cached = localStorage.getItem(`vbr_card_draft_${discordId}`);
         if (cached) {
-          const draft = JSON.parse(cached);
-          Object.assign(state, draft);
-          syncInputsFromState();
-          renderPreview();
+          try {
+            const draft = JSON.parse(cached);
+            const cfg = extractConfig(draft, state.isBooster);
+            Object.assign(state, cfg);
+            state.previewIsLocalFile = false;
+            state.previewImage = await loadImage(state.bgImageUrl);
+            syncInputsFromState();
+            renderPreview();
+          } catch (_) {}
         }
         els.linkState.textContent = 'Offline';
         setStatus(`Could not reach API (${err.message}). Using local preview.`, 'err');
       } finally {
-        els.loadBtn.disabled = false;
-        updateStepper();
+        if (seq === lookupSeq) {
+          els.loadBtn.disabled = false;
+          updateStepper();
+        }
       }
     }
 
@@ -1096,6 +1041,7 @@
       if (/^\d{17,20}$/.test(id)) {
         lookupTimer = setTimeout(loadUserCardConfig, 450);
       } else {
+        lookupSeq++;
         state.loaded = false;
         els.linkState.textContent = 'Unchecked';
         updateStepper();
@@ -1110,21 +1056,20 @@
         return;
       }
 
+      const rawUrl = els.bgUrl.value.trim();
+      const safeUrl = state.isBooster ? sanitizeHttpsUrl(rawUrl) : '';
+      if (state.isBooster && rawUrl && !safeUrl) {
+        setStatus('Background URL must use https:// before saving.', 'err');
+        return;
+      }
+
+      const cfg = extractConfig({ ...state, bgImageUrl: safeUrl }, state.isBooster);
       const payload = {
         guildId: GUILD_ID,
         discordId,
-        xpBarColor: state.xpBarColor,
-        fontColor: state.fontColor,
-        barStyle: state.barStyle,
-        ringStyle: state.ringStyle,
-        showGrid: state.showGrid,
-        showWatermark: state.showWatermark,
-        showGlow: state.showGlow,
-        bgFit: state.bgFit,
-        focalY: state.focalY,
-        scrim: state.scrim,
-        bgColor: state.isBooster ? state.bgColor : null,
-        bgImageUrl: state.isBooster ? state.bgImageUrl : null
+        ...cfg,
+        bgColor: state.isBooster ? cfg.bgColor : null,
+        bgImageUrl: state.isBooster ? cfg.bgImageUrl : null
       };
 
       localStorage.setItem(`vbr_card_draft_${discordId}`, JSON.stringify(payload));
@@ -1140,11 +1085,21 @@
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to save rank card.');
 
-        setBoosterState(Boolean(data.isBooster));
-        state.lastSavedConfig = { ...state };
+        const confirmedBooster = Boolean(data.isBooster);
+        const confirmedCfg = extractConfig(data.card || payload, confirmedBooster);
+        setBoosterState(confirmedBooster);
+        Object.assign(state, confirmedCfg);
+        state.lastSavedConfig = { ...confirmedCfg };
         state.saved = true;
+        syncInputsFromState();
         clearDirty();
-        setStatus('Saved! Your next /level card will use these settings.', 'ok');
+        renderPreview();
+        setStatus(
+          state.previewIsLocalFile
+            ? 'Saved! Note: local file previews are not uploaded—set an https:// URL for /level.'
+            : 'Saved! Your next /level card will use these settings.',
+          'ok'
+        );
       } catch (err) {
         setStatus(`Save error: ${err.message}`, 'err');
       } finally {
@@ -1154,7 +1109,9 @@
 
     els.revertBtn.addEventListener('click', async () => {
       if (!state.lastSavedConfig) return;
-      Object.assign(state, state.lastSavedConfig);
+      const cfg = extractConfig(state.lastSavedConfig, state.isBooster);
+      Object.assign(state, cfg);
+      state.previewIsLocalFile = false;
       state.previewImage = await loadImage(state.bgImageUrl);
       syncInputsFromState();
       clearDirty();
@@ -1176,14 +1133,18 @@
     });
 
     els.downloadBtn.addEventListener('click', () => {
-      const link = document.createElement('a');
-      link.download = `vbr-rank-card-${state.username}.png`;
-      link.href = els.canvas.toDataURL('image/png');
-      link.click();
+      try {
+        const link = document.createElement('a');
+        link.download = `vbr-rank-card-${state.username}.png`;
+        link.href = els.canvas.toDataURL('image/png');
+        link.click();
+      } catch (_) {
+        setStatus('Cannot export PNG while a cross-origin background image without CORS headers is drawn.', 'err');
+      }
     });
 
     els.resetBtn.addEventListener('click', () => {
-      Object.assign(state, DEFAULTS, { previewImage: null });
+      Object.assign(state, DEFAULTS, { previewImage: null, previewIsLocalFile: false });
       els.bgFile.value = '';
       syncInputsFromState();
       markDirty();
