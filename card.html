@@ -28,6 +28,7 @@
       --holo-gradient: linear-gradient(125deg, #38bdf8 0%, #ffffff 48%, #1e90d8 100%);
       --btn-gradient: linear-gradient(135deg, #259ae6 0%, #136ba3 100%);
       --btn-hover: linear-gradient(135deg, #38bdf8 0%, #1982c4 100%);
+      --discord-gradient: linear-gradient(135deg, #5865f2 0%, #4752c4 100%);
       --badge-bg: rgba(30, 144, 216, 0.16);
       --badge-border: rgba(56, 189, 248, 0.38);
       --warn: #fbbf24;
@@ -260,6 +261,10 @@
     .contrast-warn { color: var(--warn); font-weight: 600; }
 
     .auth-card { max-width: 680px; margin: 0 auto 20px; }
+    .auth-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
+    .auth-user { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; }
+    .auth-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); background: #1e293b; }
+
     .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .summary-item { padding: 14px 16px; border-radius: 14px; background: var(--panel-soft); border: 1px solid var(--border); }
     .summary-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
@@ -271,7 +276,6 @@
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
     label { display: flex; align-items: center; justify-content: space-between; font-size: 0.83rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-    .inline-row { display: flex; gap: 8px; align-items: center; }
 
     .cfs-box { border-radius: 14px; padding: 13px; background: var(--panel-soft); box-shadow: none; }
     .cfs-box::before { display: none; }
@@ -291,7 +295,7 @@
     .toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .toggle-chip { display: flex; align-items: center; gap: 7px; padding: 9px 12px; border-radius: 11px; background: var(--panel-soft); border: 1px solid var(--border); font-size: 0.82rem; color: var(--text); cursor: pointer; margin: 0; }
     .toggle-chip input { accent-color: var(--accent); cursor: pointer; }
-    .hint { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
+    .hint { margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
 
     details.sample-box { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
     details.sample-box summary { cursor: pointer; font-size: 0.84rem; color: var(--muted); font-weight: 700; }
@@ -299,6 +303,7 @@
 
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-discord { background: var(--discord-gradient); color: #fff; border: 0; border-radius: 12px; padding: 12px 20px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.92rem; box-shadow: var(--shadow-control); display: inline-flex; align-items: center; gap: 9px; }
     .btn-primary { background: var(--btn-gradient); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; box-shadow: var(--shadow-control); }
     .btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
     .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 12px; padding: 11px 18px; font-family: var(--font-display); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
@@ -356,10 +361,10 @@
     <div class="topbar">
       <div>
         <h1 class="holo-text">Rank Card Customizer</h1>
-        <p class="sub">Auth Discord → Style Card → Final Preview &amp; Save for your <code>/level</code> rank card.</p>
+        <p class="sub">Login with Discord → Style Card → Final Preview &amp; Save for your <code>/level</code> rank card.</p>
       </div>
       <div class="stepper" role="tablist" aria-label="Setup flow">
-        <button type="button" class="step-pill active" id="stepAuth" data-stage="auth">1. Auth Discord</button>
+        <button type="button" class="step-pill active" id="stepAuth" data-stage="auth">1. Login with Discord</button>
         <button type="button" class="step-pill" id="stepStyle" data-stage="style">2. Style Card</button>
         <button type="button" class="step-pill" id="stepPreview" data-stage="preview">3. Final Preview &amp; Save</button>
         <span class="dirty-pill" id="dirtyBadge" hidden>Unsaved changes</span>
@@ -369,23 +374,29 @@
     <section class="stage" id="stageAuth" aria-labelledby="stepAuth">
       <div class="panel auth-card">
         <div class="panel-title">
-          <span>Step 1 • Auth Discord</span>
-          <span id="linkState" style="color: var(--muted); font-size: 0.82rem;">Unchecked</span>
+          <span>Step 1 • Login with Discord</span>
+          <span id="linkState" style="color: var(--muted); font-size: 0.82rem;">Signed out</span>
         </div>
-        <div class="field">
-          <label for="discordId">
-            <span>Discord User ID (17–20 digits)</span>
-            <span style="font-size: 0.78rem;">Guild: <code id="guildBadge"></code></span>
-          </label>
-          <div class="inline-row">
-            <input id="discordId" type="text" inputmode="numeric" placeholder="e.g. 123456789012345678" autocomplete="off" />
-            <button class="btn-secondary" id="loadBtn" type="button">Load Profile</button>
+        <div class="auth-meta">
+          <div class="auth-user">
+            <img id="authAvatar" class="auth-avatar" src="logo.png" alt="Discord Avatar" />
+            <div>
+              <div id="authUsername">Not signed in</div>
+              <div style="font-size: 0.76rem; color: var(--muted);">Guild: <code id="guildBadge"></code></div>
+            </div>
           </div>
-          <div class="hint">Loads your saved rank card settings.</div>
+          <span id="authIdDisplay" style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted);">—</span>
         </div>
         <div class="actions">
-          <button class="btn-primary" id="continueToStyleBtn" type="button">Continue to Style Card →</button>
+          <button class="btn-discord" id="discordLoginBtn" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
+            </svg>
+            Login with Discord
+          </button>
+          <button class="btn-secondary" id="logoutBtn" type="button" hidden>Sign Out</button>
         </div>
+        <div class="hint">Discord OAuth verifies your account and loads your saved rank card automatically.</div>
       </div>
     </section>
 
@@ -401,7 +412,7 @@
       </div>
       <canvas id="rankCanvas" width="1000" height="240"></canvas>
       <div class="preview-meta">
-        <span id="previewNote">Showing sample stats until loaded.</span>
+        <span id="previewNote">Showing sample stats until signed in.</span>
         <span class="contrast-warn" id="contrastWarn" hidden>Low text contrast detected — consider a brighter text color.</span>
       </div>
     </div>
@@ -487,7 +498,7 @@
         </section>
       </div>
       <div class="actions">
-        <button class="btn-secondary" id="backToAuthBtn" type="button">← Auth Discord</button>
+        <button class="btn-secondary" id="backToAuthBtn" type="button">← Login with Discord</button>
         <button class="btn-primary" id="toPreviewBtn" type="button">Final Preview &amp; Save →</button>
       </div>
     </section>
@@ -603,12 +614,15 @@
       let lastSaved = null;
       const meta = {
         stage: 'auth',
+        discordId: '',
         username: 'lizardyness',
+        avatarUrl: '',
         avatarImage: null,
         level: 24,
         xp: 1650,
         neededXP: 2500,
         rank: '4',
+        authenticated: false,
         loaded: false,
         saved: false,
         dirty: false
@@ -639,8 +653,23 @@
 
     function createRankCardApi(baseUrl) {
       return {
+        getLoginUrl(guildId, redirectTo) {
+          const u = new URL(`${baseUrl}/auth/discord`);
+          u.searchParams.set('guildId', String(guildId));
+          u.searchParams.set('redirectTo', redirectTo);
+          return u.toString();
+        },
+        async session(guildId) {
+          const res = await fetch(`${baseUrl}/auth/session?guildId=${encodeURIComponent(guildId)}`, { credentials: 'include' });
+          if (!res.ok) return null;
+          const data = await res.json().catch(() => null);
+          return data?.authenticated && ID_RE.test(String(data?.discordId || '')) ? data : null;
+        },
+        async logout() {
+          await fetch(`${baseUrl}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+        },
         async load(guildId, discordId) {
-          const res = await fetch(`${baseUrl}/api/rank-card?guildId=${encodeURIComponent(guildId)}&discordId=${encodeURIComponent(discordId)}`);
+          const res = await fetch(`${baseUrl}/api/rank-card?guildId=${encodeURIComponent(guildId)}&discordId=${encodeURIComponent(discordId)}`, { credentials: 'include' });
           const text = await res.text();
           let data;
           try { data = JSON.parse(text); } catch { throw new Error('Server returned non-JSON response.'); }
@@ -650,6 +679,7 @@
         async save(payload, signal) {
           const res = await fetch(`${baseUrl}/api/rank-card`, {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify(payload),
             signal
@@ -921,8 +951,11 @@
       stepAuth: document.getElementById('stepAuth'),
       stepStyle: document.getElementById('stepStyle'),
       stepPreview: document.getElementById('stepPreview'),
-      discordId: document.getElementById('discordId'),
-      loadBtn: document.getElementById('loadBtn'),
+      discordLoginBtn: document.getElementById('discordLoginBtn'),
+      logoutBtn: document.getElementById('logoutBtn'),
+      authAvatar: document.getElementById('authAvatar'),
+      authUsername: document.getElementById('authUsername'),
+      authIdDisplay: document.getElementById('authIdDisplay'),
       linkState: document.getElementById('linkState'),
       glowEnabled: document.getElementById('glowEnabled'),
       glowIntensitySlider: document.getElementById('glowIntensitySlider'),
@@ -961,8 +994,9 @@
     const setStatus = (msg, tone = '') => { els.statusMsg.textContent = msg; els.statusMsg.className = `status ${tone}`.trim(); };
 
     function goToStage(nextStage) {
-      if ((nextStage === 'style' || nextStage === 'preview') && !ID_RE.test(els.discordId.value.trim())) {
-        setStatus('Enter a valid 17–20 digit Discord User ID in Auth Discord first.', 'err');
+      const meta = store.getMeta();
+      if ((nextStage === 'style' || nextStage === 'preview') && !meta.authenticated) {
+        setStatus('Sign in with Discord first to continue.', 'err');
         nextStage = 'auth';
       }
       store.setMeta({ stage: nextStage });
@@ -977,9 +1011,15 @@
       els.stepAuth.classList.toggle('active', meta.stage === 'auth');
       els.stepStyle.classList.toggle('active', meta.stage === 'style');
       els.stepPreview.classList.toggle('active', meta.stage === 'preview');
-      els.stepAuth.classList.toggle('done', meta.loaded && meta.stage !== 'auth');
+      els.stepAuth.classList.toggle('done', meta.authenticated && meta.stage !== 'auth');
       els.stepPreview.classList.toggle('done', meta.saved && !meta.dirty);
       els.dirtyBadge.hidden = !meta.dirty;
+
+      els.linkState.textContent = meta.authenticated ? 'Verified' : 'Signed out';
+      els.authUsername.textContent = meta.authenticated ? meta.username : 'Not signed in';
+      els.authIdDisplay.textContent = meta.authenticated ? meta.discordId : '—';
+      els.authAvatar.src = meta.avatarUrl || 'logo.png';
+      els.logoutBtn.hidden = !meta.authenticated;
 
       Object.values(cfsControls).forEach((ctl) => ctl.sync(cfg));
       els.glowEnabled.checked = cfg.glowEnabled;
@@ -991,8 +1031,7 @@
       els.showGrid.checked = cfg.showGrid;
       els.showWatermark.checked = cfg.showWatermark;
 
-      const id = els.discordId.value.trim();
-      els.sumDiscordId.textContent = ID_RE.test(id) ? id : 'Not set';
+      els.sumDiscordId.textContent = meta.discordId || 'Not signed in';
       els.sumStyles.textContent = `${cfg.barStyle} / ${cfg.wingStyle} / ${cfg.ringStyle}`;
       els.sumSync.textContent = meta.saved && !meta.dirty ? 'Saved' : (meta.dirty ? 'Unsaved draft' : 'Ready');
       els.revertBtn.disabled = !store.getLastSaved();
@@ -1007,10 +1046,22 @@
     const patchConfig = (fn) => { const next = store.getConfig(); fn(next); store.setConfig(next, { dirty: true, saved: false }); };
 
     [els.stepAuth, els.stepStyle, els.stepPreview].forEach((b) => b.addEventListener('click', () => goToStage(b.dataset.stage)));
-    document.getElementById('continueToStyleBtn').addEventListener('click', () => goToStage('style'));
     document.getElementById('backToAuthBtn').addEventListener('click', () => goToStage('auth'));
     document.getElementById('toPreviewBtn').addEventListener('click', () => goToStage('preview'));
     document.getElementById('backToStyleBtn').addEventListener('click', () => goToStage('style'));
+
+    els.discordLoginBtn.addEventListener('click', () => {
+      const redirect = new URL(location.href);
+      redirect.searchParams.set('guildId', GUILD_ID);
+      location.href = api.getLoginUrl(GUILD_ID, redirect.toString());
+    });
+
+    els.logoutBtn.addEventListener('click', async () => {
+      await api.logout();
+      store.setMeta({ authenticated: false, loaded: false, discordId: '', avatarImage: null, avatarUrl: '', stage: 'auth' });
+      store.setLastSaved(null);
+      setStatus('Signed out of Discord.');
+    });
 
     els.glowEnabled.addEventListener('change', () => patchConfig((c) => { c.glowEnabled = els.glowEnabled.checked; }));
     els.glowIntensitySlider.addEventListener('input', () => patchConfig((c) => { c.glowIntensity = Number(els.glowIntensitySlider.value) / 100; }));
@@ -1033,41 +1084,69 @@
       });
     });
 
-    let lookupSeq = 0;
-    async function loadProfile() {
-      const discordId = els.discordId.value.trim();
-      if (!ID_RE.test(discordId)) { els.linkState.textContent = 'Invalid ID'; return; }
-      const seq = ++lookupSeq;
-      sessionStorage.setItem('vbr_card_discord_id', discordId);
-      els.loadBtn.disabled = true; els.linkState.textContent = 'Checking…'; setStatus('Loading profile…');
+    async function hydrateSession() {
+      const authError = params.get('authError');
+      if (authError) {
+        setStatus(`Discord login failed: ${authError}`, 'err');
+        store.setConfig(DEFAULTS, { dirty: false, saved: false });
+        goToStage('auth');
+        return;
+      }
+
+      setStatus('Checking Discord session…');
+      const session = await api.session(GUILD_ID);
+      if (!session) {
+        store.setConfig(DEFAULTS, { dirty: false, saved: false });
+        goToStage('auth');
+        setStatus('');
+        return;
+      }
+
+      const discordId = String(session.discordId);
+      const avatarUrl = sanitizeHttpsUrl(session.avatarUrl);
+      const avatarImage = await loadImage(avatarUrl);
+      store.setMeta({
+        authenticated: true,
+        discordId,
+        username: session.username ? String(session.username) : store.getMeta().username,
+        avatarUrl,
+        avatarImage
+      });
+
       try {
         const data = await api.load(GUILD_ID, discordId);
-        if (seq !== lookupSeq) return;
         const cfg = normalizeConfig(data.card);
-        const avatarImage = await loadImage(sanitizeHttpsUrl(data.avatarUrl));
-        store.setMeta({ loaded: true, username: data.username ? String(data.username) : store.getMeta().username, avatarImage });
+        const cardAvatarUrl = sanitizeHttpsUrl(data.avatarUrl) || avatarUrl;
+        const cardAvatarImage = cardAvatarUrl === avatarUrl ? avatarImage : await loadImage(cardAvatarUrl);
+        store.setMeta({
+          loaded: true,
+          username: data.username ? String(data.username) : store.getMeta().username,
+          avatarUrl: cardAvatarUrl,
+          avatarImage: cardAvatarImage
+        });
         if (!store.getMeta().dirty) store.setConfig(cfg, { dirty: false, saved: false });
         store.setLastSaved(cfg);
-        els.linkState.textContent = 'Loaded';
-        els.previewNote.textContent = `Loaded settings for ${discordId}.`;
-        setStatus('Profile loaded. Ready to style your card.', 'ok');
+        els.previewNote.textContent = `Signed in as ${store.getMeta().username}.`;
+        setStatus('Discord verified. Customize your rank card.', 'ok');
       } catch (err) {
-        if (seq !== lookupSeq) return;
         const cached = localStorage.getItem(`vbr_card_draft_${discordId}`);
         if (cached && !store.getMeta().dirty) {
           try { store.setConfig(normalizeConfig(JSON.parse(cached)), { dirty: true, saved: false }); } catch {}
         }
-        els.linkState.textContent = 'Offline';
-        setStatus(`Could not reach API (${err.message}). Using local preview.`, 'err');
-      } finally {
-        if (seq === lookupSeq) els.loadBtn.disabled = false;
+        els.previewNote.textContent = `Signed in as ${store.getMeta().username} (offline draft).`;
+        setStatus(`Could not load saved card (${err.message}). Using local preview.`, 'err');
       }
+
+      goToStage('style');
     }
-    els.loadBtn.addEventListener('click', loadProfile);
 
     els.saveBtn.addEventListener('click', async () => {
-      const discordId = els.discordId.value.trim();
-      if (!ID_RE.test(discordId)) { setStatus('Enter a valid 17–20 digit Discord User ID first.', 'err'); return; }
+      const discordId = store.getMeta().discordId;
+      if (!store.getMeta().authenticated || !ID_RE.test(discordId)) {
+        setStatus('Sign in with Discord first.', 'err');
+        goToStage('auth');
+        return;
+      }
 
       const cfg = store.getConfig();
       const payload = {
@@ -1105,10 +1184,8 @@
     });
 
     els.shareBtn.addEventListener('click', async () => {
-      const id = els.discordId.value.trim();
       const url = new URL(location.href);
       url.searchParams.set('guildId', GUILD_ID);
-      if (ID_RE.test(id)) url.searchParams.set('discordId', id);
       try { await navigator.clipboard.writeText(url.toString()); setStatus('Share link copied to clipboard.', 'ok'); }
       catch { setStatus(url.toString()); }
     });
@@ -1125,14 +1202,7 @@
       setStatus('Reset to default preview.');
     });
 
-    const initialId = params.get('discordId') || sessionStorage.getItem('vbr_card_discord_id') || '';
-    if (initialId) {
-      els.discordId.value = initialId;
-      loadProfile().then(() => goToStage('style'));
-    } else {
-      store.setConfig(DEFAULTS, { dirty: false, saved: false });
-      goToStage('auth');
-    }
+    hydrateSession();
   </script>
 </body>
 </html>
