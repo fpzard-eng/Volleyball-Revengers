@@ -1128,16 +1128,20 @@ async function renderLevelRankCard({
 
 function formatMetersToFeetInches(rawValue) {
     const num = Number(String(rawValue ?? '').replace(/[^\d.-]/g, ''));
-    if (!Number.isFinite(num) || num <= 0) return String(rawValue ?? 'N/A');
+    if (!Number.isFinite(num) || num <= 0) {
+        return { primary: String(rawValue ?? 'N/A'), secondary: '' };
+    }
 
-    // Treat values >= 100 as millimeters (e.g. 1711 -> 1.711m); values < 10 as meters
     const meters = num >= 100 ? num / 1000 : num;
     const totalInches = Math.round(meters * 39.3700787);
     const feet = Math.floor(totalInches / 12);
     const inches = totalInches % 12;
+    const ftStr = inches === 12 ? `${feet + 1}'0"` : `${feet}'${inches}"`;
 
-    if (inches === 12) return `${feet + 1}'0"`;
-    return `${feet}'${inches}"`;
+    return {
+        primary: ftStr,
+        secondary: `${meters.toFixed(2)}m`
+    };
 }
 
 async function renderAccountCard({
@@ -1149,7 +1153,7 @@ async function renderAccountCard({
     cardConfig = RANK_CARD_DEFAULTS
 }) {
     const width = 1080;
-    const height = 440;
+    const height = 456;
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
@@ -1158,11 +1162,19 @@ async function renderAccountCard({
     const fontColor = normalizeHexColor(cardConfig?.fontColor ?? style.text?.c1, RANK_CARD_DEFAULTS.fontColor);
     const bgImageUrl = sanitizeHttpsImageUrl(style.bgImageUrl || cardConfig?.bgImageUrl);
     const accentHex = normalizeHexColor(style.text?.c2, '#FFD700');
+    const barPrimaryHex = normalizeHexColor(style.xpBar?.c1, '#00D4FF');
+    const glowPrimaryHex = normalizeHexColor(style.glow?.c1, barPrimaryHex);
+
+    // Outer rounded card clip so corners, wing, and top accent stay crisp
+    ctx.save();
+    drawRoundedRectPath(ctx, 0, 0, width, height, 22);
+    ctx.clip();
 
     // Base theme background
     ctx.fillStyle = buildCfsPaint(ctx, style.bgColor, 0, 0, width, height, legacyBgHex);
     ctx.fillRect(0, 0, width, height);
 
+    // Optional custom HTTPS background image + scrim
     if (bgImageUrl) {
         const customBg = await fetchAvatarSafe(bgImageUrl);
         if (customBg) {
@@ -1174,21 +1186,29 @@ async function renderAccountCard({
         }
     }
 
+    // Layered ambient glow
     const glowEnabled = Boolean(style.glowEnabled);
     const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
     if (glowEnabled && glowIntensity > 0) {
-        const glow = ctx.createRadialGradient(220, 140, 16, 220, 140, 540);
-        glow.addColorStop(0, hexToRgbaString(style.glow?.c1, glowIntensity * 0.55));
-        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = glow;
+        const leftGlow = ctx.createRadialGradient(140, 125, 12, 140, 125, 480);
+        leftGlow.addColorStop(0, hexToRgbaString(glowPrimaryHex, glowIntensity * 0.48));
+        leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = leftGlow;
+        ctx.fillRect(0, 0, width, height);
+
+        const bottomGlow = ctx.createRadialGradient(width * 0.45, height, 10, width * 0.45, height, 420);
+        bottomGlow.addColorStop(0, hexToRgbaString(barPrimaryHex, glowIntensity * 0.22));
+        bottomGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = bottomGlow;
         ctx.fillRect(0, 0, width, height);
     }
 
+    // Subtle grid overlay
     if (style.showGrid) {
         ctx.save();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
         ctx.lineWidth = 1;
-        for (let x = 40; x < width - 160; x += 32) {
+        for (let x = 36; x < width - 140; x += 32) {
             ctx.beginPath();
             ctx.moveTo(x, 0);
             ctx.lineTo(x - 24, height);
@@ -1204,140 +1224,218 @@ async function renderAccountCard({
     }
 
     // Matching right-edge wing & watermark
-    const wingTopX = width - 220;
-    const wingBotX = width - 115;
+    const wingTopX = width - 216;
+    const wingBotX = width - 110;
     drawRankWing(ctx, width, height, wingTopX, wingBotX, style);
+
     if (style.showWatermark) {
         ctx.save();
-        ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
-        ctx.font = 'bold 42px Sans';
+        ctx.fillStyle = 'rgba(7, 19, 36, 0.38)';
+        ctx.font = 'bold 44px Sans';
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
         ctx.fillText('VBR', width - 22, height / 2);
         ctx.restore();
     }
 
+    // Top holographic / theme accent bar
+    const topBarGrad = style.wingStyle === 'prism'
+        ? buildPrismGradient(ctx, 0, 0, width, 5, 0.95)
+        : buildCfsPaint(ctx, style.xpBar, 0, 0, width, 5, barPrimaryHex);
+    ctx.fillStyle = topBarGrad;
+    ctx.fillRect(0, 0, width, 5);
+
     // Styled avatar ring
-    await drawStyledAvatarRing(ctx, user, 112, 118, 58, style);
+    await drawStyledAvatarRing(ctx, user, 114, 116, 58, style);
 
-    // ELO badge positioned first so header text clamps cleanly before it
-    const eloBoxW = 200;
-    const eloBoxH = 68;
+    // Competitive ELO badge (anchored cleanly before the wing)
+    const eloBoxW = 212;
+    const eloBoxH = 78;
     const eloBoxX = wingTopX - eloBoxW - 26;
-    const eloBoxY = 56;
-    const eloVal = Number(stats.PlayerElo ?? 0).toLocaleString();
+    const eloBoxY = 58;
+    const eloNum = Number(stats.PlayerElo ?? 0);
+    const eloVal = eloNum.toLocaleString();
 
-    drawRoundedRectPath(ctx, eloBoxX, eloBoxY, eloBoxW, eloBoxH, 12);
-    ctx.fillStyle = 'rgba(7, 15, 28, 0.82)';
+    ctx.save();
+    drawRoundedRectPath(ctx, eloBoxX, eloBoxY, eloBoxW, eloBoxH, 14);
+    const eloBg = ctx.createLinearGradient(eloBoxX, eloBoxY, eloBoxX + eloBoxW, eloBoxY + eloBoxH);
+    eloBg.addColorStop(0, 'rgba(11, 20, 36, 0.90)');
+    eloBg.addColorStop(1, 'rgba(7, 15, 28, 0.76)');
+    ctx.fillStyle = eloBg;
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = accentHex;
+
+    // Accent strip along top edge of ELO card
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(eloBoxX, eloBoxY, eloBoxW, 4);
+    ctx.restore();
+
+    ctx.lineWidth = 1.75;
+    ctx.strokeStyle = hexToRgbaString(accentHex, 0.72);
     ctx.stroke();
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = accentHex;
-    ctx.font = 'bold 13px Sans';
-    ctx.fillText('COMPETITIVE ELO', eloBoxX + eloBoxW / 2, eloBoxY + 24);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 28px Sans';
-    ctx.fillText(eloVal, eloBoxX + eloBoxW / 2, eloBoxY + 55);
+    ctx.fillStyle = hexToRgbaString(accentHex, 0.92);
+    ctx.font = 'bold 12px Sans';
+    ctx.fillText('COMPETITIVE ELO', eloBoxX + eloBoxW / 2, eloBoxY + 26);
 
-    // Header: Display Name + Handle + PlayFab ID (strictly bounded left of ELO box)
-    const headerX = 200;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 31px Sans';
+    ctx.fillText(eloVal, eloBoxX + eloBoxW / 2, eloBoxY + 62);
+    ctx.restore();
+
+    // Header: Display Name, Handle + PlayFab ID, and accent divider
+    const headerX = 202;
     const headerMaxW = Math.max(220, eloBoxX - headerX - 24);
     const safeName = String(displayName || user?.username || 'Player').trim();
 
     ctx.textAlign = 'left';
-    ctx.font = 'bold 40px Sans';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = 'bold 42px Sans';
     let fittedName = safeName;
     while (fittedName.length > 1 && ctx.measureText(fittedName).width > headerMaxW) {
         fittedName = `${fittedName.slice(0, -2)}…`;
     }
-    ctx.fillStyle = buildCfsPaint(ctx, style.text, headerX, 55, headerX + headerMaxW, 105, fontColor);
+    ctx.fillStyle = buildCfsPaint(ctx, style.text, headerX, 52, headerX + headerMaxW, 102, fontColor);
     ctx.fillText(fittedName, headerX, 92);
 
     const subLine = `@${String(user?.username || 'player').slice(0, 18)}  •  ${playFabId}`;
-    ctx.font = 'bold 19px Sans';
+    ctx.font = 'bold 18px Sans';
     let fittedSub = subLine;
     while (fittedSub.length > 4 && ctx.measureText(fittedSub).width > headerMaxW) {
         fittedSub = `${fittedSub.slice(0, -2)}…`;
     }
-    ctx.fillStyle = hexToRgbaString(fontColor, 0.84);
-    ctx.fillText(fittedSub, headerX, 124);
+    ctx.fillStyle = hexToRgbaString(fontColor, 0.78);
+    ctx.fillText(fittedSub, headerX, 125);
 
-    ctx.fillStyle = accentHex;
-    ctx.fillRect(headerX, 140, Math.min(headerMaxW, Math.max(160, ctx.measureText(fittedName).width)), 3.5);
+    const dividerGrad = ctx.createLinearGradient(headerX, 0, headerX + headerMaxW, 0);
+    dividerGrad.addColorStop(0, accentHex);
+    dividerGrad.addColorStop(0.75, hexToRgbaString(barPrimaryHex, 0.55));
+    dividerGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = dividerGrad;
+    ctx.fillRect(headerX, 143, headerMaxW, 3);
 
-    // Physical stats converted from mm/m to ft'in"
+    // Physical stats + derived ratios
     const getStat = (k) => stats[k] ?? 0;
     const getData = (k) => userData[k]?.Value ?? 'N/A';
-    const rawHeight = getStat('PlayerHeight') || getData('PlayerHeight');
-    const rawReach = getStat('StandingReach') || getData('StandingReach');
-    const rawWingspan = getStat('Wingspan') || getData('Wingspan');
+
+    const heightMetric = formatMetersToFeetInches(getStat('PlayerHeight') || getData('PlayerHeight'));
+    const reachMetric = formatMetersToFeetInches(getStat('StandingReach') || getData('StandingReach'));
+    const wingspanMetric = formatMetersToFeetInches(getStat('Wingspan') || getData('Wingspan'));
+
+    const matches = Number(getStat('MatchesPlayed')) || 0;
+    const wins = Number(getStat('Wins')) || 0;
+    const mvps = Number(getStat('MVP')) || 0;
+    const winRate = matches > 0 ? `${Math.round((wins / matches) * 100)}%` : '0%';
+
+    const kills = Number(getStat('Kills')) || 0;
+    const blocks = Number(getStat('Blocks')) || 0;
+    const assists = Number(getStat('Assists')) || 0;
 
     const panels = [
         {
             title: 'PHYSICAL',
+            badge: 'FT / IN',
             rows: [
-                ['Height', formatMetersToFeetInches(rawHeight)],
-                ['Reach', formatMetersToFeetInches(rawReach)],
-                ['Wingspan', formatMetersToFeetInches(rawWingspan)]
+                { label: 'Height', value: heightMetric.primary, sub: heightMetric.secondary },
+                { label: 'Reach', value: reachMetric.primary, sub: reachMetric.secondary },
+                { label: 'Wingspan', value: wingspanMetric.primary, sub: wingspanMetric.secondary }
             ]
         },
         {
             title: 'PERFORMANCE',
+            badge: `${winRate} WR`,
             rows: [
-                ['Matches', formatCompactXP(getStat('MatchesPlayed'))],
-                ['Wins', formatCompactXP(getStat('Wins'))],
-                ['MVPs', formatCompactXP(getStat('MVP'))]
+                { label: 'Matches', value: formatCompactXP(matches) },
+                { label: 'Wins', value: formatCompactXP(wins) },
+                { label: 'MVPs', value: formatCompactXP(mvps) }
             ]
         },
         {
             title: 'BOX SCORE',
+            badge: 'TOTALS',
             rows: [
-                ['Kills', formatCompactXP(getStat('Kills'))],
-                ['Blocks', formatCompactXP(getStat('Blocks'))],
-                ['Assists', formatCompactXP(getStat('Assists'))]
+                { label: 'Kills', value: formatCompactXP(kills) },
+                { label: 'Blocks', value: formatCompactXP(blocks) },
+                { label: 'Assists', value: formatCompactXP(assists) }
             ]
         }
     ];
 
-    const panelGap = 22;
-    const panelStartX = 48;
-    const panelsEndX = wingBotX - 28;
+    const panelGap = 20;
+    const panelStartX = 44;
+    const panelsEndX = wingBotX - 26;
     const panelWidth = (panelsEndX - panelStartX - panelGap * 2) / 3;
-    const panelY = 204;
-    const panelH = 196;
+    const panelY = 198;
+    const panelH = 224;
 
     panels.forEach((panel, idx) => {
         const px = panelStartX + idx * (panelWidth + panelGap);
-        drawRoundedRectPath(ctx, px, panelY, panelWidth, panelH, 14);
-        ctx.fillStyle = 'rgba(7, 15, 28, 0.76)';
+
+        ctx.save();
+        drawRoundedRectPath(ctx, px, panelY, panelWidth, panelH, 16);
+        ctx.fillStyle = 'rgba(7, 15, 28, 0.82)';
         ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = hexToRgbaString(style.xpBar?.c1 || '#00D4FF', 0.45);
+
+        // Subtle top color accent inside panel
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = idx === 0 ? accentHex : barPrimaryHex;
+        ctx.fillRect(px, panelY, panelWidth, 3);
+        ctx.restore();
+
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = hexToRgbaString(barPrimaryHex, 0.36);
         ctx.stroke();
 
+        // Panel header & pill
         ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = accentHex;
-        ctx.font = 'bold 17px Sans';
-        ctx.fillText(panel.title, px + 20, panelY + 36);
+        ctx.font = 'bold 16px Sans';
+        ctx.fillText(panel.title, px + 18, panelY + 34);
 
-        panel.rows.forEach(([label, val], rIdx) => {
-            const ry = panelY + 80 + rIdx * 43;
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+        ctx.font = 'bold 12px Sans';
+        ctx.fillText(panel.badge, px + panelWidth - 18, panelY + 33);
+
+        // Header separator
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fillRect(px + 18, panelY + 48, panelWidth - 36, 1);
+
+        // Rows
+        panel.rows.forEach((row, rIdx) => {
+            const ry = panelY + 86 + rIdx * 48;
+
             ctx.textAlign = 'left';
-            ctx.fillStyle = 'rgba(226, 232, 240, 0.82)';
-            ctx.font = 'bold 19px Sans';
-            ctx.fillText(label, px + 20, ry);
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.84)';
+            ctx.font = 'bold 18px Sans';
+            ctx.fillText(row.label, px + 18, ry);
+
+            if (row.sub) {
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+                ctx.font = '600 12px Sans';
+                ctx.fillText(row.sub, px + 18, ry + 16);
+            }
 
             ctx.textAlign = 'right';
-            ctx.fillStyle = buildCfsPaint(ctx, style.text, px + 20, ry - 18, px + panelWidth - 20, ry + 8, fontColor);
-            ctx.font = 'bold 21px Sans';
-            ctx.fillText(String(val), px + panelWidth - 20, ry);
+            ctx.fillStyle = buildCfsPaint(ctx, style.text, px + 18, ry - 20, px + panelWidth - 18, ry + 8, fontColor);
+            ctx.font = 'bold 22px Sans';
+            ctx.fillText(String(row.value), px + panelWidth - 18, row.sub ? ry + 4 : ry);
         });
+        ctx.restore();
     });
 
+    // Subtle outer border stroke
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = hexToRgbaString(barPrimaryHex, 0.28);
+    drawRoundedRectPath(ctx, 1, 1, width - 2, height - 2, 22);
+    ctx.stroke();
+
+    ctx.restore();
     return canvas.toBuffer('image/png');
 }
 
