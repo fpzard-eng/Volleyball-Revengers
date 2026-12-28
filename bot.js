@@ -1169,18 +1169,6 @@ async function renderAccountCard({
     ctx.fillStyle = buildCfsPaint(ctx, style.bgColor, 0, 0, width, height, legacyBgHex);
     ctx.fillRect(0, 0, width, height);
 
-    // Optional custom HTTPS background image + scrim
-    if (bgImageUrl) {
-        const customBg = await fetchAvatarSafe(bgImageUrl);
-        if (customBg) {
-            ctx.save();
-            drawFittedBackgroundImage(ctx, customBg, width, height, style.bgFit, style.focalY);
-            ctx.fillStyle = `rgba(6, 13, 24, ${style.scrim})`;
-            ctx.fillRect(0, 0, width, height);
-            ctx.restore();
-        }
-    }
-
     // Layered ambient glow
     const glowEnabled = Boolean(style.glowEnabled);
     const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
@@ -1232,14 +1220,7 @@ async function renderAccountCard({
         ctx.fillText('VBR', width - 22, height / 2);
         ctx.restore();
     }
-
-    // Top holographic / theme accent bar
-    const topBarGrad = style.wingStyle === 'prism'
-        ? buildPrismGradient(ctx, 0, 0, width, 5, 0.95)
-        : buildCfsPaint(ctx, style.xpBar, 0, 0, width, 5, barPrimaryHex);
-    ctx.fillStyle = topBarGrad;
-    ctx.fillRect(0, 0, width, 5);
-
+    
     // Styled avatar ring
     await drawStyledAvatarRing(ctx, user, 114, 116, 58, style);
 
