@@ -1126,6 +1126,197 @@ async function renderLevelRankCard({
     return buf;
 }
 
+async function renderAccountCard({
+    user,
+    playFabId,
+    displayName,
+    stats = {},
+    userData = {},
+    cardConfig = RANK_CARD_DEFAULTS
+}) {
+    const width = 1080;
+    const height = 440;
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+
+    const legacyBgHex = normalizeHexColor(cardConfig?.bgColor, RANK_CARD_DEFAULTS.bgColor);
+    const style = normalizeRankCardStyle(cardConfig?.style, legacyBgHex);
+    const fontColor = normalizeHexColor(cardConfig?.fontColor ?? style.text?.c1, RANK_CARD_DEFAULTS.fontColor);
+    const bgImageUrl = sanitizeHttpsImageUrl(style.bgImageUrl || cardConfig?.bgImageUrl);
+    const accentHex = normalizeHexColor(style.text?.c2, '#FFD700');
+
+    // Base theme background (standard / gradient / holographic)
+    ctx.fillStyle = buildCfsPaint(ctx, style.bgColor, 0, 0, width, height, legacyBgHex);
+    ctx.fillRect(0, 0, width, height);
+
+    // Optional custom HTTPS background image + scrim
+    if (bgImageUrl) {
+        const customBg = await fetchAvatarSafe(bgImageUrl);
+        if (customBg) {
+            ctx.save();
+            drawFittedBackgroundImage(ctx, customBg, width, height, style.bgFit, style.focalY);
+            ctx.fillStyle = `rgba(6, 13, 24, ${style.scrim})`;
+            ctx.fillRect(0, 0, width, height);
+            ctx.restore();
+        }
+    }
+
+    // Theme glow
+    const glowEnabled = Boolean(style.glowEnabled);
+    const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
+    if (glowEnabled && glowIntensity > 0) {
+        const glow = ctx.createRadialGradient(220, 140, 16, 220, 140, 540);
+        glow.addColorStop(0, hexToRgbaString(style.glow?.c1, glowIntensity * 0.55));
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
+    }
+
+    // Optional grid overlay
+    if (style.showGrid) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+        ctx.lineWidth = 1;
+        for (let x = 40; x < width - 160; x += 32) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x - 24, height);
+            ctx.stroke();
+        }
+        for (let y = 32; y < height; y += 32) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(width, y);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // Matching right-edge wing & watermark
+    drawRankWing(ctx, width, height, width - 250, width - 135, style);
+    if (style.showWatermark) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 19, 36, 0.36)';
+        ctx.font = 'bold 42px Sans';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VBR', width - 24, height / 2);
+        ctx.restore();
+    }
+
+    // Styled avatar ring matching /level
+    await drawStyledAvatarRing(ctx, user, 118, 122, 64, style);
+
+    // Header: Display Name + Handle + ELO pill
+    const headerX = 216;
+    const safeName = String(displayName || user?.username || 'Player').slice(0, 26);
+    const eloVal = Number(stats.PlayerElo ?? 0).toLocaleString();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = 'bold 42px Sans';
+    const nameW = Math.max(220, ctx.measureText(safeName).width);
+    ctx.fillStyle = buildCfsPaint(ctx, style.text, headerX, 55, headerX + nameW, 105, fontColor);
+    ctx.fillText(safeName, headerX, 96);
+
+    ctx.font = 'bold 21px Sans';
+    ctx.fillStyle = hexToRgbaString(fontColor, 0.82);
+    ctx.fillText(`@${String(user?.username || 'player').slice(0, 22)}  •  PlayFab: ${playFabId}`, headerX, 130);
+
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(headerX, 146, Math.min(540, Math.max(220, nameW)), 3.5);
+
+    // ELO badge on upper-right of main panel
+    const eloBoxW = 190;
+    const eloBoxH = 64;
+    const eloBoxX = width - 290 - eloBoxW;
+    const eloBoxY = 66;
+    drawRoundedRectPath(ctx, eloBoxX, eloBoxY, eloBoxW, eloBoxH, 12);
+    ctx.fillStyle = 'rgba(7, 15, 28, 0.72)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = accentHex;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accentHex;
+    ctx.font = 'bold 14px Sans';
+    ctx.fillText('COMPETITIVE ELO', eloBoxX + eloBoxW / 2, eloBoxY + 23);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 26px Sans';
+    ctx.fillText(eloVal, eloBoxX + eloBoxW / 2, eloBoxY + 51);
+
+    // 3 stat panels matching the card palette
+    const getStat = (k) => stats[k] ?? 0;
+    const getData = (k) => userData[k]?.Value ?? 'N/A';
+    const heightVal = getStat('PlayerHeight') || getData('PlayerHeight');
+    const reachVal = getStat('StandingReach');
+    const wingspanVal = getStat('Wingspan');
+
+    const panels = [
+        {
+            title: 'PHYSICAL',
+            rows: [
+                ['Height', String(heightVal)],
+                ['Reach', String(reachVal)],
+                ['Wingspan', String(wingspanVal)]
+            ]
+        },
+        {
+            title: 'PERFORMANCE',
+            rows: [
+                ['Matches', formatCompactXP(getStat('MatchesPlayed'))],
+                ['Wins', formatCompactXP(getStat('Wins'))],
+                ['MVPs', formatCompactXP(getStat('MVP'))]
+            ]
+        },
+        {
+            title: 'BOX SCORE',
+            rows: [
+                ['Kills', formatCompactXP(getStat('Kills'))],
+                ['Blocks', formatCompactXP(getStat('Blocks'))],
+                ['Assists', formatCompactXP(getStat('Assists'))]
+            ]
+        }
+    ];
+
+    const panelGap = 20;
+    const panelStartX = 56;
+    const panelWidth = (width - 330 - panelStartX - panelGap * 2) / 3;
+    const panelY = 202;
+    const panelH = 192;
+
+    panels.forEach((panel, idx) => {
+        const px = panelStartX + idx * (panelWidth + panelGap);
+        drawRoundedRectPath(ctx, px, panelY, panelWidth, panelH, 14);
+        ctx.fillStyle = 'rgba(7, 15, 28, 0.72)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = hexToRgbaString(style.xpBar?.c1 || '#00D4FF', 0.45);
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = accentHex;
+        ctx.font = 'bold 17px Sans';
+        ctx.fillText(panel.title, px + 18, panelY + 34);
+
+        panel.rows.forEach(([label, val], rIdx) => {
+            const ry = panelY + 76 + rIdx * 42;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+            ctx.font = 'bold 19px Sans';
+            ctx.fillText(label, px + 18, ry);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = buildCfsPaint(ctx, style.text, px + 18, ry - 18, px + panelWidth - 18, ry + 8, fontColor);
+            ctx.font = 'bold 21px Sans';
+            ctx.fillText(val, px + panelWidth - 18, ry);
+        });
+    });
+
+    return canvas.toBuffer('image/png');
+}
+
 async function renderLevelUpImage({ user, isMilestone, statusLines = [] }) {
     console.log('[RenderLevelUp] Start', { userId: user?.id, isMilestone, statusLines });
     const width = 1080;
@@ -3948,7 +4139,7 @@ client.on('interactionCreate', async (interaction) => {
 
             return interaction.editReply({ embeds: [statusEmbed] });
         }
-
+        
         if (commandName === 'account') {
             if (!await checkPermission(interaction, 'verified')) {
                 return interaction.editReply({ content: '❌ You must be Verified to use this command.' });
@@ -3958,24 +4149,27 @@ client.on('interactionCreate', async (interaction) => {
             if (!user) return;
 
             const displayName = user.TitleInfo?.DisplayName || 'Unknown Player';
-            const [stats, userData] = await Promise.all([getPlayerStats(user.PlayFabId), getPlayerData(user.PlayFabId)]);
-            const getStat = (k) => stats[k] ?? 0;
-            const getData = (k) => userData[k]?.Value ?? 'N/A';
+            const [stats, userData, rawCardConfig] = await Promise.all([
+                getPlayerStats(user.PlayFabId),
+                getPlayerData(user.PlayFabId),
+                getRankCardConfig(interaction.guild.id, targetDiscordUser.id)
+            ]);
+            const cardConfig = {
+                ...rawCardConfig,
+                style: normalizeRankCardStyle(rawCardConfig?.style, rawCardConfig?.bgColor)
+            };
+            const cardBuffer = await renderAccountCard({
+                user: targetDiscordUser,
+                playFabId: user.PlayFabId,
+                displayName,
+                stats,
+                userData,
+                cardConfig
+            });
+            const fileName = `vbr-account-${targetDiscordUser.id}.png`;
+            const accountAttachment = new AttachmentBuilder(cardBuffer, { name: fileName });
 
-            const accountEmbed = new EmbedBuilder()
-                .setTitle(`🏐 Player Profile: ${displayName}`)
-                .setColor('#1E90D8')
-                .setThumbnail(targetDiscordUser.displayAvatarURL({ dynamic: true }))
-                .addFields(
-                    { name: '🆔 Account Info', value: `**Display Name:** ${displayName}\n**PlayFab ID:** \`${user.PlayFabId}\`\n**ELO:** ${getStat('PlayerElo')}`, inline: false },
-                    { name: '📏 Physical Attributes', value: `**Height:** ${getStat('PlayerHeight') || getData('PlayerHeight')}\n**Reach:** ${getStat('StandingReach')}\n**Wingspan:** ${getStat('Wingspan')}`, inline: true },
-                    { name: '📊 Performance', value: `**Matches:** ${getStat('MatchesPlayed')}\n**Wins:** ${getStat('Wins')}\n**MVPs:** ${getStat('MVP')}`, inline: true },
-                    { name: '🎯 In-Game Actions', value: `**Kills:** ${getStat('Kills')}\n**Blocks:** ${getStat('Blocks')}\n**Assists:** ${getStat('Assists')}`, inline: false }
-                )
-                .setFooter({ text: 'Volleyball Revengers • Player Statistics' })
-                .setTimestamp();
-
-            return interaction.editReply({ embeds: [accountEmbed] });
+            return interaction.editReply({ embeds: [], files: [accountAttachment] });
         }
 
         if (commandName === 'club-info') {
