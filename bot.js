@@ -1033,17 +1033,6 @@ async function renderLevelRankCard({
     ctx.fillStyle = buildCfsPaint(ctx, style.bgColor, 0, 0, width, height, legacyBgHex);
     ctx.fillRect(0, 0, width, height);
 
-    if (bgImageUrl) {
-        const customBg = await fetchAvatarSafe(bgImageUrl);
-        if (customBg) {
-            ctx.save();
-            drawFittedBackgroundImage(ctx, customBg, width, height, style.bgFit, style.focalY);
-            ctx.fillStyle = `rgba(6, 13, 24, ${style.scrim})`;
-            ctx.fillRect(0, 0, width, height);
-            ctx.restore();
-        }
-    }
-
     const glowEnabled = Boolean(style.glowEnabled);
     const glowIntensity = Math.max(0, Math.min(1, Number(style.glowIntensity) || 0));
     if (glowEnabled && glowIntensity > 0) {
