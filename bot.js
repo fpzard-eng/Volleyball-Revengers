@@ -1165,7 +1165,7 @@ async function renderAccountCard({
     const barPrimaryHex = normalizeHexColor(style.xpBar?.c1, '#00D4FF');
     const glowPrimaryHex = normalizeHexColor(style.glow?.c1, barPrimaryHex);
 
-    // Outer rounded card clip so corners, wing, and top accent stay crisp
+    // Outer rounded card clip (no outer outline stroke)
     ctx.save();
     drawRoundedRectPath(ctx, 0, 0, width, height, 22);
     ctx.clip();
@@ -1249,9 +1249,9 @@ async function renderAccountCard({
     await drawStyledAvatarRing(ctx, user, 114, 116, 58, style);
 
     // Competitive ELO badge (anchored cleanly before the wing)
-    const eloBoxW = 212;
+    const eloBoxW = 204;
     const eloBoxH = 78;
-    const eloBoxX = wingTopX - eloBoxW - 26;
+    const eloBoxX = wingTopX - eloBoxW - 28;
     const eloBoxY = 58;
     const eloNum = Number(stats.PlayerElo ?? 0);
     const eloVal = eloNum.toLocaleString();
@@ -1264,7 +1264,6 @@ async function renderAccountCard({
     ctx.fillStyle = eloBg;
     ctx.fill();
 
-    // Accent strip along top edge of ELO card
     ctx.save();
     ctx.clip();
     ctx.fillStyle = accentHex;
@@ -1364,12 +1363,14 @@ async function renderAccountCard({
         }
     ];
 
-    const panelGap = 20;
+    const panelGap = 18;
     const panelStartX = 44;
-    const panelsEndX = wingBotX - 26;
-    const panelWidth = (panelsEndX - panelStartX - panelGap * 2) / 3;
     const panelY = 198;
     const panelH = 224;
+    // Account for the slanted wing edge at the bottom of the panels so Box Score never clips
+    const wingAtPanelBottom = wingTopX + (wingBotX - wingTopX) * ((panelY + panelH) / height);
+    const panelsEndX = Math.min(wingTopX, wingAtPanelBottom) - 28;
+    const panelWidth = (panelsEndX - panelStartX - panelGap * 2) / 3;
 
     panels.forEach((panel, idx) => {
         const px = panelStartX + idx * (panelWidth + panelGap);
@@ -1379,7 +1380,6 @@ async function renderAccountCard({
         ctx.fillStyle = 'rgba(7, 15, 28, 0.82)';
         ctx.fill();
 
-        // Subtle top color accent inside panel
         ctx.save();
         ctx.clip();
         ctx.fillStyle = idx === 0 ? accentHex : barPrimaryHex;
@@ -1390,7 +1390,6 @@ async function renderAccountCard({
         ctx.strokeStyle = hexToRgbaString(barPrimaryHex, 0.36);
         ctx.stroke();
 
-        // Panel header & pill
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = accentHex;
@@ -1402,11 +1401,9 @@ async function renderAccountCard({
         ctx.font = 'bold 12px Sans';
         ctx.fillText(panel.badge, px + panelWidth - 18, panelY + 33);
 
-        // Header separator
         ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
         ctx.fillRect(px + 18, panelY + 48, panelWidth - 36, 1);
 
-        // Rows
         panel.rows.forEach((row, rIdx) => {
             const ry = panelY + 86 + rIdx * 48;
 
@@ -1428,12 +1425,6 @@ async function renderAccountCard({
         });
         ctx.restore();
     });
-
-    // Subtle outer border stroke
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = hexToRgbaString(barPrimaryHex, 0.28);
-    drawRoundedRectPath(ctx, 1, 1, width - 2, height - 2, 22);
-    ctx.stroke();
 
     ctx.restore();
     return canvas.toBuffer('image/png');
